@@ -13,7 +13,7 @@ const createRedisStore = (prefix) => {
     const { RedisStore } = require('rate-limit-redis');
     const { getRedis } = require('../services/redisService');
 
-    return new RedisStore({
+    const store = new RedisStore({
       prefix: `wbi:rl:${prefix}:`,
       sendCommand: (...args) => {
         const redis = getRedis();
@@ -23,6 +23,11 @@ const createRedisStore = (prefix) => {
         return redis.call(...args);
       }
     });
+    // The store loads its Lua scripts straight away. If Redis is down then, do
+    // not let that take the process down; the store reloads them on next use.
+    store.incrementScriptSha?.catch((err) => console.warn(`[RateLimit] ${prefix}:`, err.message));
+    store.getScriptSha?.catch(() => {});
+    return store;
   } catch (err) {
     console.warn(`[RateLimit] Redis store unavailable (${prefix}):`, err.message);
     return undefined;

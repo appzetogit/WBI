@@ -27,13 +27,18 @@ try {
 }
 const path = require('path');
 const dotenv = require('dotenv');
+
+// Load environment variables first: the modules below read them when required
+dotenv.config({ path: path.join(__dirname, '.env') });
+
+// The rate limiter uses Redis as soon as it is required, so connect before it
+const { initRedis } = require('./services/redisService');
+initRedis();
+
 const connectDB = require('./config/db');
 const rateLimiter = require('./middleware/rateLimiter');
 const requestContext = require('./middleware/requestContext');
 const mongoSanitize = require('express-mongo-sanitize');
-
-// Load environment variables
-dotenv.config({ path: path.join(__dirname, '.env') });
 
 const smsApiKeySet = Boolean(process.env.SMS_INDIA_HUB_API_KEY);
 const smsSender = process.env.SMS_INDIA_HUB_SENDER_ID || '';
@@ -46,10 +51,6 @@ console.log(
 
 // Connect to database
 connectDB();
-
-// Initialize Redis (if enabled)
-const { initRedis } = require('./services/redisService');
-initRedis();
 
 // Initialize BullMQ Workers
 require('./queues/registrationQueue');
