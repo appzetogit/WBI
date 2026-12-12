@@ -1,4 +1,5 @@
 import React from 'react';
+import Select from './Select';
 
 /**
  * Shared numbered pagination footer for Admin tables.
@@ -42,7 +43,7 @@ const Pagination = ({
           <strong className="text-gray-800">{displayTotal}</strong> {label}
         </span>
         {onLimitChange && (
-          <select
+          <Select
             value={limit}
             onChange={(e) => onLimitChange(Number(e.target.value))}
             aria-label="Rows per page"
@@ -53,7 +54,7 @@ const Pagination = ({
                 {opt} / page
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </div>
 

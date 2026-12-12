@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Page, Card, Table, Badge, Loading, Empty, ErrorBox, Pager } from './ui';
 import { statusTone, inr, when, useApi, inputCls } from './helpers';
+import Select from '../../components/common/Select';
 
 const BUCKETS = [
   ['all', 'All'], ['new', 'New'], ['pending', 'Pending'], ['assigned', 'Assigned'], ['accepted', 'Accepted'],
@@ -34,16 +35,16 @@ const AllJobs = () => {
       </div>
       <Card>
         <div className="flex flex-wrap gap-2 mb-3">
-          <select value={source} onChange={(e) => set('source', e.target.value)} className={`${inputCls} max-w-[160px]`}>
+          <Select value={source} onChange={(e) => set('source', e.target.value)} className={`${inputCls} max-w-[160px]`}>
             <option value="all">B2C + B2B</option><option value="b2c">B2C bookings</option><option value="b2b">B2B jobs</option>
-          </select>
+          </Select>
           <form onSubmit={(e) => { e.preventDefault(); set('q', q); }} className="flex-1 min-w-[220px]">
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search booking / job id, customer, city, service" className={inputCls} />
           </form>
         </div>
         {list.loading ? <Loading /> : list.error ? <ErrorBox error={list.error} onRetry={list.reload} /> : !list.data?.length ? <Empty>No jobs in this view.</Empty> : (
           <>
-            <Table
+            <Table pageSize={0}
               rows={list.data}
               onRowClick={(r) => navigate(r.source === 'b2c' ? '/admin/bookings' : `/admin/b2b/unassigned?job=${r.ref}`)}
               columns={[

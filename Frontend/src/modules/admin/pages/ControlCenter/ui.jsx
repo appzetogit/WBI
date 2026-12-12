@@ -1,5 +1,6 @@
 import React from 'react';
 import { FiLoader, FiX } from 'react-icons/fi';
+import PagedBody from '../../components/common/PagedBody';
 
 /* Shared building blocks for the Control Center pages. */
 
@@ -65,7 +66,7 @@ export const ErrorBox = ({ error, onRetry }) => (
 );
 
 /** Simple table: columns = [{ key, label, render?(row) }] */
-export const Table = ({ columns, rows, onRowClick, rowKey = (r) => r._id || r.id }) => (
+export const Table = ({ columns, rows, onRowClick, rowKey = (r) => r._id || r.id, pageSize = 20 }) => (
   <div className="overflow-x-auto">
     <table className="min-w-full text-sm">
       <thead>
@@ -73,16 +74,16 @@ export const Table = ({ columns, rows, onRowClick, rowKey = (r) => r._id || r.id
           {columns.map((c) => <th key={c.key} className="py-2 pr-4 font-bold whitespace-nowrap">{c.label}</th>)}
         </tr>
       </thead>
-      <tbody>
+      <PagedBody pageSize={pageSize}>
         {rows.map((r) => (
-          <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined}
+          <tr key={rowKey(r)} onClick={onRowClick ? () => { if (!window.getSelection()?.toString()) onRowClick(r); } : undefined}
             className={`border-b border-gray-50 ${onRowClick ? 'cursor-pointer hover:bg-gray-50' : ''}`}>
             {columns.map((c) => (
               <td key={c.key} className="py-2.5 pr-4 align-top text-gray-700">{c.render ? c.render(r) : (r[c.key] ?? '—')}</td>
             ))}
           </tr>
         ))}
-      </tbody>
+      </PagedBody>
     </table>
   </div>
 );
@@ -106,3 +107,15 @@ export const Pager = ({ page, pages, onPage }) => (pages > 1 ? (
     <Button variant="ghost" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</Button>
   </div>
 ) : null);
+
+/** Pill tabs / filters. items = [[key, label, count?]] */
+export const Tabs = ({ items, value, onChange }) => (
+  <div className="flex flex-wrap gap-1.5">
+    {items.map(([key, label, count]) => (
+      <button key={key} type="button" onClick={() => onChange(key)}
+        className={`px-3 h-8 rounded-full text-xs font-bold border ${value === key ? 'bg-[#10AFA5] text-white border-[#10AFA5]' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}>
+        {label}{count !== undefined && <span className="ml-1.5 opacity-70">{count}</span>}
+      </button>
+    ))}
+  </div>
+);
