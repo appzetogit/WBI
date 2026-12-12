@@ -4,6 +4,7 @@ import { io } from 'socket.io-client';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { playNotificationSound, isSoundEnabled, playAlertRing } from '../utils/notificationSound';
+import { bannerLink } from '../utils/bannerLink';
 
 const SwipeableNotification = ({ t, data, onClick }) => {
   const x = useMotionValue(0);
@@ -283,6 +284,13 @@ export const SocketProvider = ({ children }) => {
               }
               const path = location.pathname.split('/').slice(0, 3).join('/') || '/vendor';
               navigate(`${path}/notifications`);
+              return;
+            }
+            // A customer notification that carries its own link opens it
+            const link = userType === 'user' && bannerLink({ redirectValue: data.actionUrl || data.data?.actionUrl || data.data?.link });
+            if (link) {
+              if (link.external) window.open(link.external, '_blank', 'noopener');
+              else navigate(link.path);
               return;
             }
             if (data.relatedId) {

@@ -326,10 +326,10 @@ const OneTimeServiceDetail = () => {
           <p className="text-xs text-gray-400 font-bold mt-1">This service details could not be loaded or is invalid.</p>
         </div>
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate('/user/services')}
           className="px-6 py-3 bg-gray-900 hover:bg-black text-white font-bold text-xs rounded-2xl transition-all"
         >
-          Go Back
+          Browse all services
         </button>
       </div>
     );

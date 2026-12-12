@@ -361,6 +361,17 @@ const CategoryDetails = () => {
     );
   }
 
+  if (!category) {
+    return (
+      <div className="min-h-screen bg-white p-6 flex flex-col items-center justify-center text-center gap-4">
+        <h3 className="text-lg font-black text-gray-800">This category is no longer available</h3>
+        <button type="button" onClick={() => navigate('/user/services')} className="px-6 py-3 bg-gray-900 text-white font-bold text-xs rounded-2xl">
+          Browse all services
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="bg-[#F8FCFC] relative overflow-x-hidden min-h-screen pb-[80px]">
       {/* Header */}

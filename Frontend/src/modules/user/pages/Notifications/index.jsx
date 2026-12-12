@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FiBell, FiCheck, FiArrowLeft, FiTrash2, FiX } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import { themeColors } from '../../../../theme';
+import { bannerLink } from '../../../../utils/bannerLink';
 import BottomNav from '../../components/layout/BottomNav';
 import {
   getNotifications,
@@ -283,6 +284,20 @@ const Notifications = () => {
                       </div>
                     </div>
                     <p className="text-xs text-gray-400 mt-2 font-medium">{notif.time}</p>
+                    {!notif.action && bannerLink({ redirectValue: notif.data?.actionUrl }) && (
+                      <button
+                        onClick={() => {
+                          handleMarkAsRead(notif.id);
+                          const link = bannerLink({ redirectValue: notif.data.actionUrl });
+                          if (link.external) window.open(link.external, '_blank', 'noopener');
+                          else navigate(link.path);
+                        }}
+                        className="mt-3 text-sm font-bold"
+                        style={{ color: themeColors.button }}
+                      >
+                        Open →
+                      </button>
+                    )}
                     {notif.action && (
                       <button
                         onClick={() => {
