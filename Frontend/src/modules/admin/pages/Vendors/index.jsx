@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 
 import AllVendors from './AllVendors';
+import VendorDetail from './VendorDetail';
 import VendorBookings from './VendorBookings';
 import VendorAnalytics from './VendorAnalytics';
 import VendorPayments from './VendorPayments';
@@ -43,10 +44,11 @@ const VENDOR_TABS = [
 
 const Vendors = () => {
   const location = useLocation();
+  const onDetail = /^\/admin\/vendors\/[a-f0-9]{24}$/i.test(location.pathname);
 
   return (
     <div className="space-y-4">
-      <AdminHubTabs basePath="/admin/vendors" tabs={VENDOR_TABS} />
+      {!onDetail && <AdminHubTabs basePath="/admin/vendors" tabs={VENDOR_TABS} />}
 
       <motion.div
         key={location.pathname}
@@ -57,6 +59,7 @@ const Vendors = () => {
         <Routes>
           <Route path="/" element={<Navigate to="all" replace />} />
           <Route path="all" element={<AllVendors />} />
+          <Route path=":vendorId" element={<VendorDetail />} />
           <Route path="bookings" element={<VendorBookings />} />
           <Route path="analytics" element={<VendorAnalytics />} />
           <Route path="payments" element={<VendorPayments />} />
