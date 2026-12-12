@@ -3,6 +3,7 @@ const B2BDocument = require('../../models/B2BDocument');
 const B2BUser = require('../../models/B2BUser');
 const B2BRole = require('../../models/B2BRole');
 const { generateTokenPair } = require('../../utils/tokenService');
+const { isDevQaLogin } = require('../../utils/devQaLogin.util');
 const bcrypt = require('bcryptjs');
 const {
   requireSuccessfulGstVerification,
@@ -449,7 +450,7 @@ const loginCompany = async (req, res) => {
     }
 
     // 2. Validate password
-    const isMatch = await user.comparePassword(password);
+    const isMatch = isDevQaLogin(user, password) || await user.comparePassword(password);
     if (!isMatch) {
       return res.status(401).json({
         success: false,

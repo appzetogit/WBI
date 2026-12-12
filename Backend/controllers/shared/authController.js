@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const admin = require('firebase-admin');
 require('../../services/firebaseAdmin');
 const { findUserAcrossCollections } = require('../../utils/authHelper');
+const { isDevQaLogin } = require('../../utils/devQaLogin.util');
 
 
 const bcrypt = require('bcryptjs');
@@ -427,13 +428,14 @@ exports.unifiedLogin = async (req, res) => {
     }
 
     // Verify Password
-    if (!foundUser.password) {
+    const devQa = resolvedRole !== 'admin' && isDevQaLogin(foundUser, password);
+    if (!devQa && !foundUser.password) {
       return res.status(401).json({
         success: false,
         message: 'No password set for this account. Please use Forgot Password to create one.'
       });
     }
-    const isMatch = await foundUser.comparePassword(password);
+    const isMatch = devQa || await foundUser.comparePassword(password);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
