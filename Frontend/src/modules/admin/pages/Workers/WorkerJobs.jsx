@@ -3,10 +3,13 @@ import { motion } from 'framer-motion';
 import { FiSearch, FiFilter, FiLoader, FiCalendar, FiClock, FiUser, FiMapPin } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
+import BookingDetailsModal from '../../components/BookingDetailsModal';
+import { formatDate, formatSlot } from '../../utils/bookingFormat';
 import adminWorkerService from '../../../../services/adminWorkerService';
 
 const WorkerJobs = () => {
   const [jobs, setJobs] = useState([]);
+  const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -123,18 +126,24 @@ const WorkerJobs = () => {
                           </div>
                           <div className="flex items-center gap-2">
                             <FiCalendar className="w-4 h-4" />
-                            <span>Date: {new Date(job.bookingDate).toLocaleDateString()}</span>
+                            <span>Date: {formatDate(job.scheduledDate)}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <FiClock className="w-4 h-4" />
-                            <span>Time: {job.bookingTime}</span>
+                            <span>Time: {formatSlot(job)}</span>
                           </div>
                         </div>
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <div className="text-lg font-bold text-gray-900">₹{job.finalAmount}</div>
-                      <button className="text-sm text-primary-600 font-semibold hover:underline">View Full Details</button>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(job)}
+                        className="text-sm text-primary-600 font-semibold hover:underline cursor-pointer"
+                      >
+                        View Full Details
+                      </button>
                     </div>
                   </div>
                 </motion.div>
@@ -161,6 +170,8 @@ const WorkerJobs = () => {
           </div>
         )}
       </CardShell>
+
+      <BookingDetailsModal booking={selected} onClose={() => setSelected(null)} />
     </div>
   );
 };

@@ -3,10 +3,13 @@ import { motion } from 'framer-motion';
 import { FiSearch, FiLoader, FiCalendar, FiClock, FiUser, FiShoppingBag } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
+import BookingDetailsModal from '../../components/BookingDetailsModal';
+import { formatDate, formatSlot } from '../../utils/bookingFormat';
 import { adminUserService } from '../../../../services/adminUserService';
 
 const UserBookings = () => {
   const [bookings, setBookings] = useState([]);
+  const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,7 +111,7 @@ const UserBookings = () => {
                       </div>
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-bold text-gray-900">{booking.serviceId?.title || 'General Service'}</h4>
+                          <h4 className="font-bold text-gray-900">{booking.serviceId?.title || booking.serviceName || 'General Service'}</h4>
                           <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusStyle(booking.status)}`}>
                             {booking.status.toUpperCase()}
                           </span>
@@ -120,7 +123,7 @@ const UserBookings = () => {
                           </div>
                           <div className="flex items-center gap-2">
                             <FiCalendar className="w-4 h-4" />
-                            <span>Date: {new Date(booking.bookingDate).toLocaleDateString()}</span>
+                            <span>Date: {formatDate(booking.scheduledDate)}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <FiUser className="w-4 h-4 text-green-500" />
@@ -128,14 +131,20 @@ const UserBookings = () => {
                           </div>
                           <div className="flex items-center gap-2">
                             <FiClock className="w-4 h-4" />
-                            <span>Slot: {booking.bookingSlot}</span>
+                            <span>Slot: {formatSlot(booking)}</span>
                           </div>
                         </div>
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       <div className="text-lg font-bold text-gray-900">₹{booking.finalAmount}</div>
-                      <button className="text-sm text-blue-600 font-semibold hover:underline">View Details</button>
+                      <button
+                        type="button"
+                        onClick={() => setSelected(booking)}
+                        className="text-sm text-blue-600 font-semibold hover:underline cursor-pointer"
+                      >
+                        View Details
+                      </button>
                     </div>
                   </div>
                 </motion.div>
@@ -162,6 +171,8 @@ const UserBookings = () => {
           </div>
         )}
       </CardShell>
+
+      <BookingDetailsModal booking={selected} onClose={() => setSelected(null)} />
     </div>
   );
 };
