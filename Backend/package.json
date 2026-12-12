@@ -12,6 +12,7 @@
     "verify:razorpay": "node scripts/verify-razorpay-integrity.js",
     "verify:indexes": "node scripts/ensureIndexes.js",
     "smoke:user": "node ../scripts/load-test/user-app-smoke.js",
+    "demo": "node scripts/demo/start.js",
     "seed:admin": "node scripts/seedAdmin.js",
     "seed:database": "node scripts/seedDatabase.js",
     "seed:electrician": "node scripts/seedElectricianService.js",
