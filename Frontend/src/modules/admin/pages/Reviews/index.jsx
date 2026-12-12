@@ -1,318 +1,125 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import {
-  FiStar,
-  FiFilter,
-  FiEye,
-  FiEyeOff,
-  FiTrash2,
-  FiSearch,
-  FiUser,
-  FiBriefcase,
-  FiBox
-} from 'react-icons/fi';
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { FiStar } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import reviewService from '../../services/reviewService';
-import CardShell from '../UserCategories/components/CardShell';
 import Select from '../../components/common/Select';
-import PagedBody from '../../components/common/PagedBody';
+import Pagination from '../../components/common/Pagination';
+import { Page, Card, Table, Badge, Button, Tabs, Loading, Empty } from '../ControlCenter/ui';
+import { inputCls } from '../ControlCenter/helpers';
+
+const PAGE_SIZE = 10;
+const STATUSES = [['', 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['hidden', 'Hidden'], ['rejected', 'Rejected']];
+const TONES = { approved: 'green', pending: 'amber', rejected: 'red', hidden: 'gray' };
+const shownStatus = (status) => (status === 'active' ? 'approved' : status);
+
+const Stars = ({ rating }) => (
+  <div className="flex gap-0.5" aria-label={`${rating} out of 5`}>
+    {[1, 2, 3, 4, 5].map((star) => (
+      <FiStar key={star} className={`w-4 h-4 ${star <= rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'}`} />
+    ))}
+  </div>
+);
 
 const ReviewsPage = () => {
   const [reviews, setReviews] = useState([]);
-  const [stats, setStats] = useState(null);
+  const [stats, setStats] = useState({ summary: null, byStatus: [] });
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({
-    page: 1,
-    limit: 10,
-    status: '',
-    rating: '',
-  });
-  const [pagination, setPagination] = useState({
-    total: 0,
-    pages: 1
-  });
+  const [filters, setFilters] = useState({ page: 1, status: '', rating: '' });
+  const [total, setTotal] = useState(0);
 
-  const fetchReviews = async () => {
+  const load = useCallback(async () => {
     try {
-      setLoading(true);
-      const response = await reviewService.getAllReviews(filters);
-      if (response.success) {
-        setReviews(response.data);
-        setPagination(response.pagination);
-      }
-    } catch (error) {
-      console.error('Fetch reviews error:', error);
+      const [list, counts] = await Promise.all([
+        reviewService.getAllReviews({ ...filters, limit: PAGE_SIZE }),
+        reviewService.getReviewStats()
+      ]);
+      setReviews(list.data || []);
+      setTotal(list.pagination?.total || 0);
+      setStats({ summary: counts.stats, byStatus: counts.statusStats || [] });
+      // Removing the last review on a page leaves it empty
+      if (!list.data?.length && filters.page > 1) setFilters((f) => ({ ...f, page: f.page - 1 }));
+    } catch {
       toast.error('Failed to load reviews');
     } finally {
       setLoading(false);
     }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const response = await reviewService.getReviewStats();
-      if (response.success) {
-        setStats(response.stats);
-      }
-    } catch (error) {
-      console.error('Fetch stats error:', error);
-    }
-  };
-
-  useEffect(() => {
-    fetchReviews();
   }, [filters]);
 
   useEffect(() => {
-    fetchStats();
-  }, []);
+    const timer = setTimeout(load, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
 
-  const handleStatusUpdate = async (id, newStatus) => {
+  const setStatus = async (id, status, done) => {
     try {
-      const response = await reviewService.updateReviewStatus(id, newStatus);
-      if (response.success) {
-        toast.success(`Review status updated to ${newStatus}`);
-        fetchReviews();
-        fetchStats();
-      }
-    } catch (error) {
-      console.error('Update status error:', error);
-      toast.error('Failed to update status');
+      await reviewService.updateReviewStatus(id, status);
+      toast.success(done);
+      load();
+    } catch {
+      toast.error('Could not update the review');
     }
   };
 
-  const renderStars = (rating) => {
-    return (
-      <div className="flex items-center gap-0.5">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <FiStar
-            key={star}
-            className={`w-4 h-4 ${star <= rating ? 'text-yellow-400 fill-yellow-400' : 'text-gray-300'
-              }`}
-          />
-        ))}
-      </div>
-    );
-  };
+  const count = (key) => (key
+    ? stats.byStatus.filter((s) => shownStatus(s._id) === key).reduce((sum, s) => sum + s.count, 0)
+    : stats.summary?.totalReviews || 0);
+
+  const columns = [
+    { key: 'customer', label: 'Customer', render: (r) => <><div className="font-bold text-gray-900">{r.userId?.name || 'Deleted user'}</div><div className="text-xs text-gray-500">{r.userId?.phone}</div></> },
+    { key: 'review', label: 'Review', render: (r) => (
+      <div className="max-w-md space-y-1">
+        <Stars rating={r.rating} />
+        {r.review && <p>{r.review}</p>}
+        <p className="text-xs text-gray-400">{new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+      </div>) },
+    { key: 'about', label: 'About', render: (r) => {
+      const who = [r.serviceId?.title, r.vendorId?.businessName || r.vendorId?.name, r.workerId?.name].filter(Boolean);
+      return (
+        <>
+          <div>{who.join(' · ') || (r.bookingId ? '' : '—')}</div>
+          {r.bookingId && <Link to={`/admin/bookings/${r.bookingId._id}`} className="text-xs font-bold text-[#10AFA5]">Booking {r.bookingId.bookingNumber}</Link>}
+        </>);
+    } },
+    { key: 'status', label: 'Status', render: (r) => <Badge tone={TONES[shownStatus(r.status)] || 'gray'}>{shownStatus(r.status)}</Badge> },
+    { key: 'actions', label: 'Actions', render: (r) => (
+      <div className="flex flex-wrap justify-end gap-1.5">
+        {r.status === 'pending' && <>
+          <Button onClick={() => setStatus(r._id, 'approved', 'Review approved')}>Approve</Button>
+          <Button variant="ghost" onClick={() => setStatus(r._id, 'rejected', 'Review rejected')}>Reject</Button>
+        </>}
+        {shownStatus(r.status) === 'approved' && <Button variant="ghost" onClick={() => setStatus(r._id, 'hidden', 'Review hidden')}>Hide</Button>}
+        {['hidden', 'rejected'].includes(r.status) && <Button variant="ghost" onClick={() => setStatus(r._id, 'approved', 'Review is visible')}>Show</Button>}
+        <Button variant="ghost" className="!text-red-600" onClick={() => window.confirm('Delete this review?') && setStatus(r._id, 'deleted', 'Review deleted')}>Delete</Button>
+      </div>) }
+  ];
 
   return (
-    <div className="space-y-4">
-      {/* Stats Section */}
-      {stats && (
-        <div className="flex justify-end gap-3 overflow-x-auto pb-2 md:pb-0">
-          <div className="bg-white p-3 rounded-xl shadow-sm border border-gray-200 min-w-[120px]">
-            <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Avg Rating</p>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-xl font-bold text-gray-900">{stats.averageRating?.toFixed(1)}</span>
-              <FiStar className="text-yellow-400 fill-yellow-400 w-4 h-4" />
-            </div>
-          </div>
-          <div className="bg-white p-3 rounded-xl shadow-sm border border-gray-200 min-w-[120px]">
-            <p className="text-[10px] text-gray-500 font-bold uppercase tracking-wider">Total Reviews</p>
-            <p className="text-xl font-bold text-gray-900 mt-0.5">{stats.totalReviews}</p>
-          </div>
+    <Page>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs items={STATUSES.map(([key, label]) => [key, label, stats.summary ? count(key) : undefined])} value={filters.status}
+          onChange={(status) => setFilters({ ...filters, status, page: 1 })} />
+        <div className="flex items-center gap-3">
+          {stats.summary && (
+            <span className="flex items-center gap-1 text-sm text-gray-500">
+              Average <b className="text-gray-900">{Number(stats.summary.averageRating || 0).toFixed(1)}</b>
+              <FiStar className="w-4 h-4 text-yellow-400 fill-yellow-400" />
+            </span>
+          )}
+          <Select value={filters.rating} onChange={(e) => setFilters({ ...filters, rating: e.target.value, page: 1 })} className={`${inputCls} !w-36`}>
+            <option value="">All ratings</option>
+            {[5, 4, 3, 2, 1].map((n) => <option key={n} value={String(n)}>{n} star{n > 1 ? 's' : ''}</option>)}
+          </Select>
         </div>
-      )}
-
-      {/* Filters */}
-      <CardShell className="bg-white p-3.5">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex-1 min-w-[180px]">
-            <label className="block text-xs font-bold text-gray-700 mb-1 ml-1">Rating</label>
-            <Select
-              value={filters.rating}
-              onChange={(e) => setFilters({ ...filters, rating: e.target.value, page: 1 })}
-              className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:ring-2 focus:ring-primary-500 outline-none transition-all"
-            >
-              <option value="">All Ratings</option>
-              <option value="5">5 Stars</option>
-              <option value="4">4 Stars</option>
-              <option value="3">3 Stars</option>
-              <option value="2">2 Stars</option>
-              <option value="1">1 Star</option>
-            </Select>
-          </div>
-
-          <div className="flex-1 min-w-[180px]">
-            <label className="block text-xs font-bold text-gray-700 mb-1 ml-1">Status</label>
-            <Select
-              value={filters.status}
-              onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}
-              className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:ring-2 focus:ring-primary-500 outline-none transition-all"
-            >
-              <option value="">All Status</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-              <option value="active">Legacy Active</option>
-              <option value="hidden">Hidden</option>
-            </Select>
-          </div>
-        </div>
-      </CardShell>
-
-      {/* Reviews Table */}
-      <CardShell className="bg-white overflow-hidden p-0 border-gray-200">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50/80 border-b border-gray-200">
-                <th className="px-4 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider">Customer</th>
-                <th className="px-4 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider">Feedback</th>
-                <th className="px-4 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider">Entity</th>
-                <th className="px-4 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider">Status</th>
-                <th className="px-4 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider">Actions</th>
-              </tr>
-            </thead>
-            <PagedBody className="divide-y divide-gray-100">
-              {loading ? (
-                <tr>
-                  <td colSpan="5" className="px-4 py-8 text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-                    <p className="text-gray-500 mt-2 text-xs font-medium">Loading reviews...</p>
-                  </td>
-                </tr>
-              ) : reviews.length === 0 ? (
-                <tr>
-                  <td colSpan="5" className="px-4 py-8 text-center text-gray-500">
-                    <FiSearch className="w-10 h-10 mx-auto mb-2 opacity-20" />
-                    <p className="text-base font-medium">No reviews found</p>
-                  </td>
-                </tr>
-              ) : (
-                reviews.map((review) => (
-                  <tr key={review._id} className="hover:bg-gray-50/50 transition-colors">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-full bg-primary-50 flex items-center justify-center text-primary-600 text-xs font-bold border border-primary-100">
-                          {review.userId?.name?.charAt(0) || <FiUser />}
-                        </div>
-                        <div>
-                          <p className="font-bold text-gray-900 text-sm">{review.userId?.name || 'Deleted User'}</p>
-                          <p className="text-[10px] text-gray-500 font-medium">{review.userId?.phone}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 max-w-md">
-                      <div className="space-y-1">
-                        {renderStars(review.rating)}
-                        <p className="text-slate-700 text-xs leading-snug line-clamp-2">{review.review}</p>
-                        <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tight">
-                          {new Date(review.createdAt).toLocaleDateString(undefined, {
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric'
-                          })}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1.5 text-[10px]">
-                          <FiBriefcase className="text-slate-400 w-3 h-3" />
-                          <span className="font-bold text-slate-700">{review.vendorId?.businessName || 'N/A'}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 text-[10px]">
-                          <FiBox className="text-slate-400 w-3 h-3" />
-                          <span className="text-slate-600">{review.serviceId?.title || 'N/A'}</span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
-                        (review.status === 'approved' || review.status === 'active')
-                        ? 'bg-green-100 text-green-700 border border-green-200'
-                        : review.status === 'pending'
-                        ? 'bg-amber-100 text-amber-700 border border-amber-200'
-                        : review.status === 'rejected'
-                        ? 'bg-red-100 text-red-700 border border-red-200'
-                        : 'bg-gray-100 text-gray-700 border border-gray-200'
-                        }`}>
-                        {review.status === 'active' ? 'approved' : review.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1.5">
-                        {review.status === 'pending' && (
-                          <>
-                            <button
-                              onClick={() => handleStatusUpdate(review._id, 'approved')}
-                              className="px-2 py-1 bg-green-500 text-white text-[10px] font-bold rounded-md hover:bg-green-600 transition-colors"
-                            >
-                              Approve
-                            </button>
-                            <button
-                              onClick={() => handleStatusUpdate(review._id, 'rejected')}
-                              className="px-2 py-1 bg-red-500 text-white text-[10px] font-bold rounded-md hover:bg-red-600 transition-colors"
-                            >
-                              Reject
-                            </button>
-                          </>
-                        )}
-                        {(review.status === 'approved' || review.status === 'active') && (
-                          <button
-                            onClick={() => handleStatusUpdate(review._id, 'hidden')}
-                            className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                            title="Hide Review"
-                          >
-                            <FiEyeOff size={16} />
-                          </button>
-                        )}
-                        {review.status === 'hidden' && (
-                          <button
-                            onClick={() => handleStatusUpdate(review._id, 'approved')}
-                            className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
-                            title="Show Review"
-                          >
-                            <FiEye size={16} />
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            if (window.confirm('Are you sure you want to delete this review?')) {
-                              handleStatusUpdate(review._id, 'deleted');
-                            }
-                          }}
-                          className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Delete Review"
-                        >
-                          <FiTrash2 size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </PagedBody>
-          </table>
-        </div>
-
-        {/* Pagination */}
-        {!loading && pagination.pages > 1 && (
-          <div className="px-4 py-3 bg-slate-50/50 border-t border-slate-200 flex items-center justify-between">
-            <p className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">
-              Page {pagination.page} of {pagination.pages}
-            </p>
-            <div className="flex gap-1.5">
-              <button
-                disabled={pagination.page === 1}
-                onClick={() => setFilters({ ...filters, page: pagination.page - 1 })}
-                className="px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 bg-white text-slate-600 disabled:opacity-40 hover:bg-slate-50 transition-all shadow-sm"
-              >
-                Previous
-              </button>
-              <button
-                disabled={pagination.page === pagination.pages}
-                onClick={() => setFilters({ ...filters, page: pagination.page + 1 })}
-                className="px-3 py-1.5 text-xs font-bold rounded-lg bg-primary-600 text-white disabled:opacity-40 hover:bg-primary-700 transition-all shadow-sm"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+      </div>
+      <Card>
+        {loading ? <Loading /> : !reviews.length ? <Empty>No reviews found.</Empty> : <Table rows={reviews} columns={columns} />}
+        {total > PAGE_SIZE && (
+          <Pagination page={filters.page} totalPages={Math.ceil(total / PAGE_SIZE)} totalItems={total} limit={PAGE_SIZE} label="reviews"
+            onPageChange={(page) => setFilters({ ...filters, page })} activeClass="bg-[#10AFA5] text-white" />
         )}
-      </CardShell>
-    </div>
+      </Card>
+    </Page>
   );
 };
 

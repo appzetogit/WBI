@@ -16,8 +16,11 @@ exports.getAllReviews = async (req, res) => {
       userId
     } = req.query;
 
+    // Deleted reviews are only marked, so they are left out unless asked for.
+    // "active" is the older name for "approved".
     const query = {};
-    if (status) query.status = status;
+    if (status === 'approved') query.status = { $in: ['approved', 'active'] };
+    else query.status = status || { $ne: 'deleted' };
     if (rating) query.rating = parseInt(rating);
     if (vendorId) query.vendorId = vendorId;
     if (serviceId) query.serviceId = serviceId;
@@ -131,6 +134,7 @@ exports.updateReviewStatus = async (req, res) => {
 exports.getReviewStats = async (req, res) => {
   try {
     const stats = await Review.aggregate([
+      { $match: { status: { $ne: 'deleted' } } },
       {
         $group: {
           _id: null,
