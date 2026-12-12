@@ -263,8 +263,8 @@ const Wallet = () => {
           ) : (
             <div className="divide-y divide-gray-100">
               {filteredTransactions.map((txn, idx) => {
-                const isCredit = ['earnings_credit', 'settlement'].includes(txn.type);
-                const isDebit = ['cash_collected', 'tds_deduction', 'withdrawal', 'platform_fee', 'commission'].includes(txn.type);
+                const isCredit = ['earnings_credit', 'settlement', 'credit'].includes(txn.type);
+                const isDebit = ['cash_collected', 'tds_deduction', 'withdrawal', 'platform_fee', 'commission', 'penalty'].includes(txn.type);
                 
                 return (
                   <motion.div 

@@ -121,6 +121,7 @@ const Wallet = () => {
       case 'worker_payment':
       case 'earnings_credit':
       case 'commission': return <FiArrowDown className="text-green-500 w-5 h-5" />;
+      case 'penalty':
       case 'withdrawal': return <FiArrowUp className="text-red-500 w-5 h-5" />;
       default: return <FiDollarSign className="text-gray-500 w-5 h-5" />;
     }
@@ -226,7 +227,7 @@ const Wallet = () => {
             <div className="space-y-3">
               {transactions.map(txn => (
                 <div key={txn._id} className="bg-white rounded-2xl p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-gray-50 flex items-center gap-4 transition-all hover:shadow-md">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${txn.type === 'withdrawal' ? 'bg-red-50' : 'bg-green-50'}`}>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${['withdrawal', 'penalty'].includes(txn.type) ? 'bg-red-50' : 'bg-green-50'}`}>
                     {getTransactionIcon(txn.type)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -234,8 +235,8 @@ const Wallet = () => {
                       <p className="font-bold text-[#0F172A] text-sm truncate pr-2">
                         {txn.description || txn.type.replace('_', ' ')}
                       </p>
-                      <p className={`font-bold text-[15px] whitespace-nowrap ${txn.type === 'withdrawal' ? 'text-[#0F172A]' : 'text-[#10AFA5]'}`}>
-                        {txn.type === 'withdrawal' ? '-' : '+'}₹{Math.abs(txn.amount).toLocaleString()}
+                      <p className={`font-bold text-[15px] whitespace-nowrap ${['withdrawal', 'penalty'].includes(txn.type) ? 'text-[#0F172A]' : 'text-[#10AFA5]'}`}>
+                        {['withdrawal', 'penalty'].includes(txn.type) ? '-' : '+'}₹{Math.abs(txn.amount).toLocaleString()}
                       </p>
                     </div>
                     <div className="flex justify-between items-center mt-1">

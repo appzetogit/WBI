@@ -458,15 +458,15 @@ const Wallet = () => {
                   ref={isLast ? lastTxElementRef : null}
                   className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-100"
                 >
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${txn.type === 'withdrawal' || (txn.amount < 0) ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}`}>
-                    {txn.type === 'withdrawal' || txn.amount < 0 ? <FiArrowUp className="w-4 h-4" /> : <FiArrowDown className="w-4 h-4" />}
+                  <div className={`w-8 h-8 rounded-full flex items-center justify-center ${['withdrawal', 'penalty'].includes(txn.type) || (txn.amount < 0) ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'}`}>
+                    {['withdrawal', 'penalty'].includes(txn.type) || txn.amount < 0 ? <FiArrowUp className="w-4 h-4" /> : <FiArrowDown className="w-4 h-4" />}
                   </div>
                   <div className="flex-1">
                     <p className="text-sm font-medium text-gray-800 truncate">{txn.description}</p>
                     <p className="text-xs text-gray-400">{new Date(txn.createdAt).toLocaleDateString('en-GB')}{txn.balanceAfter != null ? ` · Bal ₹${Number(txn.balanceAfter).toLocaleString('en-IN')}` : ''}</p>
                   </div>
-                  <p className={`font-bold ${txn.type === 'withdrawal' || txn.amount < 0 ? 'text-gray-800' : 'text-green-600'}`}>
-                    {txn.type === 'withdrawal' || txn.amount < 0 ? '-' : '+'}₹{Math.abs(txn.amount)?.toLocaleString() || 0}
+                  <p className={`font-bold ${['withdrawal', 'penalty'].includes(txn.type) || txn.amount < 0 ? 'text-gray-800' : 'text-green-600'}`}>
+                    {['withdrawal', 'penalty'].includes(txn.type) || txn.amount < 0 ? '-' : '+'}₹{Math.abs(txn.amount)?.toLocaleString() || 0}
                   </p>
                 </div>
                 );
