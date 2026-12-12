@@ -63,6 +63,8 @@ const userSchema = new mongoose.Schema({
     state: String,
     pincode: String,
     landmark: String,
+    lat: Number,
+    lng: Number,
     isDefault: {
       type: Boolean,
       default: false

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { FiArrowLeft, FiShoppingCart, FiTrash2, FiMinus, FiPlus, FiPhone, FiHome, FiClock, FiEdit2, FiCheckCircle, FiInfo } from 'react-icons/fi';
 import { MdStar } from 'react-icons/md';
 import { toast } from 'react-hot-toast';
+import { io } from 'socket.io-client';
 import { themeColors } from '../../../../theme';
 import AddressSelectionModal from './components/AddressSelectionModal';
 import TimeSlotModal from './components/TimeSlotModal';
@@ -159,15 +160,19 @@ const Checkout = () => {
               const defaultAddr = response.user.addresses.find(a => a.isDefault) || response.user.addresses[0];
               setAddress(defaultAddr.addressLine1);
               setHouseNumber(defaultAddr.addressLine2 || '');
-              setAddressDetails({
-                address: defaultAddr.addressLine1,
-                lat: defaultAddr.lat,
-                lng: defaultAddr.lng,
-                type: defaultAddr.type,
-                city: defaultAddr.city,
-                state: defaultAddr.state,
-                pincode: defaultAddr.pincode
-              });
+              // Addresses saved without map coordinates must be picked again, or
+              // the booking cannot be matched to anyone nearby.
+              if (defaultAddr.lat && defaultAddr.lng) {
+                setAddressDetails({
+                  address: defaultAddr.addressLine1,
+                  lat: defaultAddr.lat,
+                  lng: defaultAddr.lng,
+                  type: defaultAddr.type,
+                  city: defaultAddr.city,
+                  state: defaultAddr.state,
+                  pincode: defaultAddr.pincode
+                });
+              }
             }
 
             // Set Cart Items
@@ -438,7 +443,7 @@ const Checkout = () => {
           rating: 4.8, // Default if not sent
           distance: 'Nearby', // Default if not sent
           estimatedTime: '15-20 mins',
-          price: bookingRequest.amount
+          price: bookingRequest.finalAmount
         };
 
         setAcceptedVendor(vendorData);

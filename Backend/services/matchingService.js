@@ -452,6 +452,12 @@ class MatchingService {
 
       console.log(`[ASSIGNMENT_FAILED] Booking ${booking._id} failed. Reason: ${reason}`);
 
+      // The checkout screen waits for this to stop showing the search spinner
+      getIO()?.to(`user_${booking.userId}`).emit('booking_search_failed', {
+        bookingId: String(booking._id),
+        message: 'No technician available right now. Please try again.'
+      });
+
       console.log(`[MatchingService] Booking ${booking._id} cancelled. Restoring items to cart for user ${booking.userId}`);
 
       // 1. Restore items to cart
@@ -463,7 +469,7 @@ class MatchingService {
       if (booking.bookedItems && booking.bookedItems.length > 0) {
         for (const item of booking.bookedItems) {
           const cartItem = {
-            serviceId: booking.serviceId || null,
+            serviceId: item.serviceId || booking.serviceId || null,
             categoryId: booking.categoryId || null,
             title: item.card?.title || item.serviceName || booking.serviceName || 'Service Item',
             description: item.card?.description || booking.description || '',

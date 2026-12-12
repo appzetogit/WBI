@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Booking = require('../../models/Booking');
 const Service = require('../../models/UserService');
+const { priceBooking } = require('../../services/bookingPricing.service');
 const Category = require('../../models/Category');
 const Cart = require('../../models/Cart');
 const User = require('../../models/User');
@@ -36,14 +37,8 @@ const createBooking = async (req, res) => {
       timeSlot,
       userNotes,
       paymentMethod,
-      amount,
-      isPlusAdded,
       bookedItems, // Array of specific items from cart
-      visitingCharges: reqVisitingCharges,
-      visitationFee: reqVisitationFee, // Backward compatibility
-      basePrice: reqBasePrice,
-      discount: reqDiscount,
-      tax: reqTax,
+      // Prices sent by the client are ignored; see bookingPricing.service
       // Metadata from frontend
       serviceCategory: reqServiceCategory,
       categoryIcon: reqCategoryIcon,
@@ -52,23 +47,6 @@ const createBooking = async (req, res) => {
       bookingType, // Extract bookingType
       urgencyLevel = 'normal' // default to normal
     } = req.body;
-
-    let visitingCharges = reqVisitingCharges !== undefined ? reqVisitingCharges : (reqVisitationFee || 0);
-
-    // Calculate total value from booked items or fallback to base (Move to top)
-    let totalServiceValue = 0;
-    if (bookedItems && bookedItems.length > 0) {
-      totalServiceValue = bookedItems.reduce((sum, item) => {
-        const itemPrice = item.card?.price || item.price || 0;
-        return sum + (itemPrice * (item.quantity || 1));
-      }, 0);
-    }
-    // Note: Fallback to service.basePrice is done later if totalServiceValue is 0 AND service is loaded.
-    // But we need 'service' to define fallback.
-    // 'service' is loaded at line 46.
-    // So we must calculate it AFTER loading service but BEFORE usage.
-    // Usage is at line 98. Service loaded at 46.
-    // So distinct placement: AFTER line 52.
 
     // Handle serviceId if it's an object (from populated cart data)
     if (typeof serviceId === 'object' && serviceId._id) {
@@ -99,10 +77,8 @@ const createBooking = async (req, res) => {
     const categoryId = service.categoryId || service.categoryIds?.[0];
     const category = categoryId ? await Category.findById(categoryId).select('title icon image slug providerType').lean() : null;
 
-    // Calculate total value from booked items or fallback to service base price
-    if (totalServiceValue === 0) {
-      totalServiceValue = service.basePrice || 500;
-    }
+    // Price the booking from the catalogue before anything is changed
+    const pricing = await priceBooking({ user, serviceId, bookedItems });
 
     // Check for Pending Penalty
     const pendingPenalty = user.wallet?.penalty || 0;
@@ -165,94 +141,18 @@ const createBooking = async (req, res) => {
     }
     // --- END SEARCH BLOCK ---
 
-    let basePrice, discount, tax, finalAmount;
+    const { basePrice, discount, tax, visitingCharges } = pricing;
+    let finalAmount = pricing.total + pendingPenalty;
     let bookingStatus = urgencyLevel === 'emergency' ? BOOKING_STATUS.SEARCHING : BOOKING_STATUS.PENDING;
     let bookingPaymentStatus = PAYMENT_STATUS.PENDING;
 
-    // -------------------------------------------------------------------------
-    // PRICING CALCULATION LOGIC
-    // -------------------------------------------------------------------------
-
-    // 1. Determine if we can use Plan Benefits
-    let usePlanBenefits = false;
-    if (paymentMethod === 'plan_benefit') {
-      if (user.plans && user.plans.isActive) {
-        if (user.plans.expiry && new Date() > new Date(user.plans.expiry)) {
-          // Plan expired - update status and FALLBACK to normal
-          console.log(`[CreateBooking] Plan expired for user ${userId}. Falling back to normal booking.`);
-          user.plans.isActive = false;
-          await user.save();
-          paymentMethod = 'pay_at_home'; // Fallback to Pay at Home
-        } else {
-          usePlanBenefits = true;
-        }
-      } else {
-        // No active plan or invalid status - Fallback
-        paymentMethod = 'pay_at_home';
-      }
-    }
-
-    // 2. Logic Branch: Plan Benefit vs Standard
-    if (usePlanBenefits) {
-      const Plan = require('../../models/Plan');
-      const userPlan = await Plan.findOne({ name: user.plans.name });
-
-      if (!userPlan) {
-        // Fallback if data missing (rare)
-        usePlanBenefits = false;
-        paymentMethod = 'pay_at_home';
-      } else {
-        // Check Coverage
-        const isCategoryCovered = categoryId && userPlan.freeCategories &&
-          userPlan.freeCategories.some(cat => String(cat) === String(categoryId));
-        const isServiceCovered = serviceId && userPlan.freeServices &&
-          userPlan.freeServices.some(svc => String(svc) === String(serviceId));
-
-        if (isCategoryCovered || isServiceCovered) {
-          // >>> APPLY FREE PRICING <<<
-          basePrice = totalServiceValue > 0 ? totalServiceValue : (service.basePrice || 500);
-          discount = basePrice; // Full discount
-          tax = 0;
-          visitingCharges = 0;
-          finalAmount = pendingPenalty; // User only pays penalty
-
-          bookingStatus = BOOKING_STATUS.SEARCHING;
-          bookingPaymentStatus = finalAmount > 0 ? PAYMENT_STATUS.PENDING : PAYMENT_STATUS.PLAN_COVERED;
-        } else {
-          // Not covered -> Fallback
-          usePlanBenefits = false;
-          paymentMethod = 'pay_at_home';
-        }
-      }
-    }
-
-    // 3. Standard Pricing (Fallback) if NOT using Plan Benefits
-    if (!usePlanBenefits) {
-      if (amount && amount > 0) {
-        // Use amount from frontend logic
-        if (reqBasePrice !== undefined && reqTax !== undefined) {
-          // Use breakdown provided by frontend
-          basePrice = reqBasePrice;
-          discount = reqDiscount || 0;
-          tax = reqTax;
-          visitingCharges = (reqVisitingCharges !== undefined) ? reqVisitingCharges : (visitingCharges || 49);
-          finalAmount = (basePrice - discount + tax + visitingCharges) + pendingPenalty;
-        } else {
-          // Backward compatibility: Reverse calculate
-          if (!visitingCharges) visitingCharges = 49;
-          basePrice = Math.round((amount - visitingCharges) / 1.18);
-          tax = amount - basePrice - visitingCharges;
-          discount = 0;
-          finalAmount = amount + pendingPenalty;
-        }
-      } else {
-        // Fallback to service pricing (if no amount sent)
-        if (!visitingCharges) visitingCharges = 49;
-        basePrice = service.basePrice || 500;
-        discount = service.discountPrice ? (basePrice - service.discountPrice) : 0;
-        tax = Math.round(basePrice * 0.18);
-        finalAmount = (basePrice - discount + tax + visitingCharges) + pendingPenalty;
-      }
+    // The server decides whether a plan covers the booking, not the request
+    if (pricing.planCovered) {
+      paymentMethod = 'plan_benefit';
+      bookingStatus = BOOKING_STATUS.SEARCHING;
+      if (finalAmount === 0) bookingPaymentStatus = PAYMENT_STATUS.PLAN_COVERED;
+    } else if (paymentMethod === 'plan_benefit') {
+      paymentMethod = 'pay_at_home';
     }
 
     // NOTE: vendor earnings are NOT calculated at booking creation.
@@ -283,12 +183,13 @@ const createBooking = async (req, res) => {
     }
 
     // Map booked items to new schema (sectionTitle -> brandName)
-    const formattedBookedItems = (Array.isArray(bookedItems) && bookedItems.length > 0) ? bookedItems.map(item => ({
+    const formattedBookedItems = pricing.lines.filter(line => line.item).map(({ item, service: lineService, unitPrice, quantity }) => ({
+      serviceId: lineService._id,
       brandName: item.brandName || item.sectionTitle || item.brand || '', // Robust fallback
       brandIcon: item.brandIcon || item.sectionIcon || item.icon || null,
-      card: item.card || item,
-      quantity: item.quantity || 1
-    })) : [];
+      card: { ...(item.card || item), title: lineService.title, price: unitPrice },
+      quantity
+    }));
 
     console.log('[CreateBooking] About to save with formatted items:', JSON.stringify(formattedBookedItems, null, 2));
 
@@ -333,6 +234,10 @@ const createBooking = async (req, res) => {
       discount,
       tax,
       visitingCharges,
+      // Checkout quotes no platform fee; without this the schema default is
+      // added to the bill when the job is completed
+      platformFee: 0,
+      penalty: pendingPenalty,
       finalAmount,
       userPayableAmount: finalAmount,
       address: {
@@ -343,8 +248,9 @@ const createBooking = async (req, res) => {
         state: address.state,
         pincode: address.pincode,
         landmark: address.landmark || '',
-        lat: address.lat || null,
-        lng: address.lng || null
+        // bookingLocation covers addresses saved without coordinates (geocoded above)
+        lat: address.lat || bookingLocation?.lat || null,
+        lng: address.lng || bookingLocation?.lng || null
       },
       scheduledDate: new Date(scheduledDate),
       scheduledTime,
@@ -396,20 +302,6 @@ const createBooking = async (req, res) => {
         if (!userForBackground || !bookingForBackground || !serviceForBackground) {
           console.error('[CreateBooking] Background task failed: User, Booking or Service not found after initial creation.');
           return;
-        }
-
-        // If Plus membership was added, update user status
-        if (isPlusAdded) {
-          const expiryDate = new Date();
-          expiryDate.setFullYear(expiryDate.getFullYear() + 1); // 1 year membership
-          userForBackground.plans = {
-            isActive: true,
-            name: 'Plus Membership',
-            expiry: expiryDate,
-            price: 999 // Or fetch based on constants if needed, hardcoding placeholder or 0
-          };
-          await userForBackground.save();
-          console.log(`User ${userId} upgraded to Plus Membership until ${expiryDate}`);
         }
 
         // =========================================================================
@@ -478,6 +370,9 @@ const createBooking = async (req, res) => {
 
   } catch (error) {
     console.error('Create booking error:', error);
+    if (error.status === 400) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
     res.status(500).json({
       success: false,
       message: 'Failed to create booking. Please try again.'

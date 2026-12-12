@@ -139,6 +139,7 @@ const bookingSchema = new mongoose.Schema({
   }],
   // Booked Items (Brand > Card snapshot)
   bookedItems: [{
+    serviceId: { type: mongoose.Schema.Types.ObjectId, ref: 'UserService' },
     brandName: { type: String, default: '' },
     brandIcon: { type: String, default: null },
     serviceName: { type: String, default: '' },
@@ -211,6 +212,11 @@ const bookingSchema = new mongoose.Schema({
     default: null
   },
   subTotal: {
+    type: Number,
+    default: 0
+  },
+  // Unpaid cancellation fee carried onto this booking's bill
+  penalty: {
     type: Number,
     default: 0
   },

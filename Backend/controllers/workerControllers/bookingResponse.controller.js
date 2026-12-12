@@ -114,6 +114,16 @@ exports.acceptBooking = async (req, res) => {
     console.log(`[USER_TECHNICIAN_FOUND] User notified of assigned worker ${workerId} for booking ${bookingId}`);
 
     // Notify Admin
+    // The checkout screen listens on the customer's own room for this
+    if (updatedBooking.userId) {
+      const worker = await require('../../models/Worker').findById(workerId).select('name').lean().catch(() => null);
+      const customerId = updatedBooking.userId._id || updatedBooking.userId;
+      io.to(`user_${customerId}`).emit('booking_accepted', {
+        bookingId: String(bookingId),
+        vendor: { id: String(workerId), name: worker?.name, businessName: worker?.name }
+      });
+    }
+
     io.to('admin:wbi').emit('admin:workerAccepted', { bookingId, workerId });
     console.log(`[ADMIN_UPDATED] Admin updated for booking ${bookingId} assignment to ${workerId}`);
 
