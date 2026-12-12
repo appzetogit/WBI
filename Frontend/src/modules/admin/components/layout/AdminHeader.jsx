@@ -34,6 +34,7 @@ const AdminHeader = ({ onMenuClick }) => {
   // Get page info from pathname
   const getPageInfo = (pathname) => {
     const mappings = [
+      { path: '/admin/wallets', title: 'Wallets', description: 'Add incentives, deduct penalties and record payouts' },
       { path: '/admin/control-center/jobs', title: "All Jobs", description: "B2C bookings and B2B jobs in one place" },
       { path: '/admin/control-center/disputes', title: "Disputes", description: "Complaints raised by customers and B2B companies" },
       { path: '/admin/control-center/refunds', title: "Refunds", description: "Customer refunds (Razorpay / wallet) and B2B wallet refunds. Issue B2C refunds from a booking's payment panel or by resolving a dispute." },

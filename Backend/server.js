@@ -459,6 +459,7 @@ app.use('/api/admin', require('./routes/admin-routes/b2bManagement.routes'));
 app.use('/api/admin/b2b-onboarding', require('./routes/admin-routes/b2bEnterpriseOnboarding.routes'));
 app.use('/api/admin', require('./routes/admin-routes/b2bBulkJobAdmin.routes'));
 app.use('/api/admin/b2b-wallets', require('./routes/admin-routes/b2bWalletAdmin.routes'));
+app.use('/api/admin/wallets', require('./routes/admin-routes/walletAdmin.routes'));
 app.use('/api/admin/b2b/invoices', require('./routes/admin-routes/b2bInvoiceAdmin.routes'));
 app.use('/api/admin/b2b/reports', require('./routes/admin-routes/b2bReportAdmin.routes'));
 app.use('/api/admin/b2b/pricing-rules', require('./routes/admin-routes/b2bPricingAdmin.routes'));

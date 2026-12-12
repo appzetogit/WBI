@@ -122,6 +122,7 @@ const RULES = [
   [/^\/jobs(\/|$)/, 'jobs.read', 'jobs.assign'],
   [/^\/users(\/|$)/, 'users.read', (m) => (m === 'DELETE' ? 'users.delete' : 'users.update')],
   [/^\/b2b-wallets(\/|$)/, 'wallet.read', 'wallet.manage'],
+  [/^\/wallets(\/|$)/, 'wallet.read', 'wallet.manage'],
   [/^\/b2b\/(pricing-rules|contracts)(\/|$)/, 'b2b.read', 'b2b.pricing'],
   [/^\/b2b\/invoices(\/|$)/, 'payments.read', 'payments.refund'],
   [/^\/b2b\/reports(\/|$)/, 'reports.read', 'reports.read'],

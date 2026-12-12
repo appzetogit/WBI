@@ -139,6 +139,7 @@ export const ADMIN_NAV = [
       item('Admin Revenue', '/admin/payments/revenue', 'payments.read', { keywords: 'commission income' }),
     ],
   },
+  { group: 'Finance', title: 'Wallets', to: '/admin/wallets', perm: 'wallet.read', keywords: 'incentive penalty balance payout add deduct' },
   { group: 'Finance', title: 'Settlements', to: '/admin/vendors/settlements/pending', perm: 'vendors.read', match: '/admin/vendors/settlements', keywords: 'payout', badges: [['pendingSettlements', 'orange', 'settlements to approve'], ['withdrawals', 'orange', 'withdrawal requests']] },
   { group: 'Finance', title: 'Refunds', to: '/admin/control-center/refunds', perm: 'payments.read' },
   {

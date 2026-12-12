@@ -29,6 +29,7 @@ const Bookings = lazy(() => import('../pages/Bookings'));
 const BookingTracking = lazy(() => import('../pages/Bookings/Tracking'));
 const BookingNotifications = lazy(() => import('../pages/Bookings/BookingNotifications'));
 const Payments = lazy(() => import('../pages/Payments'));
+const Wallets = lazy(() => import('../pages/Wallets'));
 const Reports = lazy(() => import('../pages/Reports'));
 const Notifications = lazy(() => import('../pages/Notifications'));
 const B2BAdmin = lazy(() => import('../pages/B2B'));
@@ -126,6 +127,7 @@ const AdminRoutes = () => {
           <Route path="payments/*" element={<AnimatedPage><Payments /></AnimatedPage>} />
           <Route path="reports/*" element={<AnimatedPage><Reports /></AnimatedPage>} />
           <Route path="notifications/*" element={<AnimatedPage><Notifications /></AnimatedPage>} />
+          <Route path="wallets" element={<AnimatedPage><Wallets /></AnimatedPage>} />
           <Route path="scrap" element={<AnimatedPage><Scrap /></AnimatedPage>} />
           <Route path="plans" element={<AnimatedPage><Plans /></AnimatedPage>} />
           <Route path="reviews" element={<AnimatedPage><Reviews /></AnimatedPage>} />

@@ -5,7 +5,7 @@ import {
   FiHome, FiBarChart2, FiShoppingBag, FiMapPin, FiAlertCircle, FiZap, FiTrash2, FiInbox,
   FiUser, FiBriefcase, FiTool, FiCpu, FiGlobe, FiCreditCard, FiDollarSign, FiRotateCcw,
   FiGrid, FiPackage, FiBox, FiLayout, FiGift, FiStar, FiSettings, FiShield, FiMap, FiLayers,
-  FiChevronDown, FiChevronRight, FiSearch, FiX
+  FiChevronDown, FiChevronRight, FiSearch, FiX, FiPocket
 } from "react-icons/fi";
 import { ADMIN_NAV } from "../../config/adminNav";
 import { hasAdminPermission } from "../../utils/adminPermissions";
@@ -27,6 +27,7 @@ const iconMap = {
   Engineers: FiCpu,
   B2B: FiGlobe,
   Payments: FiCreditCard,
+  Wallets: FiPocket,
   Settlements: FiDollarSign,
   Refunds: FiRotateCcw,
   Services: FiGrid,
