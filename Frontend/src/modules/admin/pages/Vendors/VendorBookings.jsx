@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { FiSearch, FiLoader, FiCalendar, FiUser, FiBriefcase, FiX } from 'react-icons/fi';
+import { useNavigate } from 'react-router-dom';
+import { FiSearch, FiLoader, FiCalendar, FiUser, FiBriefcase } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
 import adminVendorService from '../../../../services/adminVendorService';
@@ -20,7 +21,7 @@ const VendorBookings = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0, pages: 1 });
-  const [selectedBooking, setSelectedBooking] = useState(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 350);
@@ -168,7 +169,7 @@ const VendorBookings = () => {
                       <button
                         type="button"
                         className="text-sm text-blue-600 font-semibold hover:underline"
-                        onClick={() => setSelectedBooking(booking)}
+                        onClick={() => navigate(`/admin/bookings/${booking._id}`)}
                       >
                         View details
                       </button>
@@ -197,45 +198,6 @@ const VendorBookings = () => {
           </div>
         )}
       </CardShell>
-
-      {selectedBooking && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-auto">
-            <div className="flex justify-between items-center px-6 py-4 border-b">
-              <h2 className="font-bold text-lg">Booking details</h2>
-              <button type="button" onClick={() => setSelectedBooking(null)} className="p-2 hover:bg-gray-100 rounded-lg">
-                <FiX className="w-5 h-5" />
-              </button>
-            </div>
-            <dl className="px-6 py-4 space-y-3 text-sm">
-              <div>
-                <dt className="text-gray-500">Booking ID</dt>
-                <dd className="font-mono text-xs">{selectedBooking._id}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Booking #</dt>
-                <dd className="font-semibold">{selectedBooking.bookingNumber || '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Status</dt>
-                <dd className="font-semibold capitalize">{selectedBooking.status?.replace(/_/g, ' ')}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Payment status</dt>
-                <dd>{selectedBooking.paymentStatus || '—'}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Amount</dt>
-                <dd className="font-bold">{formatCurrency(selectedBooking.finalAmount ?? selectedBooking.basePrice)}</dd>
-              </div>
-              <div>
-                <dt className="text-gray-500">Address</dt>
-                <dd>{selectedBooking.address?.fullAddress || selectedBooking.address?.city || '—'}</dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

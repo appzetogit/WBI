@@ -3,13 +3,13 @@ import { motion } from 'framer-motion';
 import { FiSearch, FiLoader, FiCalendar, FiClock, FiUser, FiShoppingBag } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
-import BookingDetailsModal from '../../components/BookingDetailsModal';
+import { useNavigate } from 'react-router-dom';
 import { formatDate, formatSlot } from '../../utils/bookingFormat';
 import { adminUserService } from '../../../../services/adminUserService';
 
 const UserBookings = () => {
   const [bookings, setBookings] = useState([]);
-  const [selected, setSelected] = useState(null);
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -140,7 +140,7 @@ const UserBookings = () => {
                       <div className="text-lg font-bold text-gray-900">₹{booking.finalAmount}</div>
                       <button
                         type="button"
-                        onClick={() => setSelected(booking)}
+                        onClick={() => navigate(`/admin/bookings/${booking._id}`)}
                         className="text-sm text-blue-600 font-semibold hover:underline cursor-pointer"
                       >
                         View Details
@@ -172,7 +172,6 @@ const UserBookings = () => {
         )}
       </CardShell>
 
-      <BookingDetailsModal booking={selected} onClose={() => setSelected(null)} />
     </div>
   );
 };

@@ -26,6 +26,7 @@ const Vendors = lazy(() => import('../pages/Vendors'));
 const Workers = lazy(() => import('../pages/Workers'));
 const Engineers = lazy(() => import('../pages/Engineers'));
 const Bookings = lazy(() => import('../pages/Bookings'));
+const BookingDetail = lazy(() => import('../pages/Bookings/BookingDetail'));
 const BookingTracking = lazy(() => import('../pages/Bookings/Tracking'));
 const BookingNotifications = lazy(() => import('../pages/Bookings/BookingNotifications'));
 const Payments = lazy(() => import('../pages/Payments'));
@@ -116,6 +117,7 @@ const AdminRoutes = () => {
           <Route path="workers/*" element={<AnimatedPage><Workers /></AnimatedPage>} />
           <Route path="engineers/*" element={<AnimatedPage><Engineers /></AnimatedPage>} />
           <Route path="bookings" element={<AnimatedPage><Bookings /></AnimatedPage>} />
+          <Route path="bookings/:bookingId/:view?" element={<AnimatedPage><BookingDetail /></AnimatedPage>} />
           <Route path="bookings/tracking" element={<AnimatedPage><BookingTracking /></AnimatedPage>} />
           <Route path="bookings/notifications" element={<AnimatedPage><BookingNotifications /></AnimatedPage>} />
           <Route path="user-categories/*" element={<AnimatedPage><UserCategories /></AnimatedPage>} />
