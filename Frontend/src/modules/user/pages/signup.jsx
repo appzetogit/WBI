@@ -8,6 +8,7 @@ import Logo from '../../../components/common/Logo';
 import LogoLoader from '../../../components/common/LogoLoader';
 
 import { z } from "zod";
+import { returnToPath } from '../../../utils/returnTo';
 
 // Zod schema
 const signupSchema = z.object({
@@ -104,7 +105,7 @@ const Signup = () => {
             </div>,
             { icon: <FiCheckCircle className="text-green-500" /> }
           );
-          navigate('/user');
+          navigate(returnToPath(), { replace: true });
         } else {
           toast.error(response.message || 'Registration failed');
         }
@@ -216,7 +217,7 @@ const Signup = () => {
           </div>,
           { icon: <FiCheckCircle className="text-green-500" /> }
         );
-        navigate('/user');
+        navigate(returnToPath(), { replace: true });
       } else {
         setIsLoading(false);
         toast.error(response.message || 'Registration failed');

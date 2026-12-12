@@ -7,6 +7,7 @@ import { themeColors } from '../../../theme';
 import { userAuthService, sharedAuthService } from '../../../services/authService';
 import { configService } from '../../../services/configService';
 import { getFirebaseAuth } from '../../../firebase';
+import { afterLogin, returnToPath } from '../../../utils/returnTo';
 import LogoLoader from '../../../components/common/LogoLoader';
 import DebugConsole from '../components/common/DebugConsole';
 import Onboarding from '../components/Onboarding';
@@ -63,7 +64,7 @@ const Login = () => {
   useEffect(() => {
     // Redirect if already logged in
     if (localStorage.getItem('accessToken')) {
-      navigate('/user', { replace: true });
+      navigate(returnToPath(), { replace: true });
       return;
     }
 
@@ -186,7 +187,7 @@ const Login = () => {
           });
         } else {
           toast.success('Welcome back!');
-          navigate(response.redirectTo || '/user', { replace: true });
+          navigate(afterLogin(response.redirectTo), { replace: true });
         }
       } else {
         setIsLoading(false);
@@ -217,7 +218,7 @@ const Login = () => {
       const response = await sharedAuthService.socialLogin({ token, role: 'user' });
       if (response.success) {
         toast.success('Welcome Back!');
-        navigate(response.redirectTo || '/user', { replace: true });
+        navigate(afterLogin(response.redirectTo), { replace: true });
       } else {
         toast.error(response.message || 'Login failed');
       }

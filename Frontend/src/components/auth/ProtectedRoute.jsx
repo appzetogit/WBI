@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
+import { rememberReturnTo, forgetReturnTo } from '../../utils/returnTo';
 
 /**
  * Protected Route Component
@@ -171,8 +172,12 @@ const ProtectedRoute = ({ children, userType = 'user', redirectTo = null }) => {
     // Toast removed from render phase to prevent "Cannot update a component while rendering" error
     // If you need a toast, trigger it in useEffect before setting isAuthenticated(false) or rely on LoginPage to show "Please login"
 
+    if (userType === 'user') rememberReturnTo(location);
     return <Navigate to={redirectPath} state={{ from: location }} replace />;
   }
+
+  // Arrived at the page that was waiting for sign in
+  if (userType === 'user' && isAuthenticated) forgetReturnTo(location);
 
   return children;
 };

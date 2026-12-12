@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { returnToPath } from '../../utils/returnTo';
 
 /**
  * Public Route Component
@@ -129,7 +130,9 @@ const PublicRoute = ({ children, userType = 'user', redirectTo = null }) => {
       b2b: '/b2b/dashboard'
     };
 
-    const redirectPath = redirectTo || defaultRedirects[userType] || '/user/dashboard';
+    const fallback = redirectTo || defaultRedirects[userType] || '/user/dashboard';
+    // A customer who was on the way to a page goes there
+    const redirectPath = userType === 'user' ? returnToPath(fallback) : fallback;
 
     return <Navigate to={redirectPath} state={{ from: location }} replace />;
   }
