@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { FiEye, FiDownload, FiX, FiCheckCircle, FiClock, FiFileText } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
-import AdminLayout from '../../components/layout/AdminLayout';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const EvServices = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -51,7 +52,7 @@ const EvServices = () => {
   };
 
   return (
-    <AdminLayout>
+    <>
       <div className="p-6">
         <h1 className="text-2xl font-bold text-gray-800 mb-6">EV Services</h1>
 
@@ -68,7 +69,7 @@ const EvServices = () => {
                   <th className="p-4 text-sm font-semibold text-gray-600">Action</th>
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {loading ? (
                   <tr><td colSpan="6" className="p-8 text-center text-gray-500">Loading...</td></tr>
                 ) : enquiries.length === 0 ? (
@@ -100,7 +101,7 @@ const EvServices = () => {
                     </tr>
                   ))
                 )}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         </div>
@@ -126,7 +127,7 @@ const EvServices = () => {
                   </span>
                 </div>
                 <div className="flex gap-2">
-                  <select 
+                  <Select 
                     className="px-4 py-2 rounded-lg border border-gray-200 outline-none focus:border-[#10AFA5]"
                     value={selectedEnquiry.status}
                     onChange={(e) => updateStatus(selectedEnquiry._id, e.target.value)}
@@ -136,7 +137,7 @@ const EvServices = () => {
                     <option value="In Progress">In Progress</option>
                     <option value="Completed">Completed</option>
                     <option value="Closed">Closed</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -206,7 +207,7 @@ const EvServices = () => {
           </div>
         </div>
       )}
-    </AdminLayout>
+    </>
   );
 };
 
