@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const Banner = require('../../models/Banner');
+const Booking = require('../../models/Booking');
 const fs = require('fs');
 const path = require('path');
 const { delCache } = require('../../services/redisService');
@@ -25,12 +26,17 @@ const getBanners = async (req, res) => {
     query.isDeleted = { $ne: true };
 
     const banners = await Banner.find(query).sort({ sortOrder: 1, createdAt: -1 });
+    const booked = await Booking.aggregate([
+      { $match: { sourceBannerId: { $in: banners.map((b) => b._id) }, status: { $nin: ['cancelled', 'rejected'] } } },
+      { $group: { _id: '$sourceBannerId', count: { $sum: 1 } } }
+    ]);
+    const bookings = new Map(booked.map((row) => [String(row._id), row.count]));
     log(`getBanners: Found banners count: ${banners.length} - ${JSON.stringify(banners.map(b => ({ id: b._id, title: b.title })))}`);
 
     res.status(200).json({
       success: true,
       count: banners.length,
-      data: banners
+      data: banners.map((b) => ({ ...b.toObject(), bookings: bookings.get(String(b._id)) || 0 }))
     });
   } catch (error) {
     log(`getBanners Error: ${error.message}`);

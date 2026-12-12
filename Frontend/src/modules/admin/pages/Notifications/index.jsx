@@ -10,6 +10,9 @@ import api from '../../../../services/api';
 import adminNotificationService from '../../../../services/adminNotificationService';
 import Select from '../../components/common/Select';
 import PagedBody from '../../components/common/PagedBody';
+import LinkPicker from '../../components/common/LinkPicker';
+import useLinkTargets from '../../hooks/useLinkTargets';
+import { bannerLink } from '../../../../utils/bannerLink';
 
 const ROLE_OPTS = ['vendor', 'user', 'engineer', 'b2b', 'admin'];
 
@@ -23,11 +26,12 @@ const Notifications = () => {
   const [announceForm, setAnnounceForm] = useState({
     title: '',
     message: '',
-    actionUrl: '',
+    link: { redirectType: 'none', redirectValue: '' },
     roles: ['vendor', 'user', 'engineer', 'b2b'],
     channels: ['in_app', 'push']
   });
   const [announcing, setAnnouncing] = useState(false);
+  const links = useLinkTargets([announceForm.link.redirectValue]);
 
   const [logs, setLogs] = useState([]);
   const [logsLoading, setLogsLoading] = useState(false);
@@ -114,18 +118,23 @@ const Notifications = () => {
       toast.error('Title and message are required');
       return;
     }
+    const url = bannerLink(announceForm.link);
+    if (announceForm.link.redirectType !== 'none' && !url) {
+      toast.error('Choose where the notification should lead, or pick No Redirect');
+      return;
+    }
     setAnnouncing(true);
     try {
       const res = await adminNotificationService.announce({
         title: announceForm.title.trim(),
         message: announceForm.message.trim(),
-        actionUrl: announceForm.actionUrl.trim() || null,
+        actionUrl: url?.path || url?.external || null,
         roles: announceForm.roles,
         channels: announceForm.channels
       });
       if (res.success) {
         toast.success('Announcement queued');
-        setAnnounceForm((f) => ({ ...f, title: '', message: '', actionUrl: '' }));
+        setAnnounceForm((f) => ({ ...f, title: '', message: '', link: { redirectType: 'none', redirectValue: '' } }));
       }
     } catch (err) {
       toast.error(err?.response?.data?.message || 'Announce failed');
@@ -364,13 +373,16 @@ const Notifications = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Deep link (optional)</label>
-            <input
-              value={announceForm.actionUrl}
-              onChange={(e) => setAnnounceForm((f) => ({ ...f, actionUrl: e.target.value }))}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
-              placeholder="/status"
+            <LinkPicker
+              label="When tapped, open"
+              value={announceForm.link}
+              onChange={(link) => setAnnounceForm((f) => ({ ...f, link }))}
+              links={links}
+              allowPath
             />
+            {announceForm.link.redirectType !== 'none' && announceForm.roles.some((r) => r !== 'user') && (
+              <p className="mt-1 text-xs text-amber-600">Service and category pages only open for customers. Select just “user” for those.</p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-semibold text-gray-600 mb-2">Audiences</label>

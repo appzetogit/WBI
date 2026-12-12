@@ -28,6 +28,8 @@ import ScrapPromotionCard from './components/ScrapPromotionCard';
 import DebugConsole from '../../components/common/DebugConsole';
 import { optimizeCloudinaryUrl } from '../../../../utils/cloudinaryOptimize';
 import HelpAndSubscribe from './components/HelpAndSubscribe';
+import { bannerLink } from '../../../../utils/bannerLink';
+import { recordBannerTap } from '../../../../utils/bannerTap';
 
 // Lazy load below-the-fold and conditional/modal components
 const OfferBannerSlider = lazy(() => import('./components/OfferBannerSlider'));
@@ -342,7 +344,8 @@ const Home = () => {
     homeContentToSet.offerBanners = dbOffers.map((offer, idx) => ({
       id: offer._id,
       imageUrl: toAssetUrl(offer.imageUrl || offer.mobileImageUrl, 1600),
-      route: offer.redirectValue || '/user/home',
+      redirectType: offer.redirectType,
+      redirectValue: offer.redirectValue,
       order: offer.sortOrder || idx
     }));
 
@@ -354,7 +357,8 @@ const Home = () => {
       subtitle: promo.subtitle,
       description: promo.description,
       imageUrl: promo.imageUrl ? toAssetUrl(promo.imageUrl, 1600) : null,
-      route: promo.redirectValue || '/user/home',
+      redirectType: promo.redirectType,
+      redirectValue: promo.redirectValue,
       order: promo.sortOrder || idx
     }));
 
@@ -473,23 +477,13 @@ const Home = () => {
     }
   };
 
-  const handlePromoClick = (promo) => {
-    if (promo.targetCategoryId) {
-      const cat = categories.find(c => (c.id === promo.targetCategoryId || c._id === promo.targetCategoryId));
-      if (cat) {
-        handleCategoryClick(cat);
-        return;
-      }
-    }
-    if (promo.route && !promo.slug) {
-      if (promo.scrollToSection) {
-        navigate(promo.route, {
-          state: { scrollToSection: promo.scrollToSection }
-        });
-      } else {
-        navigate(promo.route);
-      }
-    }
+  // Every banner type follows the redirect chosen in the admin panel
+  const handleBannerClick = (banner) => {
+    const link = bannerLink(banner);
+    if (!link) return;
+    recordBannerTap(banner.id || banner._id);
+    if (link.external) window.open(link.external, '_blank', 'noopener');
+    else navigate(link.path);
   };
 
   const handleServiceClick = (service) => {
@@ -698,7 +692,7 @@ const Home = () => {
                         ...b,
                         imageUrl: b.imageUrl ? toAssetUrl(b.imageUrl) : null
                       }))}
-                      onBannerClick={handlePromoClick}
+                      onBannerClick={handleBannerClick}
                       hideTitle={true}
                     />
                   </Suspense>
@@ -726,7 +720,7 @@ const Home = () => {
                         ...p,
                         imageUrl: p.imageUrl ? toAssetUrl(p.imageUrl) : null
                       }))}
-                      onPromoClick={handlePromoClick}
+                      onPromoClick={handleBannerClick}
                     />
                   </Suspense>
                 </section>
@@ -800,7 +794,7 @@ const Home = () => {
                         ...b,
                         imageUrl: b.imageUrl ? toAssetUrl(b.imageUrl) : null
                       }))}
-                      onBannerClick={handleServiceClick}
+                      onBannerClick={handleBannerClick}
                     />
                   </Suspense>
                 </div>
@@ -852,18 +846,7 @@ const Home = () => {
                   {footers.map((banner) => (
                     <div 
                       key={banner.id}
-                      onClick={() => {
-                        if (banner.redirectType === 'category' || banner.redirectType === 'service') {
-                          const val = banner.redirectValue;
-                          if (val) {
-                            navigate(val.startsWith('/') ? val : `/user/service/${val}`);
-                          }
-                        } else if (banner.redirectType === 'external' && banner.redirectValue) {
-                          window.open(banner.redirectValue, '_blank');
-                        } else if (banner.redirectValue) {
-                          navigate(banner.redirectValue);
-                        }
-                      }}
+                      onClick={() => handleBannerClick(banner)}
                       className="w-full rounded-2xl overflow-hidden shadow-sm border border-gray-100 active:scale-[0.99] transition-all cursor-pointer relative group aspect-[21/6.5]"
                     >
                       <img 

@@ -1,6 +1,11 @@
 const mongoose = require('mongoose');
 
 const bookingDraftSchema = new mongoose.Schema({
+  sourceBannerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Banner',
+    default: null
+  },
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

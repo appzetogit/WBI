@@ -1,17 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { FiPlus, FiEdit2, FiTrash2, FiImage, FiUploadCloud } from 'react-icons/fi';
 import api from '../../../../services/api';
+import LinkPicker from '../../components/common/LinkPicker';
+import useLinkTargets from '../../hooks/useLinkTargets';
 import toast from 'react-hot-toast';
 import Select from '../../components/common/Select';
-import PagedBody from '../../components/common/PagedBody';
+import Pagination from '../../components/common/Pagination';
+import { Page, Card, Badge, Button, Tabs, Loading, Empty } from '../ControlCenter/ui';
 
+const PAGE_SIZE = 12;
+const TYPES = [['home_banner', 'Home hero'], ['offer_banner', 'Offer slider'], ['promo_banner', 'Promo'], ['footer_banner', 'Footer']];
+const TYPE_NAMES = Object.fromEntries(TYPES);
 const Banners = () => {
   const [banners, setBanners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentBanner, setCurrentBanner] = useState(null);
   const [pendingFile, setPendingFile] = useState(null);
-  
+  const [type, setType] = useState('all');
+  const [page, setPage] = useState(1);
   const [formData, setFormData] = useState({
     title: '',
     subtitle: '',
@@ -26,6 +33,8 @@ const Banners = () => {
     isActive: true,
     sortOrder: 0
   });
+
+  const links = useLinkTargets([formData.redirectValue, ...banners.map((b) => b.redirectValue)]);
 
   useEffect(() => {
     fetchBanners();
@@ -47,6 +56,14 @@ const Banners = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.imageUrl) {
+      toast.error('Add a banner image first');
+      return;
+    }
+    if (formData.redirectType !== 'none' && !String(formData.redirectValue).trim()) {
+      toast.error('Choose where the banner should lead, or pick No Redirect');
+      return;
+    }
     
     // Close modal instantly for fast UI
     setIsModalOpen(false);
@@ -129,6 +146,7 @@ const Banners = () => {
   };
 
   const openModal = (banner = null) => {
+    setPendingFile(null);
     if (banner) {
       setCurrentBanner(banner);
       setFormData({
@@ -147,7 +165,6 @@ const Banners = () => {
       });
     } else {
       setCurrentBanner(null);
-      setPendingFile(null);
       setFormData({
         title: '',
         subtitle: '',
@@ -166,89 +183,56 @@ const Banners = () => {
     setIsModalOpen(true);
   };
 
-  if (loading) return <div className="p-8">Loading...</div>;
+  const count = (key) => (key === 'all' ? banners.length : banners.filter((b) => b.bannerType === key).length);
+  const shown = banners.filter((b) => type === 'all' || b.bannerType === type);
+  const pages = Math.ceil(shown.length / PAGE_SIZE);
+  const current = Math.min(page, Math.max(pages, 1));
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Dynamic Banners & Offers</h1>
-        <button
-          onClick={() => openModal()}
-          className="bg-[#10AFA5] text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-[#0d8f87]"
-        >
-          <FiPlus /> Add New Banner
-        </button>
+    <Page>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          items={[['all', 'All'], ...TYPES.map(([key, label]) => [key, label])].map(([key, label]) => [key, label, loading ? undefined : count(key)])}
+          value={type}
+          onChange={(key) => { setType(key); setPage(1); }}
+        />
+        <Button onClick={() => openModal()}><FiPlus /> Add banner</Button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <table className="w-full text-left">
-          <thead className="bg-gray-50 border-b border-gray-100">
-            <tr>
-              <th className="p-4 font-semibold text-gray-600 text-sm">Image</th>
-              <th className="p-4 font-semibold text-gray-600 text-sm">Type</th>
-              <th className="p-4 font-semibold text-gray-600 text-sm">Status</th>
-              <th className="p-4 font-semibold text-gray-600 text-sm">Actions</th>
-            </tr>
-          </thead>
-          <PagedBody>
-            {banners.map((banner) => (
-              <tr key={banner._id} className="border-b border-gray-50 hover:bg-gray-50/50">
-                <td className="p-4">
-                  {banner.imageUrl ? (
-                    <img fetchPriority="low" loading="lazy" src={banner.imageUrl} alt={banner.title} className="w-24 h-12 object-cover rounded" />
-                  ) : (
-                    <div className="w-24 h-12 bg-gray-100 rounded flex items-center justify-center text-gray-400">
-                      <FiImage size={20} />
-                    </div>
-                  )}
-                </td>
-                <td className="p-4">
-                  <span className={`px-2 py-1 text-xs rounded-full ${
-                    banner.bannerType === 'home_banner' ? 'bg-blue-100 text-blue-800' : 
-                    banner.bannerType === 'promo_banner' ? 'bg-green-100 text-green-800' :
-                    banner.bannerType === 'footer_banner' ? 'bg-amber-100 text-amber-800' :
-                    'bg-purple-100 text-purple-800'
-                  }`}>
-                    {banner.bannerType === 'home_banner' ? 'Home Hero Banner' : 
-                     banner.bannerType === 'promo_banner' ? 'Promo Banner' : 
-                     banner.bannerType === 'footer_banner' ? 'Footer Banner' : 'Offer Banner'}
-                  </span>
-                </td>
-                <td className="p-4">
-                  <span className={`px-2 py-1 text-xs rounded-full ${banner.isActive ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                    {banner.isActive ? 'Active' : 'Inactive'}
-                  </span>
-                </td>
-                <td className="p-4">
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => openModal(banner)}
-                      className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                      title="Edit"
-                    >
-                      <FiEdit2 size={18} />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(banner._id)}
-                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete"
-                    >
-                      <FiTrash2 size={18} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            {banners.length === 0 && (
-              <tr>
-                <td colSpan="5" className="p-8 text-center text-gray-500">
-                  No banners found. Click 'Add New Banner' to create one.
-                </td>
-              </tr>
-            )}
-          </PagedBody>
-        </table>
-      </div>
+      {loading ? <Card><Loading /></Card> : !shown.length ? (
+        <Card><Empty>No banners here yet.</Empty></Card>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((banner) => (
+            <div key={banner._id} className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+              <button type="button" onClick={() => openModal(banner)} className="block w-full aspect-[21/10] bg-gray-50" aria-label="Edit banner">
+                {banner.imageUrl ? (
+                  <img loading="lazy" src={banner.imageUrl} alt={banner.title || ''} className={`w-full h-full object-contain ${banner.isActive ? '' : 'opacity-40'}`} />
+                ) : (
+                  <FiImage size={28} className="mx-auto text-gray-300" />
+                )}
+              </button>
+              <p className={`px-3 pt-2 border-t border-gray-100 text-xs truncate ${links.describe(banner).broken ? 'text-red-600 font-semibold' : 'text-gray-500'}`} title={links.describe(banner).text}>
+                {links.describe(banner).text}
+              </p>
+              <p className="px-3 pt-1 text-xs text-gray-400">{banner.taps || 0} taps · {banner.bookings || 0} bookings</p>
+              <div className="flex flex-wrap items-center justify-between gap-2 p-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge tone="blue">{TYPE_NAMES[banner.bannerType] || banner.bannerType}</Badge>
+                  <Badge tone={banner.isActive ? 'green' : 'gray'}>{banner.isActive ? 'Active' : 'Inactive'}</Badge>
+                </div>
+                <div className="flex gap-1.5">
+                  <Button variant="ghost" onClick={() => openModal(banner)}><FiEdit2 /> Edit</Button>
+                  <Button variant="ghost" className="!text-red-600" onClick={() => handleDelete(banner._id)}><FiTrash2 /> Delete</Button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {pages > 1 && (
+        <Pagination page={current} totalPages={pages} totalItems={shown.length} limit={PAGE_SIZE} onPageChange={setPage} label="banners" activeClass="bg-[#10AFA5] text-white" />
+      )}
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -330,32 +314,11 @@ const Banners = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Redirect Type</label>
-                  <Select
-                    value={formData.redirectType}
-                    onChange={(e) => setFormData({...formData, redirectType: e.target.value})}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                  >
-                    <option value="none">No Redirect (Display Only)</option>
-                    <option value="service">Specific Service</option>
-                    <option value="category">Category</option>
-                    <option value="external">External Link</option>
-                  </Select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Redirect Value (ID or URL)</label>
-                  <input
-                    type="text"
-                    value={formData.redirectValue}
-                    onChange={(e) => setFormData({...formData, redirectValue: e.target.value})}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2"
-                    placeholder="e.g. ac-service-slug or http://..."
-                    disabled={formData.redirectType === 'none'}
-                  />
-                </div>
-              </div>
+              <LinkPicker
+                value={formData}
+                onChange={(link) => setFormData({ ...formData, ...link })}
+                links={links}
+              />
 
                 <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
                   <button
@@ -376,7 +339,7 @@ const Banners = () => {
           </div>
         </div>
       )}
-    </div>
+    </Page>
   );
 };
 

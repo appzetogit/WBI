@@ -337,6 +337,7 @@ app.use('/api/public/maintenance-enquiries', require('./routes/public-routes/mai
 app.use('/api/public/breakdown-enquiries', require('./routes/public-routes/breakdownEnquiry.routes'));
 
 app.use('/api/home-sections', require('./routes/public-routes/homeSections.routes'));
+app.use('/api/public/banners', require('./routes/public-routes/bannerTap.routes'));
 
 // User routes
 app.use('/api/users/auth', require('./routes/user-routes/auth.routes'));

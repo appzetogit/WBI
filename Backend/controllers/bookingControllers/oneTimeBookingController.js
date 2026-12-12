@@ -206,6 +206,8 @@ exports.createDraft = async (req, res) => {
       ? issueIds.filter(id => id && id !== 'other' && mongoose.Types.ObjectId.isValid(id))
       : [];
 
+    const sourceBannerId = mongoose.Types.ObjectId.isValid(req.body.sourceBannerId) ? req.body.sourceBannerId : null;
+
     // Create or update existing draft for this user and service
     let draft = await BookingDraft.findOne({ userId, serviceId, status: 'draft' });
 
@@ -217,11 +219,13 @@ exports.createDraft = async (req, res) => {
       draft.quantities = finalQuantities;
       draft.priceSnapshot = finalPriceSnapshot;
       draft.specialInstructions = customIssueText || '';
+      draft.sourceBannerId = sourceBannerId;
       await draft.save();
     } else {
       // Create new draft
       draft = new BookingDraft({
         userId,
+        sourceBannerId,
         serviceId,
         brandId: brandId || null,
         issueIds: cleanIssueIds,

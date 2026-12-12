@@ -95,6 +95,7 @@ const AdminHeader = ({ onMenuClick }) => {
       { path: '/admin/engineers/jobs', title: 'Engineer Jobs', description: 'Vendor ops and B2B jobs across all engineers' },
       { path: '/admin/engineers/payments', title: 'Engineer Payments', description: 'Monitor engineer wallet and payouts' },
       { path: '/admin/engineers/verifications', title: 'Engineer Verification', description: 'Review engineer KYC and documents' },
+      { path: '/admin/banners', title: 'Banners & Offers', description: 'Images on the customer app home page' },
       { path: '/admin/engineers/coupons', title: 'Coupons & Offers', description: 'Discounts and banners for engineer joining' },
       { path: '/admin/engineers/analytics', title: 'Engineer Analytics', description: 'Analyze engineer performance' },
       { path: '/admin/engineers', title: 'Engineers', description: 'Manage engineers, jobs, payments and verification' },

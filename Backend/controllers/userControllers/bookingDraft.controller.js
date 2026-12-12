@@ -335,6 +335,7 @@ exports.confirmReview = async (req, res) => {
 
     const booking = new Booking({
       userId: draft.userId,
+      sourceBannerId: draft.sourceBannerId || null,
       serviceId: draft.serviceId._id,
       serviceName: draft.serviceId.name || 'Service',
       serviceCategory: categoryName,

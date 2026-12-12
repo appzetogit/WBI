@@ -7,6 +7,12 @@ const { BOOKING_STATUS, PAYMENT_STATUS } = require('../utils/constants');
  * Organized by logical sections for better maintainability
  */
 const bookingSchema = new mongoose.Schema({
+  // The banner whose tap led to this booking, if any
+  sourceBannerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Banner',
+    default: null
+  },
   // ==========================================
   // 1. IDENTIFIERS
   // ==========================================

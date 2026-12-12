@@ -61,6 +61,10 @@ const bannerSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  taps: {
+    type: Number,
+    default: 0
+  },
   isDeleted: {
     type: Boolean,
     default: false,

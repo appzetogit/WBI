@@ -3,6 +3,7 @@ import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { FiChevronLeft, FiX, FiInfo, FiCheck, FiAlertTriangle } from 'react-icons/fi';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
+import { recentBannerId } from '../../../../utils/bannerTap';
 
 // Loading Shimmer Skeletons
 const ShimmerRow = () => (
@@ -44,6 +45,7 @@ const OneTimeServicePackages = () => {
   const brandId = searchParams.get('brandId');
   const issueIds = searchParams.get('issueIds');
   const customIssueText = searchParams.get('customIssueText') || '';
+  const linkedItem = searchParams.get('item'); // set when a banner points at one item
 
   // API States
   const [loading, setLoading] = useState(true);
@@ -59,7 +61,13 @@ const OneTimeServicePackages = () => {
 
   useEffect(() => {
     fetchData();
-  }, [slug, brandId]);
+  }, [slug, brandId, linkedItem]);
+
+  useEffect(() => {
+    if (!loading && linkedItem) {
+      document.getElementById(`item-${linkedItem}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [loading, linkedItem]);
 
   const fetchData = async () => {
     try {
@@ -95,6 +103,13 @@ const OneTimeServicePackages = () => {
         const defaultCheckedIds = fetchedSubServices
           .filter(sub => sub.isDefault)
           .map(sub => sub.subServiceId);
+        if (linkedItem) {
+          if (!fetchedSubServices.some(sub => sub.subServiceId === linkedItem)) {
+            toast('That item is no longer available. Here is the full list.');
+          } else if (!defaultCheckedIds.includes(linkedItem)) {
+            defaultCheckedIds.push(linkedItem);
+          }
+        }
         setCheckedSubServices(defaultCheckedIds);
       } else {
         throw new Error('Failed to load sub-services');
@@ -150,7 +165,8 @@ const OneTimeServicePackages = () => {
         packageIds: checkedSubServices, // Saved inside packageIds for checkout schema compatibility
         quantities,
         priceSnapshot,
-        customIssueText
+        customIssueText,
+        sourceBannerId: recentBannerId()
       };
 
       const res = await api.post('/users/one-time-bookings/draft', payload);
@@ -258,8 +274,11 @@ const OneTimeServicePackages = () => {
               return (
                 <div 
                   key={sub.subServiceId} 
+                  id={`item-${sub.subServiceId}`}
                   onClick={() => handleToggle(sub.subServiceId)}
                   className={`bg-white p-4 rounded-2xl border flex items-center gap-4 cursor-pointer transition-all ${
+                    sub.subServiceId === linkedItem ? 'ring-2 ring-[#10AFA5] ring-offset-2 ' : ''
+                  }${
                     isChecked ? 'border-[#10AFA5] bg-[#F0FDFA]/10 shadow-xs' : 'border-gray-100 hover:border-gray-200'
                   }`}
                 >
