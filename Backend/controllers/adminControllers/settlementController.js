@@ -544,6 +544,7 @@ module.exports = {
       const withdrawals = await Withdrawal.find({ status: { $in: statusFilter } })
         .populate('vendorId', 'name businessName phone wallet.earnings')
         .populate('engineerId', 'name phone email wallet.balance wallet.pendingBalance engineerType workType')
+        .populate('workerId', 'name phone')
         .sort({ createdAt: 1 })
         .skip(skip)
         .limit(parseInt(limit));

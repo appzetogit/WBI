@@ -1,12 +1,78 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { FiDollarSign, FiCheck, FiX, FiEye, FiClock, FiUsers, FiTrendingUp, FiAlertCircle, FiDownload } from 'react-icons/fi';
+import { FiDollarSign, FiCheck, FiX, FiEye, FiClock, FiUsers, FiTrendingUp, FiAlertCircle, FiDownload, FiRefreshCw } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import Modal from '../../components/Modal';
 import Button from '../../components/Button';
 import adminSettlementService from '../../../../services/adminSettlementService';
 import { getSettings } from '../../services/settingsService';
 import { exportToCSV } from '../../../../utils/csvExport';
+import WithdrawalsTable from './WithdrawalsTable';
+import { requesterOf, needsReference } from '../../utils/withdrawal';
+import PagedBody from '../../components/common/PagedBody';
+
+/** Uses the fees saved on the request; only the old earnings flow derives them from settings */
+const payoutBreakdown = (request, settings) => {
+  if (request.netAmount > 0) {
+    return { tds: request.tdsAmount, fee: request.platformFeeAmount, gst: request.gstOnFee, net: request.netAmount };
+  }
+  if (request.source !== 'legacy_earnings') return null;
+  const tds = Math.round((request.amount * (settings?.tdsPercentage || 1)) / 100);
+  const fee = Math.round((request.amount * (settings?.platformFeePercentage || 1)) / 100);
+  return { tds, fee, net: request.amount - tds - fee };
+};
+
+const ApproveWithdrawal = ({ request, settings, reference, onReference, busy, onCancel, onConfirm }) => {
+  const who = requesterOf(request);
+  const breakdown = payoutBreakdown(request, settings);
+  const required = needsReference(request);
+  const money = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+  return (
+    <div className="space-y-5">
+      <div className="p-3 bg-gray-50 rounded-xl border border-gray-100">
+        <p className="font-bold text-gray-900 text-sm">{who.name}</p>
+        <p className="text-xs text-gray-500">{who.type}{who.contact && ` • ${who.contact}`}</p>
+      </div>
+
+      <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-2 text-sm">
+        <div className="flex justify-between"><span className="text-gray-600">Requested</span><span className="font-bold">{money(request.amount)}</span></div>
+        {breakdown ? (
+          <>
+            {breakdown.tds > 0 && <div className="flex justify-between"><span className="text-gray-600">TDS</span><span className="text-red-600">-{money(breakdown.tds)}</span></div>}
+            {breakdown.fee > 0 && <div className="flex justify-between"><span className="text-gray-600">Platform charge</span><span className="text-red-600">-{money(breakdown.fee)}</span></div>}
+            {breakdown.gst > 0 && <div className="flex justify-between"><span className="text-gray-600">GST on charge</span><span className="text-red-600">-{money(breakdown.gst)}</span></div>}
+            <div className="pt-2 border-t border-gray-200 flex justify-between items-center">
+              <span className="font-bold text-gray-800">To transfer</span>
+              <span className="text-xl font-black text-green-600">{money(breakdown.net)}</span>
+            </div>
+          </>
+        ) : <p className="text-xs text-gray-500">Fees are calculated when you approve.</p>}
+      </div>
+
+      <div>
+        <label className="block text-sm font-semibold text-gray-700 mb-2">UTR / bank reference{required ? '' : ' (optional)'}</label>
+        <input
+          type="text"
+          value={reference}
+          onChange={(e) => onReference(e.target.value)}
+          className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 outline-none"
+        />
+        <p className="text-xs text-gray-500 mt-1">
+          {required
+            ? 'Transfer the money first, then enter the reference your bank gave.'
+            : 'Leave blank to start the payout. Enter a reference only if you have already transferred the money.'}
+        </p>
+      </div>
+
+      <div className="flex justify-end gap-3">
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button onClick={onConfirm} isLoading={busy} disabled={required && !reference.trim()} className="bg-green-600 hover:bg-green-700 text-white">
+          {reference.trim() ? 'Mark as paid' : required ? 'Enter UTR to continue' : 'Start payout'}
+        </Button>
+      </div>
+    </div>
+  );
+};
 
 const SettlementManagement = () => {
   const navigate = useNavigate();
@@ -227,17 +293,18 @@ const SettlementManagement = () => {
   };
 
   const handleApproveWithdrawalSubmit = async () => {
-    const ref = modalInput.trim() || `MANUAL-${Date.now()}`;
+    const ref = modalInput.trim();
+    if (!ref && needsReference(selectedItem)) return toast.error('Enter the UTR from the bank transfer');
     try {
       setActionLoading(true);
-      const res = await adminSettlementService.approveWithdrawal(selectedItem._id, { transactionReference: ref });
+      const res = await adminSettlementService.approveWithdrawal(selectedItem._id, ref ? { transactionReference: ref } : {});
       if (res.success) {
-        toast.success('Withdrawal approved');
+        toast.success(res.message || 'Withdrawal approved');
         loadData();
         closeModals();
       }
     } catch (error) {
-      toast.error('Failed to approve');
+      toast.error(error.response?.data?.message || 'Failed to approve');
     } finally {
       setActionLoading(false);
     }
@@ -291,9 +358,10 @@ const SettlementManagement = () => {
         { key: 'isBlocked', label: 'Blocked' }
       ]);
     } else if (activeTab === 'withdrawals' && withdrawals.length > 0) {
-      exportToCSV(withdrawals, 'withdrawal_requests', [
-        { key: 'vendorId.name', label: 'Vendor Name' },
-        { key: 'vendorId.businessName', label: 'Business Name' },
+      const rows = withdrawals.map((w) => ({ ...w, requester: requesterOf(w) }));
+      exportToCSV(rows, 'withdrawal_requests', [
+        { key: 'requester.type', label: 'Requester Type' },
+        { key: 'requester.name', label: 'Requester' },
         { key: 'amount', label: 'Amount', type: 'currency' },
         { key: 'status', label: 'Status' },
         { key: 'requestDate', label: 'Request Date', type: 'date' }
@@ -348,14 +416,6 @@ const SettlementManagement = () => {
           color: 'text-green-600',
           bg: 'bg-green-50',
           border: 'border-green-100'
-        },
-        {
-          title: 'Processing Status',
-          value: 'Active',
-          icon: FiCheck,
-          color: 'text-purple-600',
-          bg: 'bg-purple-50',
-          border: 'border-purple-100'
         }
       ];
     } else if (activeTab === 'vendors') {
@@ -591,7 +651,7 @@ const SettlementManagement = () => {
               <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <PagedBody className="divide-y divide-gray-100">
             {vendors.map(vendor => (
               <tr key={vendor._id} className="hover:bg-gray-50/50 transition-colors">
                 <td className="px-6 py-4">
@@ -659,7 +719,7 @@ const SettlementManagement = () => {
                 </td>
               </tr>
             ))}
-          </tbody>
+          </PagedBody>
         </table>
       </div>
     )
@@ -712,116 +772,22 @@ const SettlementManagement = () => {
     )
   );
 
+  const retryWithdrawal = async (request) => {
+    try {
+      setActionLoading(true);
+      await adminSettlementService.retryWithdrawal(request._id);
+      toast.success('Retry queued');
+      loadData();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Retry failed');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const renderWithdrawalsList = () => (
-    withdrawals.length === 0 ? (
-      <div className="text-center py-10">
-        <FiCheck className="w-12 h-12 mx-auto mb-3 text-gray-200" />
-        <p className="text-gray-500 text-sm font-medium">No pending withdrawal requests. All settled!</p>
-      </div>
-    ) : (
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {withdrawals.map((request) => {
-          const vendorName = request.vendorId?.name || request.vendorId?.businessName || request.vendorName || 'Vendor';
-          const businessName = request.vendorId?.businessName && request.vendorId?.businessName !== vendorName ? request.vendorId.businessName : '';
-          const statusLabel = (request.status || 'pending').replace(/_/g, ' ');
-          const formatBankKey = (k) => k
-            .replace(/([A-Z])/g, ' $1')
-            .replace(/^./, (s) => s.toUpperCase())
-            .replace(/\bUpi Id\b/i, 'UPI ID');
-
-          return (
-          <div key={request._id} className="bg-white rounded-xl p-4 shadow-sm border border-gray-200 hover:border-green-200 transition-all flex flex-col justify-between gap-3">
-            <div className="flex justify-between items-start gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-green-50 text-green-700 flex items-center justify-center font-bold text-sm shrink-0">
-                  {vendorName.charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-sm text-gray-900 truncate">{vendorName}</h3>
-                  {businessName && <p className="text-xs text-gray-500 truncate">{businessName}</p>}
-                </div>
-              </div>
-              <div className="text-right shrink-0">
-                <p className="text-2xl font-bold text-green-600 leading-tight">₹{request.amount?.toLocaleString()}</p>
-                <div className="flex items-center justify-end gap-1.5 mt-1">
-                  <span className="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px] uppercase tracking-wide font-semibold">
-                    {statusLabel}
-                  </span>
-                  {request.source === 'finance_wallet' && (
-                    <span className="text-[10px] text-blue-600 font-semibold">Finance wallet</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-gray-50 rounded-lg p-3 space-y-1.5 flex-1">
-              <div className="flex justify-between text-xs">
-                <span className="text-gray-500">Available Earnings</span>
-                <span className="font-bold text-gray-700">₹{request.vendorId?.wallet?.earnings?.toLocaleString() || 0}</span>
-              </div>
-              <div className="flex justify-between text-xs">
-                <span className="text-gray-500">Requested Date</span>
-                <span className="font-medium text-gray-700">{formatDate(request.requestDate)}</span>
-              </div>
-              {request.bankDetails && (
-                <div className="pt-2 border-t border-gray-200 mt-1.5">
-                  <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Bank Details</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                    {Object.entries(request.bankDetails).map(([key, val]) => (
-                      <div key={key} className="truncate">
-                        <span className="text-gray-500">{formatBankKey(key)}:</span>{' '}
-                        <span className="text-gray-800 font-medium">{val}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <div className="flex gap-2">
-                {request.status === 'failed' ? (
-                  <button
-                    onClick={async () => {
-                      try {
-                        setActionLoading(true);
-                        await adminSettlementService.retryWithdrawal(request._id);
-                        toast.success('Retry queued');
-                        loadData();
-                      } catch {
-                        toast.error('Retry failed');
-                      } finally {
-                        setActionLoading(false);
-                      }
-                    }}
-                    className="flex-1 py-2 bg-amber-600 text-white rounded-lg font-bold text-xs sm:text-sm cursor-pointer"
-                  >
-                    Retry Payout
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => openApproveWithdrawal(request)}
-                    className="flex-1 py-2 bg-green-600 text-white rounded-lg font-bold text-xs sm:text-sm shadow-sm hover:bg-green-700 active:scale-[0.98] transition-all cursor-pointer"
-                  >
-                    {request.status === 'awaiting_manual_transfer' ? 'Enter UTR & Settle' : 'Approve & Pay'}
-                  </button>
-                )}
-                <button
-                  onClick={() => openRejectWithdrawal(request)}
-                  className="flex-1 py-2 bg-white border border-red-200 text-red-600 rounded-lg font-bold text-xs sm:text-sm hover:bg-red-50 active:scale-[0.98] transition-all cursor-pointer"
-                >
-                  Reject
-                </button>
-              </div>
-              {request.adminNotes && (
-                <p className="mt-2 text-xs text-gray-500 italic text-center">"{request.adminNotes}"</p>
-              )}
-            </div>
-          </div>
-          );
-        })}
-      </div>
-    )
+    <WithdrawalsTable requests={withdrawals} busy={actionLoading}
+      onApprove={openApproveWithdrawal} onReject={openRejectWithdrawal} onRetry={retryWithdrawal} />
   );
 
   return (
@@ -871,9 +837,10 @@ const SettlementManagement = () => {
         </button>
         <button
           onClick={() => loadData()}
-          className="px-3 py-2.5 bg-blue-50 text-blue-600 rounded-lg text-sm hover:bg-blue-100 transition-colors"
+          className="px-4 py-2.5 bg-blue-50 text-blue-600 rounded-lg text-sm font-medium hover:bg-blue-100 transition-colors flex items-center gap-2"
         >
-          <FiClock className="w-4 h-4" />
+          <FiRefreshCw className="w-4 h-4" />
+          Refresh
         </button>
       </div>
 
@@ -1040,76 +1007,13 @@ const SettlementManagement = () => {
       <Modal
         isOpen={activeModal === 'approve_withdrawal'}
         onClose={closeModals}
-        title="Approve Withdrawal"
+        title={selectedItem?.status === 'awaiting_manual_transfer' ? 'Record Bank Transfer' : 'Approve Withdrawal'}
         size="md"
       >
-        <div className="space-y-5">
-          <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center text-white font-black text-sm">
-              {selectedItem?.vendorId?.name?.charAt(0) || 'V'}
-            </div>
-            <div>
-              <p className="font-bold text-gray-900 text-sm">{selectedItem?.vendorId?.name}</p>
-              <p className="text-xs text-gray-500">{selectedItem?.vendorId?.businessName}</p>
-            </div>
-          </div>
-
-          {/* Fee Breakdown */}
-          <div className="bg-gray-50 rounded-xl p-4 border border-gray-200 space-y-3">
-            <h4 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Payout Breakdown</h4>
-
-            <div className="flex justify-between items-center text-sm">
-              <span className="text-gray-600">Gross Amount</span>
-              <span className="font-bold text-gray-900">₹{selectedItem?.amount?.toLocaleString()}</span>
-            </div>
-
-            <div className="flex justify-between items-center text-sm">
-              <div className="flex items-center gap-1">
-                <span className="text-gray-600">TDS Deduction</span>
-                <span className="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold">{settings?.tdsPercentage || 1}%</span>
-              </div>
-              <span className="font-bold text-red-600">-₹{Math.round((selectedItem?.amount * (settings?.tdsPercentage || 1)) / 100).toLocaleString()}</span>
-            </div>
-
-            <div className="flex justify-between items-center text-sm">
-              <div className="flex items-center gap-1">
-                <span className="text-gray-600">Platform Charge</span>
-                <span className="text-[10px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold">{settings?.platformFeePercentage || 1}%</span>
-              </div>
-              <span className="font-bold text-red-600">-₹{Math.round((selectedItem?.amount * (settings?.platformFeePercentage || 1)) / 100).toLocaleString()}</span>
-            </div>
-
-            <div className="pt-3 border-t border-gray-200 flex justify-between items-center">
-              <span className="font-bold text-gray-800">Final Net Payout</span>
-              <span className="text-xl font-black text-green-600">
-                ₹{Math.round(selectedItem?.amount - (selectedItem?.amount * (settings?.tdsPercentage || 1) / 100) - (selectedItem?.amount * (settings?.platformFeePercentage || 1) / 100)).toLocaleString()}
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2">Transaction Reference</label>
-            <input
-              type="text"
-              value={modalInput}
-              onChange={(e) => setModalInput(e.target.value)}
-              placeholder="Enter Transaction ID / Ref No."
-              className="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-500 outline-none"
-            />
-            <p className="text-xs text-gray-400 mt-1">Reference ID for the manual bank transfer.</p>
-          </div>
-
-          <div className="flex justify-end gap-3 mt-4">
-            <Button variant="ghost" onClick={closeModals}>Cancel</Button>
-            <Button
-              onClick={handleApproveWithdrawalSubmit}
-              isLoading={actionLoading}
-              className="bg-green-600 hover:bg-green-700 text-white"
-            >
-              Confirm Payment
-            </Button>
-          </div>
-        </div>
+        {selectedItem && (
+          <ApproveWithdrawal request={selectedItem} settings={settings} reference={modalInput} onReference={setModalInput}
+            busy={actionLoading} onCancel={closeModals} onConfirm={handleApproveWithdrawalSubmit} />
+        )}
       </Modal>
 
       {/* Reject Withdrawal Modal */}
