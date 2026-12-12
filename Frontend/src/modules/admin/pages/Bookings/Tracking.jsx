@@ -4,6 +4,8 @@ import { FiSearch, FiCheckCircle, FiTruck, FiPackage, FiClipboard, FiClock } fro
 import { useNavigate } from 'react-router-dom';
 import { adminBookingService } from '../../../../services/adminBookingService';
 import { toast } from 'react-hot-toast';
+import Pagination from '../../components/common/Pagination';
+import PagedBody from '../../components/common/PagedBody';
 
 const Tracking = () => {
   const navigate = useNavigate();
@@ -12,10 +14,12 @@ const Tracking = () => {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
 
   // Debounce search
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 500);
+    const timer = setTimeout(() => { setDebouncedSearch(search); setPage(1); }, 500);
     return () => clearTimeout(timer);
   }, [search]);
 
@@ -25,13 +29,14 @@ const Tracking = () => {
       try {
         setLoading(true);
         const params = {
-          page: 1,
-          limit: 20, // get more for tracking list
+          page,
+          limit: 20,
           search: debouncedSearch,
         };
         const res = await adminBookingService.getAllBookings(params);
         if (res.success) {
           setBookings(res.data);
+          setTotal(res.pagination?.total || 0);
           // Automatically select first order if none selected and data exists (optional)
           // if (res.data.length > 0 && !selectedOrder) setSelectedOrder(res.data[0]);
         }
@@ -43,7 +48,7 @@ const Tracking = () => {
       }
     };
     fetchData();
-  }, [debouncedSearch]);
+  }, [debouncedSearch, page]);
 
   const getStatusStep = (status) => {
     // Map status to step index based on project workflow
@@ -117,7 +122,7 @@ const Tracking = () => {
                   <th className="p-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">ACTIONS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <PagedBody className="divide-y divide-gray-50">
                 {loading ? (
                   <tr>
                     <td colSpan="5" className="p-8 text-center text-gray-500">Loading orders...</td>
@@ -167,9 +172,10 @@ const Tracking = () => {
                     </tr>
                   ))
                 )}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
+          {total > 20 && <Pagination page={page} totalPages={Math.ceil(total / 20)} totalItems={total} limit={20} onPageChange={setPage} label="orders" activeClass="bg-[#10AFA5] text-white" />}
         </div>
 
         {/* Right: Tracking Details Panel */}

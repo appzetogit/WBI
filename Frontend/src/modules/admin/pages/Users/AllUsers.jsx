@@ -1,28 +1,39 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { FiSearch, FiUser, FiPhone, FiMail, FiCheckCircle, FiSlash, FiCheck, FiTrash2, FiEye } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import { adminUserService } from '../../../../services/adminUserService';
-import UserDetailModal from './UserDetailModal';
 import Pagination from '../../components/common/Pagination';
+import Select from '../../components/common/Select';
 
 const AllUsers = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // all, active, inactive
-  const [page, setPage] = useState(1);
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState(params.get('q') || '');
+  const [statusFilter, setStatusFilter] = useState(params.get('status') || 'all'); // all, active, inactive
+  const [page, setPage] = useState(Number(params.get('page')) || 1);
   const [limit, setLimit] = useState(10);
   const [totalPages, setTotalPages] = useState(1);
   const [totalUsers, setTotalUsers] = useState(0);
 
   // Debounce search
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [viewUserId, setViewUserId] = useState(null);
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 500);
     return () => clearTimeout(timer);
   }, [search]);
+
+  // Filters live in the URL, so Back returns to the same list
+  useEffect(() => {
+    const next = {};
+    if (debouncedSearch) next.q = debouncedSearch;
+    if (statusFilter !== 'all') next.status = statusFilter;
+    if (page > 1) next.page = String(page);
+    setParams(next, { replace: true });
+  }, [debouncedSearch, statusFilter, page, setParams]);
 
   const fetchUsers = async () => {
     try {
@@ -100,21 +111,21 @@ const AllUsers = () => {
             type="text"
             placeholder="Search users..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 transition-all text-xs"
           />
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto">
-          <select
+          <Select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
             className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs text-gray-600 focus:outline-none focus:border-green-500 cursor-pointer"
           >
             <option value="all">All Status</option>
             <option value="active">Active Only</option>
             <option value="inactive">Blocked Only</option>
-          </select>
+          </Select>
 
           <div className="px-3 py-2 bg-green-50 rounded-lg border border-green-100">
             <span className="text-xs font-bold text-green-700">{totalUsers} Users</span>
@@ -193,7 +204,7 @@ const AllUsers = () => {
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1.5">
                         <button
-                          onClick={() => setViewUserId(user._id)}
+                          onClick={() => navigate(`/admin/users/${user._id}`)}
                           className="p-1.5 text-gray-500 hover:bg-gray-100 rounded-lg transition-colors"
                           title="View details"
                         >
@@ -242,7 +253,6 @@ const AllUsers = () => {
           />
         )}
       </div>
-      {viewUserId && <UserDetailModal userId={viewUserId} onClose={() => setViewUserId(null)} onChanged={() => setPage((p) => p)} />}
     </div>
   );
 };

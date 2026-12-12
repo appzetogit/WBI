@@ -15,6 +15,7 @@ import ForgotPassword from '../pages/ForgotPassword';
 const Dashboard = lazy(() => import('../pages/Dashboard'));
 const Settings = lazy(() => import('../pages/Settings'));
 const ControlCenter = lazy(() => import('../pages/ControlCenter'));
+const Locations = lazy(() => import('../pages/ControlCenter/Locations'));
 const UserCategories = lazy(() => import('../pages/UserCategories'));
 const ServiceCategories = lazy(() => import('../pages/ServiceCategories'));
 const OneTimeServices = lazy(() => import('../pages/OneTimeServices'));
@@ -183,6 +184,8 @@ const AdminRoutes = () => {
           <Route path="user-categories/vendor-parts" element={<Navigate to="/admin/vendors/parts-catalog" replace />} />
           <Route path="payments/workers" element={<Navigate to="/admin/workers/payments" replace />} />
           <Route path="payments/vendors" element={<Navigate to="/admin/vendors/payments" replace />} />
+          <Route path="settings/locations" element={<AnimatedPage><Locations /></AnimatedPage>} />
+          <Route path="control-center/locations" element={<Navigate to="/admin/settings/locations" replace />} />
           <Route path="settings/*" element={<AnimatedPage><Settings /></AnimatedPage>} />
           <Route path="control-center/*" element={<AnimatedPage><ControlCenter /></AnimatedPage>} />
         </Route>

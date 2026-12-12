@@ -8,7 +8,7 @@ import VendorCommercials from '../../components/people/VendorCommercials';
 import { hasAdminPermission } from '../../utils/adminPermissions';
 import { Card, Button, Table, Loading, ErrorBox, Empty, Badge } from '../ControlCenter/ui';
 import { useApi, errMsg, inr, when, statusTone } from '../ControlCenter/helpers';
-import WalletModal from '../Wallets/WalletModal';
+import WalletPanel from '../Wallets/WalletPanel';
 
 const display = (value) => {
   if (value === null || value === undefined || value === '') return '—';
@@ -121,27 +121,6 @@ const VendorBookingsTab = ({ vendorId }) => {
         { key: 'createdAt', label: 'Booked', render: (b) => when(b.createdAt) },
       ]}
     />
-  );
-};
-
-const VendorWalletTab = ({ vendorId }) => {
-  const [open, setOpen] = useState(false);
-  const wallet = useApi(`/admin/wallets/vendor/${vendorId}`);
-  if (wallet.error) return <ErrorBox error={wallet.error} onRetry={wallet.reload} />;
-  if (!wallet.data) return <Loading />;
-  return (
-    <div className="flex flex-wrap items-end gap-8">
-      <div>
-        <div className="text-xs font-bold uppercase text-gray-400">Earnings</div>
-        <div className="text-2xl font-extrabold">{inr(wallet.data.balance)}</div>
-      </div>
-      <div>
-        <div className="text-xs font-bold uppercase text-gray-400">Dues owed to you</div>
-        <div className="text-2xl font-extrabold">{inr(wallet.data.dues)}</div>
-      </div>
-      <Button onClick={() => setOpen(true)}>{hasAdminPermission('wallet.manage') ? 'Manage wallet' : 'View history'}</Button>
-      {open && <WalletModal type="vendor" id={vendorId} onClose={() => setOpen(false)} onChanged={wallet.reload} />}
-    </div>
   );
 };
 
@@ -412,7 +391,7 @@ const VendorDetail = () => {
             </div>
         )}
         {tab === 'bookings' && <VendorBookingsTab vendorId={vendorId} />}
-        {tab === 'wallet' && hasAdminPermission('wallet.read') && <VendorWalletTab vendorId={vendorId} />}
+        {tab === 'wallet' && hasAdminPermission('wallet.read') && <WalletPanel key={vendorId} type="vendor" id={vendorId} />}
       </Card>
 
       <DocumentPreviewModal

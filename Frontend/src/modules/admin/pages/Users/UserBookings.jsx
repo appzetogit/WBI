@@ -1,178 +1,104 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { FiSearch, FiLoader, FiCalendar, FiClock, FiUser, FiShoppingBag } from 'react-icons/fi';
-import { toast } from 'react-hot-toast';
-import CardShell from '../UserCategories/components/CardShell';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { FiSearch } from 'react-icons/fi';
+import { useDebounce } from 'use-debounce';
 import { formatDate, formatSlot } from '../../utils/bookingFormat';
-import { adminUserService } from '../../../../services/adminUserService';
+import { Card, Table, Loading, ErrorBox, Empty, Badge, Pager } from '../ControlCenter/ui';
+import { useApi, inr, statusTone, inputCls } from '../ControlCenter/helpers';
+import Select from '../../components/common/Select';
+
+// The API groups the detailed statuses under these (BOOKING_STATUS_GROUPS)
+const STATUS_FILTERS = [
+  ['', 'All statuses'],
+  ['pending', 'Pending'],
+  ['confirmed', 'Confirmed'],
+  ['in_progress', 'In progress'],
+  ['completed', 'Completed'],
+  ['cancelled', 'Cancelled']
+];
+
+const statusLabel = (status) => {
+  const text = String(status || '—').replace(/_/g, ' ').toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+const assignee = (b) => b.workerId?.name || b.engineerId?.name || b.vendorId?.businessName || b.vendorId?.name;
 
 const UserBookings = () => {
-  const [bookings, setBookings] = useState([]);
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [pagination, setPagination] = useState({ page: 1, limit: 20, total: 0 });
+  const [params, setParams] = useSearchParams();
+  const status = params.get('status') || '';
+  const page = Number(params.get('page')) || 1;
+  const [search, setSearch] = useState(params.get('q') || '');
+  const [query] = useDebounce(search.trim(), 400);
 
-  const loadBookings = async (page = 1) => {
-    try {
-      setLoading(true);
-      const params = {
-        page,
-        limit: pagination.limit,
-        status: filterStatus === 'all' ? undefined : filterStatus,
-        search: searchQuery || undefined
-      };
-      // Note: We'll need to implement getAllUserBookings in adminUserService
-      const response = await adminUserService.getAllUserBookings(params);
-      if (response.success) {
-        setBookings(response.data);
-        setPagination(response.pagination);
-      }
-    } catch (error) {
-      console.error('Error loading user bookings:', error);
-      toast.error('Failed to load user bookings');
-    } finally {
-      setLoading(false);
-    }
+  // Filters live in the URL, so Back returns to the same list
+  const setFilters = (changes) => {
+    const next = { q: params.get('q') || '', status, page: '', ...changes };
+    setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)), { replace: true });
   };
 
   useEffect(() => {
-    loadBookings();
-  }, [filterStatus, searchQuery]);
+    if (query !== (params.get('q') || '')) setFilters({ q: query });
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const getStatusStyle = (status) => {
-    const styles = {
-      pending: 'bg-yellow-100 text-yellow-800',
-      confirmed: 'bg-blue-100 text-blue-800',
-      ongoing: 'bg-purple-100 text-purple-800',
-      completed: 'bg-green-100 text-green-800',
-      cancelled: 'bg-red-100 text-red-800'
-    };
-    return styles[status] || 'bg-gray-100 text-gray-800';
-  };
+  const list = useApi('/admin/users/bookings', {
+    page,
+    limit: 20,
+    status: status || undefined,
+    search: params.get('q') || undefined
+  });
+
+  const columns = [
+    {
+      key: 'booking', label: 'Booking no.',
+      render: (b) => (
+        <Link to={`/admin/bookings/${b._id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-blue-600 hover:underline whitespace-nowrap">
+          #{b.bookingNumber || b._id.slice(-6).toUpperCase()}
+        </Link>
+      )
+    },
+    { key: 'service', label: 'Service', render: (b) => b.serviceId?.title || b.serviceName || 'General Service' },
+    { key: 'customer', label: 'Customer', render: (b) => b.userId?.name || '—' },
+    { key: 'assigned', label: 'Assigned to', render: (b) => assignee(b) || <span className="text-gray-400">Not assigned</span> },
+    {
+      key: 'scheduled', label: 'Scheduled',
+      render: (b) => (
+        <div className="whitespace-nowrap">
+          <div>{formatDate(b.scheduledDate)}</div>
+          <div className="text-xs text-gray-400">{formatSlot(b)}</div>
+        </div>
+      )
+    },
+    { key: 'status', label: 'Status', render: (b) => <span className="whitespace-nowrap"><Badge tone={statusTone(b.status)}>{statusLabel(b.status)}</Badge></span> },
+    { key: 'amount', label: 'Amount', render: (b) => <span className="font-semibold whitespace-nowrap">{inr(b.finalAmount)}</span> }
+  ];
 
   return (
-    <div className="space-y-6">
-      <CardShell
-        icon={FiShoppingBag}
-      >
-        {/* Search and Filter */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-6">
-          <div className="flex-1 relative">
-            <div className="absolute left-4 top-1/2 transform -translate-y-1/2">
-              <FiSearch className="w-5 h-5 text-gray-400" />
-            </div>
-            <input
-              type="text"
-              placeholder="Search by user name, phone or email..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <select
-            value={filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-          >
-            <option value="all">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="ongoing">Ongoing</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
+    <Card>
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="flex-1 relative">
+          <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by customer name, phone or email" className={`${inputCls} pl-9`} />
         </div>
+        <Select value={status} onChange={(e) => setFilters({ status: e.target.value })} className={`${inputCls} sm:w-48`}>
+          {STATUS_FILTERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </Select>
+      </div>
 
-        {/* Bookings List */}
-        <div className="space-y-4">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <FiLoader className="w-8 h-8 text-gray-400 animate-spin mr-3" />
-              <span className="text-gray-600">Loading bookings...</span>
-            </div>
-          ) : bookings.length === 0 ? (
-            <div className="text-center py-12 text-gray-500">No bookings found</div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4">
-              {bookings.map((booking) => (
-                <motion.div
-                  key={booking._id}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-shadow bg-white"
-                >
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="flex items-start gap-4">
-                      <div className="bg-blue-50 p-3 rounded-lg">
-                        <FiShoppingBag className="text-blue-600 w-6 h-6" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-bold text-gray-900">{booking.serviceId?.title || booking.serviceName || 'General Service'}</h4>
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${getStatusStyle(booking.status)}`}>
-                            {booking.status.toUpperCase()}
-                          </span>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm text-gray-600">
-                          <div className="flex items-center gap-2">
-                            <FiUser className="w-4 h-4 text-blue-500" />
-                            <span>Customer: <span className="font-medium text-gray-800">{booking.userId?.name}</span></span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <FiCalendar className="w-4 h-4" />
-                            <span>Date: {formatDate(booking.scheduledDate)}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <FiUser className="w-4 h-4 text-green-500" />
-                            <span>Worker: <span className="font-medium text-gray-800">{booking.workerId?.name || 'Pending Assignment'}</span></span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <FiClock className="w-4 h-4" />
-                            <span>Slot: {formatSlot(booking)}</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-2">
-                      <div className="text-lg font-bold text-gray-900">₹{booking.finalAmount}</div>
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/admin/bookings/${booking._id}`)}
-                        className="text-sm text-blue-600 font-semibold hover:underline cursor-pointer"
-                      >
-                        View Details
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Pagination */}
-        {!loading && pagination.pages > 1 && (
-          <div className="flex justify-center mt-8 gap-2">
-            {[...Array(pagination.pages)].map((_, i) => (
-              <button
-                key={i}
-                onClick={() => loadBookings(i + 1)}
-                className={`w-10 h-10 rounded-lg font-semibold transition-all ${pagination.page === i + 1
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-        )}
-      </CardShell>
-
-    </div>
+      {list.error ? <ErrorBox error={list.error} onRetry={list.reload} />
+        : !list.data ? <Loading />
+          : !list.data.length ? <Empty>No bookings found.</Empty>
+            : (
+              <>
+                <Table columns={columns} rows={list.data} onRowClick={(b) => navigate(`/admin/bookings/${b._id}`)} />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="pt-3 text-xs text-gray-500">{list.raw?.pagination?.total} bookings</span>
+                  <Pager page={page} pages={list.raw?.pagination?.pages} onPage={(p) => setFilters({ page: p > 1 ? String(p) : '' })} />
+                </div>
+              </>
+            )}
+    </Card>
   );
 };
 

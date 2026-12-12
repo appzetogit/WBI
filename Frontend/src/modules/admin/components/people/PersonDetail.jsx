@@ -5,7 +5,7 @@ import { toast } from 'react-hot-toast';
 import { hasAdminPermission } from '../../utils/adminPermissions';
 import { Card, Button, Table, Loading, ErrorBox, Empty, Badge, Pager } from '../../pages/ControlCenter/ui';
 import { useApi, errMsg, inr, when, statusTone } from '../../pages/ControlCenter/helpers';
-import WalletModal from '../../pages/Wallets/WalletModal';
+import WalletPanel from '../../pages/Wallets/WalletPanel';
 
 /**
  * Page shell shared by the worker and engineer detail pages: header actions,
@@ -36,23 +36,6 @@ const JobsTab = ({ kind, id }) => {
         ]}
       />
       <Pager page={page} pages={list.raw?.pagination?.pages} onPage={setPage} />
-    </div>
-  );
-};
-
-const WalletTab = ({ type, id }) => {
-  const [open, setOpen] = useState(false);
-  const wallet = useApi(`/admin/wallets/${type}/${id}`);
-  if (wallet.error) return <ErrorBox error={wallet.error} onRetry={wallet.reload} />;
-  if (!wallet.data) return <Loading />;
-  return (
-    <div className="flex flex-wrap items-end gap-8">
-      <div>
-        <div className="text-xs font-bold uppercase text-gray-400">Balance</div>
-        <div className="text-2xl font-extrabold">{inr(wallet.data.balance)}</div>
-      </div>
-      <Button onClick={() => setOpen(true)}>{hasAdminPermission('wallet.manage') ? 'Manage wallet' : 'View history'}</Button>
-      {open && <WalletModal type={type} id={id} onClose={() => setOpen(false)} onChanged={wallet.reload} />}
     </div>
   );
 };
@@ -143,7 +126,7 @@ const PersonDetail = ({ kind, id, person, error, reload, service, renderProfile,
         {tab === 'profile' && renderProfile()}
         {tab === 'documents' && renderDocuments()}
         {tab === 'jobs' && <JobsTab kind={kind} id={id} />}
-        {tab === 'wallet' && <WalletTab type={noun} id={id} />}
+        {tab === 'wallet' && <WalletPanel key={id} type={noun} id={id} />}
       </Card>
     </div>
   );

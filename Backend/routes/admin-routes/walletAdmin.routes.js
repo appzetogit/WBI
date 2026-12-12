@@ -18,7 +18,7 @@ const handle = (work) => async (req, res) => {
 };
 
 router.get('/', handle((req) => wallets.listWallets(req.query)));
-router.get('/:type/:id', handle((req) => wallets.getWallet(req.params)));
+router.get('/:type/:id', handle((req) => wallets.getWallet({ ...req.params, page: req.query.page, limit: req.query.limit })));
 router.post('/:type/:id/adjust', handle((req) => {
   const { action, amount, reason, requestId } = req.body;
   return wallets.adjustWallet({

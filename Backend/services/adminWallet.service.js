@@ -91,16 +91,24 @@ const findOwner = async (type, id) => {
   return owner;
 };
 
-const getWallet = async ({ type, id }) => {
+const getWallet = async ({ type, id, page = 1, limit = 20 }) => {
   const owner = await findOwner(type, id);
+  const size = Math.min(Math.max(parseInt(limit, 10) || 20, 1), 100);
+  const current = Math.max(parseInt(page, 10) || 1, 1);
+  const pageOf = (Model, filter) => Promise.all([
+    Model.find(filter).sort({ createdAt: -1, _id: -1 }).skip((current - 1) * size).limit(size).lean(),
+    Model.countDocuments(filter)
+  ]);
+  const paging = (total) => ({ page: current, limit: size, total, pages: Math.ceil(total / size) });
 
   if (type === 'b2b') {
-    const [wallet, rows] = await Promise.all([
+    const [wallet, [rows, total]] = await Promise.all([
       B2BWallet.findOne({ companyId: id }).lean(),
-      B2BWalletTransaction.find({ companyId: id }).sort({ createdAt: -1 }).limit(20).lean()
+      pageOf(B2BWalletTransaction, { companyId: id })
     ]);
     return {
       ...describe(type, owner, wallet),
+      pagination: paging(total),
       history: rows.map((r) => ({
         id: String(r._id),
         at: r.createdAt,
@@ -111,9 +119,10 @@ const getWallet = async ({ type, id }) => {
     };
   }
 
-  const rows = await Transaction.find({ [OWNERS[type].key]: id }).sort({ createdAt: -1 }).limit(20).lean();
+  const [rows, total] = await pageOf(Transaction, { [OWNERS[type].key]: id });
   return {
     ...describe(type, owner),
+    pagination: paging(total),
     history: rows.map((r) => ({
       id: String(r._id),
       at: r.createdAt,

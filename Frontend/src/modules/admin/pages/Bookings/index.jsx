@@ -11,6 +11,7 @@ import { getDashboardStats } from '../../../../services/adminDashboardService';
 import { useSocket } from '../../../../context/SocketContext';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import BookingActions from './BookingActions';
+import Select from '../../components/common/Select';
 
 const BookingStatsCard = ({ title, count, icon: Icon, colorClass, bgClass }) => (
   <div className={`p-3 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between ${bgClass}`}>
@@ -61,14 +62,16 @@ const Bookings = () => {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // { action, booking } while an action popup is open
+  // { action, booking } while the cancel popup is open
   const [request, setRequest] = useState(null);
 
   const openActionModal = (action, booking) => {
     setActiveDropdown(null);
-    if (action === 'details') navigate(`/admin/bookings/${booking._id}`);
-    else if (['assign', 'reassign', 'track'].includes(action)) navigate(`/admin/bookings/${booking._id}/${action}`);
-    else setRequest({ action, booking });
+    // Cancel is the only popup; everything else opens on the booking's page
+    if (action === 'cancel') return setRequest({ action, booking });
+    // Payment, contacts and logs are all on the overview
+    const tab = ['assign', 'reassign', 'status', 'track', 'refund', 'note'].includes(action) ? `/${action}` : '';
+    navigate(`/admin/bookings/${booking._id}${tab}`);
   };
 
   const socket = useSocket();
@@ -229,7 +232,7 @@ const Bookings = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-          <select
+          <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs text-gray-600 focus:outline-none focus:border-green-500 cursor-pointer"
@@ -240,7 +243,7 @@ const Bookings = () => {
             <option value="in_progress">In Progress</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
-          </select>
+          </Select>
 
           <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1.5">
             <FiCalendar className="text-gray-400 w-3.5 h-3.5" />

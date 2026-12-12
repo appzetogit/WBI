@@ -6,6 +6,7 @@ import { FiUsers, FiShoppingBag, FiActivity, FiDollarSign } from 'react-icons/fi
 // Import sub-components
 // Import sub-components
 import AllUsers from './AllUsers';
+import CustomerDetail from './CustomerDetail';
 import UserBookings from './UserBookings';
 import UserAnalytics from './UserAnalytics';
 
@@ -37,6 +38,7 @@ const Users = () => {
           <Route path="all" element={<AllUsers />} />
           <Route path="bookings" element={<UserBookings />} />
           <Route path="analytics" element={<UserAnalytics />} />
+          <Route path=":userId" element={<CustomerDetail />} />
           <Route path="*" element={<Navigate to="all" replace />} />
         </Routes>
       </motion.div>

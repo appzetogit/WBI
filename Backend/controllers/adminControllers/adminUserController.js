@@ -1,4 +1,5 @@
 const User = require('../../models/User');
+const { BOOKING_STATUS_GROUPS } = require('../../utils/constants');
 const Booking = require('../../models/Booking');
 const { validationResult } = require('express-validator');
 
@@ -322,16 +323,15 @@ const getAllUserBookings = async (req, res) => {
     const query = {};
 
     if (status) {
-      query.status = status;
+      const normalized = String(status).trim().toLowerCase();
+      query.status = BOOKING_STATUS_GROUPS[normalized] ? { $in: BOOKING_STATUS_GROUPS[normalized] } : normalized;
     }
 
-    // Search by user name or phone
+    // Search by user name, phone or email
     if (search) {
+      const match = { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
       const users = await User.find({
-        $or: [
-          { name: { $regex: search, $options: 'i' } },
-          { phone: { $regex: search, $options: 'i' } }
-        ]
+        $or: [{ name: match }, { phone: match }, { email: match }]
       }).select('_id');
       
       const userIds = users.map(u => u._id);
@@ -343,6 +343,8 @@ const getAllUserBookings = async (req, res) => {
     const bookings = await Booking.find(query)
       .populate('userId', 'name phone email')
       .populate('workerId', 'name phone')
+      .populate('engineerId', 'name phone')
+      .populate('vendorId', 'name businessName')
       .populate('serviceId', 'title')
       .sort({ createdAt: -1 })
       .skip(skip)

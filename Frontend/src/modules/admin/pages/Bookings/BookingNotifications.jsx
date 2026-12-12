@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiBell, FiCheck, FiX, FiInfo, FiTrash2 } from 'react-icons/fi';
+import Select from '../../components/common/Select';
 
 const BookingNotifications = () => {
   const [filter, setFilter] = useState('All Types');
@@ -71,7 +72,7 @@ const BookingNotifications = () => {
       {/* Controls Bar */}
       <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-4">
         <div>
-          <select
+          <Select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 focus:outline-none focus:border-blue-500 cursor-pointer min-w-[150px]"
@@ -80,7 +81,7 @@ const BookingNotifications = () => {
             <option value="new_booking">New Bookings</option>
             <option value="cancelled">Cancelled</option>
             <option value="payment_failed">Payment Issues</option>
-          </select>
+          </Select>
         </div>
 
         <div className="flex items-center gap-3">
