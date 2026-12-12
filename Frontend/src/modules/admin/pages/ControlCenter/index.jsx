@@ -5,7 +5,6 @@ import Disputes from './Disputes';
 import Refunds from './Refunds';
 import AuditLogs from './AuditLogs';
 import Roles from './Roles';
-import Locations from './Locations';
 import NotificationTemplates from './NotificationTemplates';
 import VendorOfferings from './VendorOfferings';
 import FinanceReports from './FinanceReports';
@@ -17,7 +16,6 @@ const CONTROL_CENTER_TABS = [
   ['refunds', 'Refunds', 'payments.read', Refunds],
   ['reports', 'Finance & B2B Reports', 'reports.read', FinanceReports],
   ['vendor-offerings', 'Vendor Offerings', 'vendors.read', VendorOfferings],
-  ['locations', 'Locations', 'services.read', Locations],
   ['notification-templates', 'Notification Templates', 'notifications.read', NotificationTemplates],
   ['audit-logs', 'Audit Logs', 'audit.read', AuditLogs],
   ['roles', 'Roles & Permissions', 'admins.manage', Roles]

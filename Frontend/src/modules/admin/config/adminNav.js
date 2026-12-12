@@ -93,6 +93,8 @@ export const ADMIN_NAV = [
       item('GST Verifications', '/admin/vendors/gst-verifications', 'vendors.read'),
       item('CIN Verifications', '/admin/vendors/cin-verifications', 'vendors.read'),
       item('CGPE Suite', '/admin/vendors/cgpe-suite', 'vendors.read', { keywords: 'upi location' }),
+      item('Vendor Support', '/admin/vendors/support', 'vendors.read', { keywords: 'tickets' }),
+      item('Vendor Settings', '/admin/vendors/settings-module', 'vendors.read'),
     ],
   },
   {
@@ -109,6 +111,7 @@ export const ADMIN_NAV = [
     items: [
       item('All Engineers', '/admin/engineers/all', 'workforce.read', { match: '/admin/engineers', badges: [['engineers', 'red', 'engineers awaiting approval']] }),
       item('Engineer Documents', '/admin/engineers/verifications', 'workforce.read', { keywords: 'verification kyc' }),
+      item('Coupons & Offers', '/admin/engineers/coupons', 'workforce.read'),
     ],
   },
   {
@@ -136,6 +139,8 @@ export const ADMIN_NAV = [
       item('Vendor Payments', '/admin/vendors/payments', 'vendors.read'),
       item('Worker Payments', '/admin/workers/payments', 'workforce.read'),
       item('Engineer Payments', '/admin/engineers/payments', 'workforce.read'),
+      item('Payments to Vendors', '/admin/payments/vendors', 'payments.read'),
+      item('Payments to Workers', '/admin/payments/workers', 'payments.read'),
       item('Admin Revenue', '/admin/payments/revenue', 'payments.read', { keywords: 'commission income' }),
     ],
   },
@@ -180,6 +185,7 @@ export const ADMIN_NAV = [
     title: 'Settings',
     items: [
       item('General Settings', '/admin/settings', 'settings.read'),
+      item('Locations & Coverage', '/admin/settings/locations', 'services.read', { keywords: 'cities pincodes states service areas' }),
       item('Payment Config', '/admin/payments/config', 'payments.read'),
     ],
   },
@@ -191,7 +197,6 @@ export const ADMIN_NAV = [
       item('Audit Logs', '/admin/control-center/audit-logs', 'audit.read', { keywords: 'history' }),
     ],
   },
-  { group: 'System', title: 'Locations', to: '/admin/control-center/locations', perm: 'services.read', keywords: 'cities' },
   {
     group: 'System',
     title: 'Templates & Automation',

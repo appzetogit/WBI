@@ -9,23 +9,12 @@ import WorkerJobs from './WorkerJobs';
 import WorkerAnalytics from './WorkerAnalytics';
 import WorkerPayments from './WorkerPayments';
 import WorkerVerifications from './WorkerVerifications';
-import AdminHubTabs from '../../components/layout/AdminHubTabs';
-
-const WORKER_TABS = [
-  { to: 'all', label: 'All Workers', end: true },
-  { to: 'jobs', label: 'Jobs' },
-  { to: 'analytics', label: 'Analytics' },
-  { to: 'payments', label: 'Payments' },
-  { to: 'verifications', label: 'Verification' }
-];
 
 const Workers = () => {
   const location = useLocation();
-  const onDetail = /^\/admin\/workers\/[a-f0-9]{24}$/i.test(location.pathname);
 
   return (
     <div className="space-y-4">
-      {!onDetail && <AdminHubTabs basePath="/admin/workers" tabs={WORKER_TABS} />}
 
       <motion.div
         key={location.pathname}

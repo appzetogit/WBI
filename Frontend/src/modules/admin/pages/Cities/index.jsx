@@ -2,6 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
 import { cityService } from '../../services/cityService';
 import { HiPlus, HiPencil, HiTrash, HiCheck, HiX } from 'react-icons/hi';
+import { INDIA_STATES } from '../../utils/indiaPlaces';
+import Dropdown from '../../components/common/Dropdown';
+import PagedBody from '../../components/common/PagedBody';
+
+const OTHER = '__other__';
+const fieldCls = 'w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-gray-100';
 
 
 const CityManagement = () => {
@@ -9,6 +15,8 @@ const CityManagement = () => {
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCity, setEditingCity] = useState(null);
+
+  const [typingName, setTypingName] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -39,6 +47,9 @@ const CityManagement = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // The custom dropdowns have no native "required" check
+    if (!editingCity && (formData.country || 'India') === 'India' && !formData.state) return toast.error('Select a state');
+    if (!formData.name.trim()) return toast.error('Select a city');
     try {
       if (editingCity) {
         await cityService.update(editingCity._id, formData);
@@ -86,6 +97,7 @@ const CityManagement = () => {
       isActive: city.isActive,
       isDefault: city.isDefault
     });
+    setTypingName(false);
     setIsModalOpen(true);
   };
 
@@ -96,6 +108,7 @@ const CityManagement = () => {
   };
 
   const resetForm = () => {
+    setTypingName(false);
     setFormData({
       name: '',
       state: '',
@@ -105,10 +118,17 @@ const CityManagement = () => {
     });
   };
 
+  // Saved values that aren't in the lists stay selectable, so editing never loses them
+  const withCurrent = (options, current) => (current && !options.includes(current) ? [current, ...options] : options);
+  const inIndia = (formData.country || 'India') === 'India';
+  const countries = withCurrent(['India'], formData.country);
+  const states = withCurrent(INDIA_STATES.map((s) => s.name), formData.state);
+  const stateCities = INDIA_STATES.find((s) => s.name === formData.state)?.cities || [];
+  const cityNames = withCurrent(stateCities, typingName ? '' : formData.name);
+
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">City Management</h1>
+    <div>
+      <div className="flex justify-end mb-3">
         <button
           onClick={openCreateModal}
           className="flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg hover:bg-teal-700 transition-colors"
@@ -129,7 +149,7 @@ const CityManagement = () => {
               <th className="p-4 font-semibold text-gray-600">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <PagedBody className="divide-y divide-gray-100">
             {cities.map((city) => (
               <tr key={city._id} className="hover:bg-gray-50/50">
                 <td className="p-4 font-medium text-gray-900">{city.name}</td>
@@ -182,7 +202,7 @@ const CityManagement = () => {
                 </td>
               </tr>
             )}
-          </tbody>
+          </PagedBody>
         </table>
       </div>
 
@@ -203,37 +223,56 @@ const CityManagement = () => {
 
             <form onSubmit={handleSubmit} className="p-4 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">City Name</label>
+                <span className="block text-sm font-medium text-gray-700 mb-1">Country</span>
+                <Dropdown
+                  label="Country"
+                  value={formData.country}
+                  options={countries.map((c) => ({ value: c, label: c }))}
+                  onChange={(country) => { if (country === formData.country) return; setTypingName(false); setFormData({ ...formData, country, state: '', name: '' }); }}
+                />
+              </div>
+
+              {inIndia && (
+                <div>
+                  <span className="block text-sm font-medium text-gray-700 mb-1">State</span>
+                  <Dropdown
+                    label="State"
+                    placeholder="Select state"
+                    value={formData.state}
+                    options={states.map((n) => ({ value: n, label: n }))}
+                    onChange={(state) => { if (state === formData.state) return; setTypingName(false); setFormData({ ...formData, state, name: '' }); }}
+                  />
+                </div>
+              )}
+
+              <div>
+                <span className="block text-sm font-medium text-gray-700 mb-1">City</span>
+                <Dropdown
+                  label="City"
+                  placeholder={inIndia && !formData.state ? 'Select a state first' : 'Select city'}
+                  disabled={inIndia && !formData.state && !formData.name}
+                  value={typingName ? OTHER : formData.name}
+                  options={[...cityNames.map((n) => ({ value: n, label: n })), { value: OTHER, label: 'Other (type the name)', pinned: true }]}
+                  onChange={(picked, searched) => {
+                    const other = picked === OTHER;
+                    setTypingName(other);
+                    setFormData({ ...formData, name: other ? searched : picked });
+                  }}
+                />
+              </div>
+
+              {typingName && (
                 <input
                   type="text"
                   required
+                  autoFocus
+                  aria-label="City name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="e.g. Mumbai"
+                  className={fieldCls}
+                  placeholder="City name"
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">State</label>
-                <input
-                  type="text"
-                  value={formData.state}
-                  onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  placeholder="e.g. Maharashtra"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Country</label>
-                <input
-                  type="text"
-                  value={formData.country}
-                  onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-              </div>
+              )}
 
               <div className="flex items-center gap-4 pt-2">
                 <label className="flex items-center gap-2 cursor-pointer">

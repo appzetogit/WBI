@@ -4,8 +4,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FiSettings, FiGrid, FiDollarSign, FiSave, FiUser, FiMail, FiTrash2, FiPlus, FiUsers, FiShield, FiFileText, FiMapPin, FiPhone, FiHeadphones, FiMessageCircle, FiEdit, FiLock, FiUnlock, FiX } from 'react-icons/fi';
 import { getSettings, updateSettings, updateAdminProfile, getAdminProfile, getAllAdmins, createAdmin, deleteAdmin, updateAdminDetails, toggleAdminStatus } from '../../services/settingsService';
 import { cityService } from '../../services/cityService';
-import CityManagement from '../Cities';
 import { toast } from 'react-hot-toast';
+import { hasAdminPermission } from '../../utils/adminPermissions';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const AdminSettings = () => {
   const navigate = useNavigate();
@@ -503,15 +505,14 @@ const AdminSettings = () => {
         </div>
       )}
 
-      {/* City Management Card - Super Admin Only */}
-      {isSuperAdmin && (
-        <div onClick={() => setActiveView('cities')}
+      {hasAdminPermission('services.read') && (
+        <div onClick={() => navigate('/admin/settings/locations')}
           className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group">
           <div className="w-12 h-12 bg-teal-50 rounded-lg flex items-center justify-center mb-4 group-hover:bg-teal-100 transition-colors">
             <FiMapPin className="w-6 h-6 text-teal-600" />
           </div>
-          <h3 className="text-lg font-bold text-gray-800 mb-2">City Management</h3>
-          <p className="text-sm text-gray-500">Manage operational cities and default location</p>
+          <h3 className="text-lg font-bold text-gray-800 mb-2">Locations & Coverage</h3>
+          <p className="text-sm text-gray-500">Cities, states, pincodes, service areas and who can serve them</p>
         </div>
       )}
 
@@ -680,19 +681,19 @@ const AdminSettings = () => {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div>
                           <label className="block text-xs font-semibold text-gray-500 uppercase mb-1.5">Payout Provider</label>
-                          <select name="payoutProvider" value={financialSettings.payoutProvider} onChange={handleFinancialChange}
+                          <Select name="payoutProvider" value={financialSettings.payoutProvider} onChange={handleFinancialChange}
                             className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500">
                             <option value="manual">Manual (Admin UTR)</option>
                             <option value="razorpayx">RazorpayX</option>
                             <option value="cashfree">Cashfree Payouts</option>
-                          </select>
+                          </Select>
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-gray-500 uppercase mb-1.5">Settlement Schedule</label>
-                          <select name="settlementSchedule" value={financialSettings.settlementSchedule} onChange={handleFinancialChange}
+                          <Select name="settlementSchedule" value={financialSettings.settlementSchedule} onChange={handleFinancialChange}
                             className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500">
                             {['Instant', 'T+1', 'T+2', 'Weekly'].map((s) => <option key={s} value={s}>{s}</option>)}
-                          </select>
+                          </Select>
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-gray-500 uppercase mb-1.5">One-time platform fee (₹)</label>
@@ -1020,15 +1021,6 @@ const AdminSettings = () => {
           )
         }
 
-        {/* City Management View */}
-        {
-          activeView === 'cities' && (
-            <motion.div key="cities" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }}>
-              <CityManagement />
-            </motion.div>
-          )
-        }
-
         {/* Admin Management View - Super Admin Only */}
         {
           activeView === 'admins' && isSuperAdmin && (
@@ -1066,7 +1058,7 @@ const AdminSettings = () => {
                             className="px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200" />
 
                           {/* Role Selection */}
-                          <select value={newAdmin.role} onChange={e => setNewAdmin(p => ({ ...p, role: e.target.value }))}
+                          <Select value={newAdmin.role} onChange={e => setNewAdmin(p => ({ ...p, role: e.target.value }))}
                             className="px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200">
                             <option value="admin">Admin</option>
                             <option value="operations_admin">Operations Admin</option>
@@ -1074,10 +1066,10 @@ const AdminSettings = () => {
                             <option value="support_admin">Support Admin</option>
                             <option value="verification_admin">Verification Admin</option>
                             <option value="super_admin">Super Admin</option>
-                          </select>
+                          </Select>
 
                           {/* City Selection */}
-                          <select value={newAdmin.cityId} onChange={e => setNewAdmin(p => ({ ...p, cityId: e.target.value }))}
+                          <Select value={newAdmin.cityId} onChange={e => setNewAdmin(p => ({ ...p, cityId: e.target.value }))}
                             className="px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200">
                             <option value="">All Cities (Global)</option>
                             {cities.map(city => (
@@ -1085,7 +1077,7 @@ const AdminSettings = () => {
                                 {city.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </div>
 
                         <div className="flex justify-end mt-4">
@@ -1111,7 +1103,7 @@ const AdminSettings = () => {
                         <th className="px-6 py-4 font-semibold text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-50">
+                    <PagedBody className="divide-y divide-gray-50">
                       {admins.map((admin) => (
                         <tr key={admin._id} className="hover:bg-gray-50/50 transition-colors">
                           <td className="px-6 py-4">
@@ -1182,7 +1174,7 @@ const AdminSettings = () => {
                           </td>
                         </tr>
                       )}
-                    </tbody>
+                    </PagedBody>
                   </table>
                 </div>
               </div>

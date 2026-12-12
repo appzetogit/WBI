@@ -40,7 +40,7 @@ const AdminHeader = ({ onMenuClick }) => {
       { path: '/admin/control-center/refunds', title: "Refunds", description: "Customer refunds (Razorpay / wallet) and B2B wallet refunds. Issue B2C refunds from a booking's payment panel or by resolving a dispute." },
       { path: '/admin/control-center/reports', title: "Finance & B2B Reports", description: "Refunds, withdrawals, commission and all-company B2B figures" },
       { path: '/admin/control-center/vendor-offerings', title: "Vendor Service Offerings", description: "Vendors submit offerings; approve before they can activate them." },
-      { path: '/admin/control-center/locations', title: "Locations & Coverage", description: "Countries, states, pincodes and service areas, plus who can serve a pincode." },
+      { path: '/admin/settings/locations', title: "Locations & Coverage", description: "Countries, states, pincodes and service areas, plus who can serve a pincode." },
       { path: '/admin/control-center/notification-templates', title: "Notification Templates", description: "Turn events on/off, choose channels (push, SMS, email…) and edit the text. Delivery logs are under Notifications." },
       { path: '/admin/control-center/audit-logs', title: "Audit Logs", description: "Every admin change is recorded with actor, target, old and new values, and the reason given." },
       { path: '/admin/control-center/roles', title: "Roles & Permissions", description: "The API enforces these — hiding a menu item is not the only control." },
@@ -52,6 +52,18 @@ const AdminHeader = ({ onMenuClick }) => {
       { path: '/admin/users', title: 'Users', description: 'Manage platform customers and their activity' },
       { path: '/admin/vendors/all', title: 'All Vendors', description: 'Manage platform vendors and their activity' },
       { path: '/admin/vendors/analytics', title: 'Vendor Analytics', description: 'Analyze vendor performance' },
+      { path: '/admin/vendors/form-builder', title: 'Service Form Builder', description: 'Profile fields and registration form steps' },
+      { path: '/admin/vendors/project-templates', title: 'Project OS Templates', description: 'Reusable project stages for business jobs' },
+      { path: '/admin/vendors/assignment-engine', title: 'Project Assignment Engine', description: 'Vendor queue timeouts, freelancer pool and scoring weights' },
+      { path: '/admin/vendors/gst-verifications', title: 'GST Verifications', description: 'Review vendor GST details' },
+      { path: '/admin/vendors/cin-verifications', title: 'CIN Verifications', description: 'Review vendor company registration details' },
+      { path: '/admin/vendors/cgpe-suite', title: 'CGPE Suite', description: 'UPI and location checks' },
+      { path: '/admin/vendors/support', title: 'Vendor Support', description: 'Vendor support tickets' },
+      { path: '/admin/vendors/settings-module', title: 'Vendor Settings', description: 'Vendor module configuration' },
+      { path: '/admin/vendors/bookings', title: 'Vendor Bookings', description: 'Bookings handled by vendors' },
+      { path: '/admin/vendors/service-management', title: 'Service Management', description: 'Manage vendor services' },
+      { path: '/admin/vendors/services-catalog', title: 'Vendor Services Catalog', description: 'Services vendors can offer' },
+      { path: '/admin/vendors/parts-catalog', title: 'Vendor Parts Catalog', description: 'Parts and prices available to vendors' },
       { path: '/admin/vendors', title: 'Vendors', description: 'Manage vendor registrations and performance' },
       { path: '/admin/workers/all', title: 'All Workers', description: 'Manage platform workers and their activity' },
       { path: '/admin/workers/analytics', title: 'Worker Analytics', description: 'Analyze worker performance' },
@@ -61,6 +73,15 @@ const AdminHeader = ({ onMenuClick }) => {
       { path: '/admin/user-categories', title: 'User Catalog', description: 'Manage platform services and categories' },
       { path: '/admin/payments/users', title: 'User Transactions', description: 'Monitor customer financial transactions' },
       { path: '/admin/b2b/companies', title: 'B2B Company Approvals', description: 'Review and approve corporate onboarding' },
+      { path: '/admin/b2b/unassigned', title: 'Unassigned Jobs', description: 'Jobs that automatic routing could not place' },
+      { path: '/admin/b2b/contracts', title: 'B2B Contracts', description: 'Rate agreements and SLA terms per company' },
+      { path: '/admin/b2b/pricing', title: 'B2B Pricing', description: 'Rules that price company jobs' },
+      { path: '/admin/b2b/wallets', title: 'Corporate Wallets', description: 'Balances and top-ups for partner companies' },
+      { path: '/admin/b2b/transactions', title: 'B2B Transactions', description: 'Wallet ledger across companies' },
+      { path: '/admin/b2b/invoices', title: 'B2B Invoices', description: 'Invoices raised to companies' },
+      { path: '/admin/b2b/reports', title: 'B2B Reports', description: 'Volume, spend and SLA performance' },
+      { path: '/admin/b2b/support', title: 'B2B Support', description: 'Tickets raised by companies' },
+      { path: '/admin/b2b/settings', title: 'B2B Settings', description: 'Routing, SLA, payments and bulk upload rules' },
       { path: '/admin/b2b', title: 'B2B', description: 'Corporate partners, wallets, invoices and support' },
       { path: '/admin/vendors/payments', title: 'Vendor Payments', description: 'Monitor vendor earnings and payouts' },
       { path: '/admin/vendors/settlements/pending', title: 'Pending Settlements', description: 'Review and approve vendor cash settlements' },
@@ -74,6 +95,8 @@ const AdminHeader = ({ onMenuClick }) => {
       { path: '/admin/engineers/jobs', title: 'Engineer Jobs', description: 'Vendor ops and B2B jobs across all engineers' },
       { path: '/admin/engineers/payments', title: 'Engineer Payments', description: 'Monitor engineer wallet and payouts' },
       { path: '/admin/engineers/verifications', title: 'Engineer Verification', description: 'Review engineer KYC and documents' },
+      { path: '/admin/engineers/coupons', title: 'Coupons & Offers', description: 'Discounts and banners for engineer joining' },
+      { path: '/admin/engineers/analytics', title: 'Engineer Analytics', description: 'Analyze engineer performance' },
       { path: '/admin/engineers', title: 'Engineers', description: 'Manage engineers, jobs, payments and verification' },
       { path: '/admin/payments/revenue', title: 'Admin Revenue', description: 'Track platform commissions and income' },
       { path: '/admin/payments/reports', title: 'Payment Report', description: 'Analyze payment data and financial insights' },
@@ -93,7 +116,9 @@ const AdminHeader = ({ onMenuClick }) => {
       { path: '/admin/scrap', title: 'Scrap Orders', description: 'Manage platform scrap collection orders' },
     ];
 
-    const match = mappings.find(m => pathname === m.path || pathname.startsWith(m.path + '/'));
+    const match = mappings
+      .filter(m => pathname === m.path || pathname.startsWith(m.path + '/'))
+      .sort((a, b) => b.path.length - a.path.length)[0];
 
     if (match) return match;
 

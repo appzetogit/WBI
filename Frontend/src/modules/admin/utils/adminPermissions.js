@@ -20,3 +20,11 @@ export const hasAdminPermission = (perm) => {
   if (granted === null) return true;
   return granted.includes('*') || granted.includes(perm);
 };
+
+export const isSuperAdmin = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem('adminData') || localStorage.getItem('adminData') || '{}').role === 'super_admin';
+  } catch {
+    return false;
+  }
+};

@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import api from '../../../../services/api';
-import { Page, Card, Table, Badge, Loading, Empty, ErrorBox, Button, Field } from './ui';
+import { Page, Card, Table, Badge, Loading, Empty, ErrorBox, Button, Field, Tabs } from './ui';
 import { useApi, act, inputCls } from './helpers';
+import CityManagement from '../Cities';
+import { INDIA_STATES } from '../../utils/indiaPlaces';
+import Dropdown from '../../components/common/Dropdown';
+import { hasAdminPermission, isSuperAdmin } from '../../utils/adminPermissions';
 
 const TYPES = [['state', 'States'], ['service_area', 'Service areas'], ['pincode', 'Pincodes'], ['country', 'Countries']];
 
 const Locations = () => {
+  const [params, setParams] = useSearchParams();
+  // The cities API only answers super admins
+  const canManageCities = isSuperAdmin();
+  const showCities = canManageCities && params.get('tab') === 'cities';
   const [type, setType] = useState('service_area');
   const list = useApi('/admin/locations', { type });
   const cities = useApi('/admin/cities');
@@ -23,6 +32,12 @@ const Locations = () => {
     if (type === 'pincode') body.code = form.code || form.name;
     if (await act(() => api.post('/admin/locations', body), 'Location added')) { setForm({ name: '', code: '', cityId: '', pincodes: '', serviceKeys: '' }); list.reload(); }
   };
+  const openType = (k) => {
+    setType(k);
+    setForm({ name: '', code: '', cityId: '', pincodes: '', serviceKeys: '' });
+    setParams({}, { replace: true });
+    if (showCities) cities.reload();
+  };
   const lookup = async () => {
     try { setCoverage((await api.get('/admin/locations/coverage', { params: { pincode: pin, serviceKey: svc || undefined } })).data.data); }
     catch (e) { setCoverage({ error: e?.response?.data?.message || 'Lookup failed' }); }
@@ -31,6 +46,7 @@ const Locations = () => {
   return (
     <Page
       actions={<Button variant="ghost" onClick={async () => { if (await act(() => api.post('/admin/locations/seed-india'))) list.reload(); }}>Seed India states</Button>}>
+      {hasAdminPermission('settings.read') && <Link to="/admin/settings" className="inline-block text-sm text-gray-500 hover:text-gray-800">← Back to Settings</Link>}
       <Card title="Coverage lookup">
         <div className="flex flex-wrap gap-2 items-end">
           <Field label="Pincode"><input value={pin} onChange={(e) => setPin(e.target.value)} placeholder="452001" className={inputCls} /></Field>
@@ -46,15 +62,33 @@ const Locations = () => {
           </div>
         ))}
       </Card>
-      <div className="flex gap-1.5">
-        {TYPES.map(([k, l]) => <button key={k} type="button" onClick={() => setType(k)} className={`px-3 h-8 rounded-full text-xs font-bold border ${type === k ? 'bg-[#10AFA5] text-white border-[#10AFA5]' : 'bg-white text-gray-600 border-gray-200'}`}>{l}</button>)}
-      </div>
+      <Tabs items={[...(canManageCities ? [['cities', 'Cities']] : []), ...TYPES]} value={showCities ? 'cities' : type}
+        onChange={(k) => (k === 'cities' ? setParams({ tab: 'cities' }, { replace: true }) : openType(k))} />
+      {showCities ? <CityManagement /> : <>
       <Card title={`Add ${TYPES.find(([k]) => k === type)[1].replace(/s$/, '').toLowerCase()}`}>
         <div className="grid sm:grid-cols-5 gap-2 items-end">
-          <Field label="Name"><input value={form.name} onChange={set('name')} className={inputCls} /></Field>
-          {type !== 'service_area' && <Field label={type === 'pincode' ? 'Pincode' : 'Code'}><input value={form.code} onChange={set('code')} className={inputCls} /></Field>}
+          {type === 'state' ? (
+            <Field label="State">
+              <Dropdown
+                label="State"
+                placeholder="Select state"
+                value={form.name}
+                options={INDIA_STATES.filter((s) => !(list.data || []).some((r) => r.code === s.code)).map((s) => ({ value: s.name, label: s.name }))}
+                onChange={(name) => setForm((f) => ({ ...f, name, code: INDIA_STATES.find((s) => s.name === name)?.code || '' }))}
+              />
+            </Field>
+          ) : <Field label="Name"><input value={form.name} onChange={set('name')} className={inputCls} /></Field>}
+          {type !== 'service_area' && type !== 'state' && <Field label={type === 'pincode' ? 'Pincode' : 'Code'}><input value={form.code} onChange={set('code')} className={inputCls} /></Field>}
           {(type === 'service_area' || type === 'pincode') && (
-            <Field label="City"><select value={form.cityId} onChange={set('cityId')} className={inputCls}><option value="">—</option>{cityList.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}</select></Field>
+            <Field label="City">
+              <Dropdown
+                label="City"
+                placeholder="Select city"
+                value={form.cityId}
+                options={cityList.map((c) => ({ value: c._id, label: c.name }))}
+                onChange={(cityId) => setForm((f) => ({ ...f, cityId }))}
+              />
+            </Field>
           )}
           {type === 'service_area' && <>
             <Field label="Pincodes (comma separated)"><input value={form.pincodes} onChange={set('pincodes')} className={inputCls} /></Field>
@@ -79,6 +113,7 @@ const Locations = () => {
           ]} />
         )}
       </Card>
+      </>}
     </Page>
   );
 };

@@ -21,34 +21,12 @@ import VendorSettings from './VendorSettings';
 import GstVerificationsAdmin from '../GstVerifications';
 import CinVerificationsAdmin from '../CinVerifications';
 import CgpeSuiteAdmin from '../CgpeSuite';
-import AdminHubTabs from '../../components/layout/AdminHubTabs';
-
-const VENDOR_TABS = [
-  { to: 'all', label: 'All Vendors', end: true },
-  { to: 'bookings', label: 'Bookings' },
-  { to: 'analytics', label: 'Analytics' },
-  { to: 'payments', label: 'Payments' },
-  { to: 'settlements/pending', label: 'Settlements', activePrefix: 'settlements' },
-  { to: 'support', label: 'Support' },
-  { to: 'settings-module', label: 'Settings Module' },
-  { to: 'service-management', label: 'Service Mgmt', activePrefix: 'service-management' },
-  { to: 'services-catalog', label: 'Services' },
-  { to: 'parts-catalog', label: 'Parts' },
-  { to: 'project-templates', label: 'Templates', activePrefix: 'project-templates' },
-  { to: 'assignment-engine', label: 'Assignment' },
-  { to: 'form-builder', label: 'Forms' },
-  { to: 'gst-verifications', label: 'GST Verify' },
-  { to: 'cin-verifications', label: 'CIN Verify' },
-  { to: 'cgpe-suite', label: 'CGPE Suite' }
-];
 
 const Vendors = () => {
   const location = useLocation();
-  const onDetail = /^\/admin\/vendors\/[a-f0-9]{24}$/i.test(location.pathname);
 
   return (
     <div className="space-y-4">
-      {!onDetail && <AdminHubTabs basePath="/admin/vendors" tabs={VENDOR_TABS} />}
 
       <motion.div
         key={location.pathname}

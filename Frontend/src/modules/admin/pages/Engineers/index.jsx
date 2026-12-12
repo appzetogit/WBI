@@ -10,24 +10,12 @@ import EngineerAnalytics from './EngineerAnalytics';
 import EngineerPayments from './EngineerPayments';
 import EngineerVerifications from './EngineerVerifications';
 import EngineerCoupons from './EngineerCoupons';
-import AdminHubTabs from '../../components/layout/AdminHubTabs';
-
-const ENGINEER_TABS = [
-  { to: 'all', label: 'All Engineers', end: true },
-  { to: 'jobs', label: 'Jobs' },
-  { to: 'analytics', label: 'Analytics' },
-  { to: 'payments', label: 'Payments' },
-  { to: 'coupons', label: 'Coupons & Offers' },
-  { to: 'verifications', label: 'Verification' }
-];
 
 const Engineers = () => {
   const location = useLocation();
-  const onDetail = /^\/admin\/engineers\/[a-f0-9]{24}$/i.test(location.pathname);
 
   return (
     <div className="space-y-4">
-      {!onDetail && <AdminHubTabs basePath="/admin/engineers" tabs={ENGINEER_TABS} />}
 
       <motion.div
         key={location.pathname}
