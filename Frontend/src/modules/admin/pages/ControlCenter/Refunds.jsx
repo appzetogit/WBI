@@ -8,7 +8,7 @@ const Refunds = () => {
   const rows = (list.data || []).filter((r) => source === 'all' || r.source === source);
   const totals = list.raw?.totals || {};
   return (
-    <Page title="Refunds" subtitle="Customer refunds (Razorpay / wallet) and B2B wallet refunds. Issue B2C refunds from a booking's payment panel or by resolving a dispute.">
+    <Page>
       <div className="grid sm:grid-cols-3 gap-3">
         <Card><div className="text-xs text-gray-400 font-bold uppercase">B2C refunded</div><div className="text-2xl font-extrabold">{inr(totals.b2c)}</div></Card>
         <Card><div className="text-xs text-gray-400 font-bold uppercase">B2B refunded</div><div className="text-2xl font-extrabold">{inr(totals.b2b)}</div></Card>

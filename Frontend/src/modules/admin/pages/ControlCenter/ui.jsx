@@ -3,15 +3,10 @@ import { FiLoader, FiX } from 'react-icons/fi';
 
 /* Shared building blocks for the Control Center pages. */
 
-export const Page = ({ title, subtitle, actions, children }) => (
+// The page title and description live in the admin header (AdminHeader)
+export const Page = ({ actions, children }) => (
   <div className="space-y-4">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-xl font-extrabold text-gray-900">{title}</h1>
-        {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
-      </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-    </div>
+    {actions && <div className="flex flex-wrap justify-end gap-2">{actions}</div>}
     {children}
   </div>
 );

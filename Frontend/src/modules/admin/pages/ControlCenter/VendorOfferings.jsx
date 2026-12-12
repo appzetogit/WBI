@@ -12,7 +12,7 @@ const VendorOfferings = () => {
     if (await act(() => api.post(`/admin/vendor-offerings/${id}/${action}`, { reason }))) list.reload();
   };
   return (
-    <Page title="Vendor Service Offerings" subtitle="Vendors submit offerings; approve before they can activate them.">
+    <Page>
       <div className="flex gap-1.5">
         {['PENDING', 'APPROVED', 'CHANGES_REQUESTED', 'REJECTED', 'all'].map((s) => (
           <button key={s} type="button" onClick={() => setStatus(s)} className={`px-3 h-8 rounded-full text-xs font-bold border ${status === s ? 'bg-[#10AFA5] text-white border-[#10AFA5]' : 'bg-white text-gray-600 border-gray-200'}`}>{s.replace('_', ' ').toLowerCase()}</button>

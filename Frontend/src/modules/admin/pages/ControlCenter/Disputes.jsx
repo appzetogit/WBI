@@ -60,7 +60,7 @@ const Disputes = () => {
   const list = useApi('/admin/disputes', { status });
   const counts = list.raw?.counts || {};
   return (
-    <Page title="Disputes" subtitle="Complaints raised by customers and B2B companies">
+    <Page>
       <div className="flex gap-1.5">
         {['open', 'in_review', 'resolved', 'rejected', 'all'].map((s) => (
           <button key={s} type="button" onClick={() => setStatus(s)} className={`px-3 h-8 rounded-full text-xs font-bold border ${status === s ? 'bg-[#10AFA5] text-white border-[#10AFA5]' : 'bg-white text-gray-600 border-gray-200'}`}>

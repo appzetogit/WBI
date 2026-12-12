@@ -23,7 +23,7 @@ const AllJobs = () => {
   const counts = summary.data?.buckets || {};
 
   return (
-    <Page title="All Jobs" subtitle="B2C bookings and B2B jobs in one place">
+    <Page>
       <div className="flex flex-wrap gap-1.5">
         {BUCKETS.map(([k, label]) => (
           <button key={k} type="button" onClick={() => set('bucket', k)}

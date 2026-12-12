@@ -34,6 +34,15 @@ const AdminHeader = ({ onMenuClick }) => {
   // Get page info from pathname
   const getPageInfo = (pathname) => {
     const mappings = [
+      { path: '/admin/control-center/jobs', title: "All Jobs", description: "B2C bookings and B2B jobs in one place" },
+      { path: '/admin/control-center/disputes', title: "Disputes", description: "Complaints raised by customers and B2B companies" },
+      { path: '/admin/control-center/refunds', title: "Refunds", description: "Customer refunds (Razorpay / wallet) and B2B wallet refunds. Issue B2C refunds from a booking's payment panel or by resolving a dispute." },
+      { path: '/admin/control-center/reports', title: "Finance & B2B Reports", description: "Refunds, withdrawals, commission and all-company B2B figures" },
+      { path: '/admin/control-center/vendor-offerings', title: "Vendor Service Offerings", description: "Vendors submit offerings; approve before they can activate them." },
+      { path: '/admin/control-center/locations', title: "Locations & Coverage", description: "Countries, states, pincodes and service areas, plus who can serve a pincode." },
+      { path: '/admin/control-center/notification-templates', title: "Notification Templates", description: "Turn events on/off, choose channels (push, SMS, email…) and edit the text. Delivery logs are under Notifications." },
+      { path: '/admin/control-center/audit-logs', title: "Audit Logs", description: "Every admin change is recorded with actor, target, old and new values, and the reason given." },
+      { path: '/admin/control-center/roles', title: "Roles & Permissions", description: "The API enforces these — hiding a menu item is not the only control." },
       { path: '/admin/dashboard', title: 'Dashboard', description: "Welcome back! Here's your business overview." },
       { path: '/admin/users/all', title: 'All Users', description: 'Manage platform customers and their activity' },
       { path: '/admin/users/bookings', title: 'User Bookings', description: 'Track customer booking history' },

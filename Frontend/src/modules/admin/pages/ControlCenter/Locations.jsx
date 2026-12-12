@@ -29,7 +29,7 @@ const Locations = () => {
   };
 
   return (
-    <Page title="Locations & Coverage" subtitle="Countries, states, pincodes and service areas, plus who can serve a pincode."
+    <Page
       actions={<Button variant="ghost" onClick={async () => { if (await act(() => api.post('/admin/locations/seed-india'))) list.reload(); }}>Seed India states</Button>}>
       <Card title="Coverage lookup">
         <div className="flex flex-wrap gap-2 items-end">

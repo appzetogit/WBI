@@ -16,7 +16,7 @@ const FinanceReports = () => {
   const [range, setRange] = useState({});
   const set = (k) => (e) => setRange((x) => ({ ...x, [k]: e.target.value || undefined }));
   return (
-    <Page title="Finance & B2B Reports" subtitle="Refunds, withdrawals, commission and all-company B2B figures">
+    <Page>
       <Card>
         <div className="flex gap-3">
           <Field label="From"><input type="date" onChange={set('startDate')} className={inputCls} /></Field>

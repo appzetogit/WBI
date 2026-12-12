@@ -16,7 +16,7 @@ const AuditLogs = () => {
   const list = useApi('/admin/audit-logs', params);
   const set = (k) => (e) => setFilters((f) => ({ ...f, [k]: e.target.value }));
   return (
-    <Page title="Audit Logs" subtitle="Every admin change is recorded with actor, target, old and new values, and the reason given.">
+    <Page>
       <Card>
         <form className="grid sm:grid-cols-6 gap-2 items-end" onSubmit={(e) => { e.preventDefault(); setPage(1); setApplied(filters); }}>
           <Field label="Search"><input value={filters.q} onChange={set('q')} placeholder="action, path, reason" className={inputCls} /></Field>

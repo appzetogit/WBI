@@ -41,7 +41,7 @@ const NotificationTemplates = () => {
   if (list.error) return <ErrorBox error={list.error} onRetry={list.reload} />;
   const rows = list.data.filter((t) => !q || `${t.eventKey} ${t.category}`.toLowerCase().includes(q.toLowerCase()));
   return (
-    <Page title="Notification Templates" subtitle="Turn events on/off, choose channels (push, SMS, email…) and edit the text. Delivery logs are under Notifications.">
+    <Page>
       <Card>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter events" className={`${inputCls} max-w-sm mb-3`} />
         <Table rows={rows} rowKey={(r) => r.eventKey} onRowClick={setEdit} columns={[

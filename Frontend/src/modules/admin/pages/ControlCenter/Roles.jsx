@@ -24,7 +24,7 @@ const Roles = () => {
   if (roles.loading) return <Loading />;
   if (roles.error) return <ErrorBox error={roles.error} onRetry={roles.reload} />;
   return (
-    <Page title="Roles & Permissions" subtitle="The API enforces these — hiding a menu item is not the only control.">
+    <Page>
       <div className="grid lg:grid-cols-3 gap-4">
         <Card title="Roles">
           <div className="space-y-1.5">
