@@ -1,20 +1,23 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { FiCheck, FiX, FiEye, FiSearch, FiFilter, FiDownload, FiLoader, FiPower, FiTrash2 } from 'react-icons/fi';
+import { FiCheck, FiX, FiEye, FiSearch, FiFilter, FiPower, FiTrash2 } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
-import Modal from '../UserCategories/components/Modal';
 import adminWorkerService from '../../../../services/adminWorkerService';
-
-import EngineerAdminControls from '../../components/people/EngineerAdminControls';
 
 const AllWorkers = () => {
   const [workers, setWorkers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterStatus, setFilterStatus] = useState('all'); // 'all', 'pending', 'approved', 'rejected'
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedWorker, setSelectedWorker] = useState(null);
-  const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const [filterStatus, setFilterStatus] = useState(params.get('status') || 'all');
+  const [searchQuery, setSearchQuery] = useState(params.get('q') || '');
+
+  useEffect(() => {
+    const next = Object.fromEntries(Object.entries({ status: filterStatus, q: searchQuery }).filter(([, v]) => v && v !== 'all'));
+    setParams(next, { replace: true });
+  }, [filterStatus, searchQuery, setParams]);
 
   // Load workers from backend
   useEffect(() => {
@@ -142,25 +145,6 @@ const AllWorkers = () => {
     }
   };
 
-  const handleViewDetails = (worker) => {
-    setSelectedWorker(worker);
-    setIsViewModalOpen(true);
-  };
-
-  const getStatusBadge = (status) => {
-    const styles = {
-      pending: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-      approved: 'bg-green-100 text-green-800 border-green-300',
-      rejected: 'bg-red-100 text-red-800 border-red-300'
-    };
-
-    return (
-      <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${styles[status] || styles.pending}`}>
-        {status.charAt(0).toUpperCase() + status.slice(1)}
-      </span>
-    );
-  };
-
   const pendingCount = workers.filter(w => w.approvalStatus === 'pending').length;
   const approvedCount = workers.filter(w => w.approvalStatus === 'approved').length;
   const rejectedCount = workers.filter(w => w.approvalStatus === 'rejected').length;
@@ -264,7 +248,7 @@ const AllWorkers = () => {
                         <div className="flex items-center gap-1.5">
                           {/* View Details */}
                           <button
-                            onClick={() => handleViewDetails(worker)}
+                            onClick={() => navigate(`/admin/workers/${worker.id}`)}
                             className="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors"
                             title="View Details"
                           >
@@ -321,156 +305,6 @@ const AllWorkers = () => {
         </div>
       </CardShell>
 
-      {/* View Worker Details Modal */}
-      <Modal
-        isOpen={isViewModalOpen}
-        onClose={() => {
-          setIsViewModalOpen(false);
-          setSelectedWorker(null);
-        }}
-        title="Worker Details"
-        size="lg"
-      >
-        {selectedWorker && (
-          <div className="space-y-6">
-            <EngineerAdminControls kind="workers" person={selectedWorker} />
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Name</label>
-                <div className="text-gray-900">{selectedWorker.name}</div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Email</label>
-                <div className="text-gray-900 inline-flex items-center gap-1.5 flex-wrap">
-                  <span>{selectedWorker.email}</span>
-                  {selectedWorker.googleId && (
-                    <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">Google</span>
-                  )}
-                  {selectedWorker.appleId && (
-                    <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-gray-100 text-gray-800 border border-gray-300">Apple</span>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Phone</label>
-                <div className="text-gray-900">{selectedWorker.phone}</div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Service Category</label>
-                <div className="text-gray-900">{selectedWorker.serviceCategory}</div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Aadhar</label>
-                <div className="text-gray-900">{selectedWorker.aadhar}</div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">PAN</label>
-                <div className="text-gray-900">{selectedWorker.pan}</div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Status</label>
-                <div>{getStatusBadge(selectedWorker.approvalStatus)}</div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Active</label>
-                <div className={`text-sm font-semibold ${selectedWorker.isActive ? 'text-green-600' : 'text-red-600'}`}>
-                  {selectedWorker.isActive ? 'Active' : 'Inactive'}
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-1">Registered</label>
-                <div className="text-gray-900">
-                  {new Date(selectedWorker.createdAt).toLocaleDateString()}
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-3">Documents</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {selectedWorker.documents.aadhar && (
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-2">Aadhar Front</label>
-                    <img fetchPriority="low" loading="lazy"                       src={selectedWorker.documents.aadhar}
-                      alt="Aadhar Front"
-                      className="w-full h-48 object-cover rounded-lg border-2 border-gray-200"
-                    />
-                    <a
-                      href={selectedWorker.documents.aadhar}
-                      download
-                      className="mt-2 inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700"
-                    >
-                      <FiDownload className="w-4 h-4" />
-                      Download
-                    </a>
-                  </div>
-                )}
-                {selectedWorker.documents.aadharBack && (
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-2">Aadhar Back</label>
-                    <img fetchPriority="low" loading="lazy"                       src={selectedWorker.documents.aadharBack}
-                      alt="Aadhar Back"
-                      className="w-full h-48 object-cover rounded-lg border-2 border-gray-200"
-                    />
-                    <a
-                      href={selectedWorker.documents.aadharBack}
-                      download
-                      className="mt-2 inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700"
-                    >
-                      <FiDownload className="w-4 h-4" />
-                      Download
-                    </a>
-                  </div>
-                )}
-                {selectedWorker.documents.pan && (
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-2">PAN Document</label>
-                    <img fetchPriority="low" loading="lazy"                       src={selectedWorker.documents.pan}
-                      alt="PAN"
-                      className="w-full h-48 object-cover rounded-lg border-2 border-gray-200"
-                    />
-                    <a
-                      href={selectedWorker.documents.pan}
-                      download
-                      className="mt-2 inline-flex items-center gap-2 text-sm text-blue-600 hover:text-blue-700"
-                    >
-                      <FiDownload className="w-4 h-4" />
-                      Download
-                    </a>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {selectedWorker.approvalStatus === 'pending' && (
-              <div className="flex gap-3 pt-4 border-t border-gray-200">
-                <button
-                  onClick={async () => {
-                    await handleApprove(selectedWorker.id);
-                    setIsViewModalOpen(false);
-                    setSelectedWorker(null);
-                  }}
-                  className="flex-1 px-4 py-3 bg-green-600 text-white rounded-xl font-semibold hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
-                >
-                  <FiCheck className="w-5 h-5" />
-                  Approve Worker
-                </button>
-                <button
-                  onClick={async () => {
-                    await handleReject(selectedWorker.id);
-                    setIsViewModalOpen(false);
-                    setSelectedWorker(null);
-                  }}
-                  className="flex-1 px-4 py-3 bg-red-600 text-white rounded-xl font-semibold hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
-                >
-                  <FiX className="w-5 h-5" />
-                  Reject Worker
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
     </div>
   );
 };

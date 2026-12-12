@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 
 import AllEngineers from './AllEngineers';
+import EngineerDetail from './EngineerDetail';
 import EngineerJobs from './EngineerJobs';
 import EngineerAnalytics from './EngineerAnalytics';
 import EngineerPayments from './EngineerPayments';
@@ -22,10 +23,11 @@ const ENGINEER_TABS = [
 
 const Engineers = () => {
   const location = useLocation();
+  const onDetail = /^\/admin\/engineers\/[a-f0-9]{24}$/i.test(location.pathname);
 
   return (
     <div className="space-y-4">
-      <AdminHubTabs basePath="/admin/engineers" tabs={ENGINEER_TABS} />
+      {!onDetail && <AdminHubTabs basePath="/admin/engineers" tabs={ENGINEER_TABS} />}
 
       <motion.div
         key={location.pathname}
@@ -41,6 +43,7 @@ const Engineers = () => {
           <Route path="payments" element={<EngineerPayments />} />
           <Route path="coupons" element={<EngineerCoupons />} />
           <Route path="verifications" element={<EngineerVerifications />} />
+          <Route path=":engineerId" element={<EngineerDetail />} />
         </Routes>
       </motion.div>
     </div>

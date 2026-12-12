@@ -173,7 +173,7 @@ const getEngineerDetails = async (req, res) => {
     // Get engineer booking stats
     const jobStats = await Booking.aggregate([
       {
-        $match: { engineerId: engineer._id }
+        $match: { $or: [{ engineerId: engineer._id }, { workerId: engineer._id }] }
       },
       {
         $group: {
@@ -535,7 +535,8 @@ const getEngineerJobs = async (req, res) => {
     const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
     const engOid = new mongoose.Types.ObjectId(id);
 
-    const bookingQuery = { workerId: engOid };
+    // Vendor assignment sets engineerId; older bookings carry the engineer in workerId.
+    const bookingQuery = { $or: [{ engineerId: engOid }, { workerId: engOid }] };
     if (status) bookingQuery.status = status;
 
     const opsQuery = { engineerId: engOid };

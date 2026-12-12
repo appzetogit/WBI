@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
 
 import AllWorkers from './AllWorkers';
+import WorkerDetail from './WorkerDetail';
 import WorkerJobs from './WorkerJobs';
 import WorkerAnalytics from './WorkerAnalytics';
 import WorkerPayments from './WorkerPayments';
@@ -20,10 +21,11 @@ const WORKER_TABS = [
 
 const Workers = () => {
   const location = useLocation();
+  const onDetail = /^\/admin\/workers\/[a-f0-9]{24}$/i.test(location.pathname);
 
   return (
     <div className="space-y-4">
-      <AdminHubTabs basePath="/admin/workers" tabs={WORKER_TABS} />
+      {!onDetail && <AdminHubTabs basePath="/admin/workers" tabs={WORKER_TABS} />}
 
       <motion.div
         key={location.pathname}
@@ -38,6 +40,7 @@ const Workers = () => {
           <Route path="analytics" element={<WorkerAnalytics />} />
           <Route path="payments" element={<WorkerPayments />} />
           <Route path="verifications" element={<WorkerVerifications />} />
+          <Route path=":workerId" element={<WorkerDetail />} />
         </Routes>
       </motion.div>
     </div>
