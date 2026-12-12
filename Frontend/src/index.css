@@ -6,6 +6,18 @@
   --color-brand-dark: #0D9488;
 }
 
+/* Tailwind v4 draws a bare `border` in the text colour (near black); keep it light unless a colour is given */
+@layer base {
+
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -194,6 +206,22 @@ input, textarea {
   user-select: text;
 }
 
+/*
+ * With a mouse, text can be selected and copied. The rule above is for the
+ * app-like feel on touch screens only.
+ */
+@media (hover: hover) and (pointer: fine) {
+  * {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  button, button *, [role="button"], [role="button"] *, .select-none, .select-none * {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
 html,
 body {
   margin: 0;
@@ -240,6 +268,22 @@ h1, h2, h3, h4, h5, h6 {
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth;
+}
+
+/*
+ * The page behind a popup or drawer must not scroll. Covers every full-screen
+ * overlay (.fixed.inset-0) that is dimmed or stacked on top, in all apps.
+ * Invisible click-away layers for dropdowns (z-10, z-40) are left alone.
+ */
+html:has(.fixed.inset-0:is(.z-50, [class*="z-["], [class*="bg-black"], [class*="bg-gray-900/"], [class*="bg-slate-900/"]):not(.pointer-events-none, .z-0, .lg\:hidden)) {
+  overflow: hidden !important;
+}
+
+/* Backdrops that only exist on small screens (mobile menus) */
+@media (max-width: 1023.98px) {
+  html:has(.fixed.inset-0.lg\:hidden) {
+    overflow: hidden !important;
+  }
 }
 
 /* Active state for touch devices */
