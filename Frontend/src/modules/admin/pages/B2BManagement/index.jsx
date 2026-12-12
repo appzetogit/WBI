@@ -6,6 +6,7 @@ import {
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
 import CompanyOperations, { AccountStatusBadge } from './CompanyOperations';
+import PagedBody from '../../components/common/PagedBody';
 
 // Verification tabs filter on verificationStatus; "Suspended" is the
 // operational status an admin sets after approval.
@@ -116,14 +117,6 @@ const B2BManagement = () => {
   return (
     <div className="space-y-6 font-sans">
       
-      {/* Header and Counters */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-100 pb-5">
-        <div>
-          <h2 className="text-xl font-black text-gray-800">B2B Companies</h2>
-          <p className="text-xs text-gray-500 mt-1">Approve new partner companies, then manage their status, commercial controls, users and activity.</p>
-        </div>
-      </div>
-
       {/* Filter and Search Bar */}
       <div className="bg-white rounded-2xl border border-gray-100 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
         {/* Switch tabs */}
@@ -183,7 +176,7 @@ const B2BManagement = () => {
                     <th className="p-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 font-semibold text-gray-700">
+                <PagedBody className="divide-y divide-gray-100 font-semibold text-gray-700">
                   {companies.map((c) => (
                     <tr 
                       key={c._id} 
@@ -240,7 +233,7 @@ const B2BManagement = () => {
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                </PagedBody>
               </table>
             </div>
           )}

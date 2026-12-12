@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { FiAlertTriangle, FiExternalLink, FiLoader, FiRefreshCw, FiSave } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
+import Select from '../../components/common/Select';
 
 /**
  * Operational controls for one B2B company, shown inside the existing
@@ -148,9 +149,9 @@ const OperationsTab = ({ company, onChanged }) => {
           <p className="text-[11px] text-gray-500">Last reason: “{company.statusReason}”</p>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className={input} aria-label="New status">
+          <Select value={status} onChange={(e) => setStatus(e.target.value)} className={input} aria-label="New status">
             {['PENDING', 'APPROVED', 'ACTIVE', 'SUSPENDED', 'INACTIVE', 'REJECTED'].map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
+          </Select>
           <input value={statusReason} onChange={(e) => setStatusReason(e.target.value)} className={input}
             placeholder={NEEDS_REASON.includes(status) ? 'Reason (required)' : 'Reason (optional)'} maxLength={500} />
         </div>
@@ -190,10 +191,10 @@ const OperationsTab = ({ company, onChanged }) => {
         <div className="grid grid-cols-2 gap-2">
           <div>
             <span className={label}>SLA profile</span>
-            <select value={controls.slaProfile} onChange={(e) => setControls({ ...controls, slaProfile: e.target.value })} className={input}>
+            <Select value={controls.slaProfile} onChange={(e) => setControls({ ...controls, slaProfile: e.target.value })} className={input}>
               <option value="">Platform default</option>
               {slaProfiles.map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <span className={label}>Pricing profile</span>
@@ -201,10 +202,10 @@ const OperationsTab = ({ company, onChanged }) => {
           </div>
           <div>
             <span className={label}>Billing mode</span>
-            <select value={controls.billingMode} onChange={(e) => setControls({ ...controls, billingMode: e.target.value })} className={input}>
+            <Select value={controls.billingMode} onChange={(e) => setControls({ ...controls, billingMode: e.target.value })} className={input}>
               <option value="LIVE">LIVE (real money)</option>
               <option value="DEMO">DEMO (simulated)</option>
-            </select>
+            </Select>
           </div>
           <div>
             <span className={label}>Credit limit (₹)</span>
@@ -281,11 +282,11 @@ const UsersTab = ({ companyId }) => {
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${u.status === 'active' ? 'bg-green-100 text-green-700' : u.status === 'blocked' ? 'bg-red-100 text-red-700' : 'bg-gray-200 text-gray-600'}`}>{u.status}</span>
-            <select value="" disabled={busy === u._id} onChange={(e) => e.target.value && setUserStatus(u, e.target.value)}
+            <Select value="" disabled={busy === u._id} onChange={(e) => e.target.value && setUserStatus(u, e.target.value)}
               className="h-7 text-[10px] font-bold border border-gray-200 rounded-lg bg-white" aria-label="Change user status">
               <option value="">Change…</option>
               {['active', 'inactive', 'blocked'].filter((s) => s !== u.status).map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </Select>
           </div>
         </div>
       ))}

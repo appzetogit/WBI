@@ -3,6 +3,8 @@ import { FiTag, FiLoader, FiPlus, FiTrash2, FiPlayCircle } from 'react-icons/fi'
 import { toast } from 'react-hot-toast';
 import api from '../../../../services/api';
 import CardShell from '../UserCategories/components/CardShell';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 /**
  * Admin pricing matrix.
@@ -151,7 +153,7 @@ const B2BPricing = () => {
                   <th className="py-3" />
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {rules.map((r) => (
                   <tr key={r._id} className="border-b last:border-0">
                     <td className="py-3 pr-4 font-semibold text-gray-800">{r.name}</td>
@@ -181,7 +183,7 @@ const B2BPricing = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}
@@ -192,13 +194,13 @@ const B2BPricing = () => {
           {field('Name', form.name, (v) => setForm({ ...form, name: v }))}
           <label className="block">
             <span className="text-[11px] font-semibold text-gray-500">Level</span>
-            <select
+            <Select
               value={form.level}
               onChange={(e) => setForm({ ...form, level: e.target.value })}
               className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
             >
               {LEVELS.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}
-            </select>
+            </Select>
             <span className="text-[10px] text-gray-400">{LEVELS.find((l) => l.key === form.level)?.hint}</span>
           </label>
           {field('Service key', form.serviceKey, (v) => setForm({ ...form, serviceKey: v }))}
@@ -232,13 +234,13 @@ const B2BPricing = () => {
           {field('Pincode', previewCtx.pincode, (v) => setPreviewCtx({ ...previewCtx, pincode: v }))}
           <label className="block">
             <span className="text-[11px] font-semibold text-gray-500">Priority</span>
-            <select
+            <Select
               value={previewCtx.priority}
               onChange={(e) => setPreviewCtx({ ...previewCtx, priority: e.target.value })}
               className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
             >
               {['Low', 'Medium', 'High'].map((p) => <option key={p}>{p}</option>)}
-            </select>
+            </Select>
           </label>
         </div>
         <button

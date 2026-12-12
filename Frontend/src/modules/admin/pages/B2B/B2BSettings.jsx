@@ -3,6 +3,9 @@ import { FiSettings, FiLoader, FiSave } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import api from '../../../../services/api';
 import CardShell from '../UserCategories/components/CardShell';
+import Select from '../../components/common/Select';
+import { Button } from '../ControlCenter/ui';
+import PagedBody from '../../components/common/PagedBody';
 
 /**
  * Platform settings for the B2B ecosystem.
@@ -41,11 +44,14 @@ const B2BSettings = () => {
     return () => clearTimeout(t);
   }, [load]);
 
-  const save = async (section) => {
+  const save = async (...sections) => {
+    const pick = (source) => Object.fromEntries(sections.map((s) => [s, source[s]]));
     try {
       setSaving(true);
-      const res = await api.patch('/admin/b2b/settings', { [section]: config[section] });
-      setConfig(res.data?.data || config);
+      const res = await api.patch('/admin/b2b/settings', pick(config));
+      const saved = res.data?.data;
+      // Only take back what was saved, so edits in the other cards are not lost.
+      if (saved) setConfig((current) => ({ ...current, ...pick(saved) }));
       toast.success('Settings saved');
     } catch (e) {
       toast.error(e.response?.data?.message || 'Could not save the settings');
@@ -91,15 +97,10 @@ const B2BSettings = () => {
     );
   }
 
-  const saveButton = (section) => (
-    <button
-      type="button"
-      onClick={() => save(section)}
-      disabled={saving}
-      className="mt-4 inline-flex items-center gap-2 bg-gray-900 text-white text-sm font-semibold px-4 py-2 rounded-lg disabled:bg-gray-300"
-    >
+  const saveButton = (...sections) => (
+    <Button onClick={() => save(...sections)} disabled={saving} className="mt-4">
       <FiSave /> {saving ? 'Saving…' : 'Save'}
-    </button>
+    </Button>
   );
 
   return (
@@ -108,13 +109,13 @@ const B2BSettings = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <label className="block">
             <span className="text-[11px] font-semibold text-gray-500">Who is tried first</span>
-            <select
+            <Select
               value={config.routing?.mode || 'vendor_first'}
               onChange={(e) => setIn('routing', 'mode', e.target.value)}
               className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
             >
               {ROUTING_MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            </Select>
           </label>
           {num('routing', 'vendorOfferTimeoutMinutes', 'Vendor offer timeout (minutes)')}
           {num('routing', 'engineerAcceptTimeoutMinutes', 'Engineer acceptance timeout (minutes)', 'Past this, the request expires and routing moves on.')}
@@ -124,7 +125,7 @@ const B2BSettings = () => {
             <span className="text-[11px] font-semibold text-gray-500">Fallback order</span>
             <input
               type="text"
-              value={(config.routing?.fallbackOrder || []).join(', ')}
+              defaultValue={(config.routing?.fallbackOrder || []).join(', ')}
               onChange={(e) => setIn('routing', 'fallbackOrder', e.target.value.split(',').map((v) => v.trim()).filter(Boolean))}
               className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
             />
@@ -161,7 +162,7 @@ const B2BSettings = () => {
                 <th className="py-2">Default</th>
               </tr>
             </thead>
-            <tbody>
+            <PagedBody>
               {(config.sla?.profiles || []).map((p, i) => (
                 <tr key={p.name} className="border-b last:border-0">
                   <td className="py-2 pr-4 font-semibold text-gray-800">{p.name}</td>
@@ -182,7 +183,7 @@ const B2BSettings = () => {
                   <td className="py-2">{p.isDefault ? 'yes' : ''}</td>
                 </tr>
               ))}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
         {saveButton('sla')}
@@ -280,16 +281,13 @@ const B2BSettings = () => {
             <span className="text-[11px] font-semibold text-gray-500">Working days (0 = Sunday)</span>
             <input
               type="text"
-              value={(config.businessHours?.workingDays || []).join(', ')}
-              onChange={(e) => setIn('businessHours', 'workingDays', e.target.value.split(',').map((v) => Number(v.trim())).filter((v) => !Number.isNaN(v)))}
+              defaultValue={(config.businessHours?.workingDays || []).join(', ')}
+              onChange={(e) => setIn('businessHours', 'workingDays', e.target.value.split(',').map((v) => v.trim()).filter(Boolean).map(Number).filter((v) => v >= 0 && v <= 6))}
               className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
             />
           </label>
         </div>
-        <div className="flex gap-3">
-          {saveButton('bulkUpload')}
-          {saveButton('businessHours')}
-        </div>
+        {saveButton('bulkUpload', 'businessHours')}
       </CardShell>
     </div>
   );

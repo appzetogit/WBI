@@ -3,6 +3,7 @@ import { FiFileText, FiLoader, FiDownload, FiPlus, FiCheck, FiSearch } from 'rea
 import { toast } from 'react-hot-toast';
 import api from '../../../../services/api';
 import CardShell from '../UserCategories/components/CardShell';
+import Select from '../../components/common/Select';
 
 /**
  * B2B invoices across companies: filter, download, record a payment, and
@@ -123,17 +124,17 @@ const B2BInvoices = () => {
   return (
     <CardShell icon={FiFileText} title="B2B invoices">
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <select value={companyId} onChange={(e) => setCompanyId(e.target.value)} className="h-9 border border-gray-200 rounded-xl px-3 text-xs bg-white" aria-label="Company">
+        <Select value={companyId} onChange={(e) => setCompanyId(e.target.value)} className="h-9 border border-gray-200 rounded-xl px-3 text-xs bg-white" aria-label="Company">
           <option value="">All companies</option>
           {companies.map((c) => <option key={c._id} value={c._id}>{c.companyName}</option>)}
-        </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value)} className="h-9 border border-gray-200 rounded-xl px-3 text-xs bg-white" aria-label="Status">
+        </Select>
+        <Select value={status} onChange={(e) => setStatus(e.target.value)} className="h-9 border border-gray-200 rounded-xl px-3 text-xs bg-white" aria-label="Status">
           <option value="">All statuses</option>
           <option value="pending">Unpaid</option>
           <option value="paid">Paid</option>
           <option value="overdue">Overdue</option>
           <option value="cancelled">Cancelled</option>
-        </select>
+        </Select>
         <form onSubmit={(e) => { e.preventDefault(); setQuery(search.trim()); }} className="relative">
           <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Invoice number" className="h-9 bg-gray-50 border border-gray-200 text-xs rounded-xl pl-9 pr-3 w-48" />
@@ -148,16 +149,16 @@ const B2BInvoices = () => {
         <form onSubmit={generate} className="mb-4 p-4 rounded-xl bg-gray-50 border border-gray-100 flex flex-wrap items-end gap-3">
           <div>
             <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Company</label>
-            <select value={gen.companyId} onChange={(e) => setGen({ ...gen, companyId: e.target.value })} className="h-9 border border-gray-200 rounded-xl px-3 text-xs bg-white min-w-[200px]">
+            <Select value={gen.companyId} onChange={(e) => setGen({ ...gen, companyId: e.target.value })} className="h-9 border border-gray-200 rounded-xl px-3 text-xs bg-white min-w-[200px]">
               <option value="">Choose…</option>
               {companies.map((c) => <option key={c._id} value={c._id}>{c.companyName}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Month</label>
-            <select value={gen.month} onChange={(e) => setGen({ ...gen, month: e.target.value })} className="h-9 border border-gray-200 rounded-xl px-3 text-xs bg-white">
+            <Select value={gen.month} onChange={(e) => setGen({ ...gen, month: e.target.value })} className="h-9 border border-gray-200 rounded-xl px-3 text-xs bg-white">
               {MONTHS.map((m, i) => <option key={m} value={i}>{m}</option>)}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Year</label>

@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast';
 import { Link } from 'react-router-dom';
 import api from '../../../../services/api';
 import CardShell from '../UserCategories/components/CardShell';
+import PagedBody from '../../components/common/PagedBody';
 
 const B2BWallets = () => {
   const [loading, setLoading] = useState(true);
@@ -44,7 +45,7 @@ const B2BWallets = () => {
                 <th className="py-3 pr-4"></th>
               </tr>
             </thead>
-            <tbody>
+            <PagedBody>
               {wallets.map((w) => (
                 <tr key={w._id} className="border-b border-gray-50">
                   <td className="py-3 pr-4 font-medium text-gray-800">
@@ -57,7 +58,7 @@ const B2BWallets = () => {
                   <td className="py-3 pr-4 text-right">{w.companyId?._id && <Link to={`/admin/b2b/transactions?companyId=${w.companyId._id}`} className="text-xs font-bold text-blue-600">Ledger →</Link>}</td>
                 </tr>
               ))}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       )}

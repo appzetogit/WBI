@@ -292,10 +292,7 @@ const UnassignedQueue = () => {
   return (
     <div className="p-4 sm:p-6 space-y-5">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Unassigned Jobs Queue</h1>
-          <p className="text-sm text-gray-500">Jobs that automatic routing could not place. Retry routing (optionally with a wider radius), route to a vendor, or assign a freelancer.</p>
-        </div>
+        <p className="text-sm text-gray-500 max-w-xl">Retry routing (optionally with a wider radius), route to a vendor, or assign a freelancer.</p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-xs text-gray-600 flex items-center gap-1.5">
             Expand radius to

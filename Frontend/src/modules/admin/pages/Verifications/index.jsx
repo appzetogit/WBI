@@ -2,13 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  FiShield, FiCheckCircle, FiXCircle, FiAlertCircle, FiRefreshCw, 
+  FiCheckCircle, FiXCircle, FiAlertCircle, FiRefreshCw, 
   FiExternalLink, FiSearch, FiSliders, FiClock, FiEye, FiChevronRight,
   FiUser, FiBriefcase, FiCheck, FiX, FiInfo, FiDownload, FiMaximize2
 } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import verificationService from '../../../../services/verificationService';
 import DocumentPreviewModal from '../../../../components/documents/DocumentPreviewModal';
+import Select from '../../components/common/Select';
+import Pagination from '../../components/common/Pagination';
+import { Tabs } from '../ControlCenter/ui';
 
 const VerificationManagement = ({ initialRole = '' }) => {
   const [searchParams] = useSearchParams();
@@ -332,43 +335,11 @@ const VerificationManagement = ({ initialRole = '' }) => {
   return (
     <div className="space-y-6 text-[#0F172A] font-sans">
       
-      {/* Header Cards / Stats */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black tracking-tight flex items-center gap-2">
-            <FiShield className="text-primary-600" /> Verification Control Center
-          </h1>
-          <p className="text-slate-500 text-sm mt-0.5">Manage Worker and Engineer profiles verification setups, live review, and logs.</p>
-        </div>
-      </div>
-
-      {/* Tabs Layout */}
-      <div className="flex border-b border-slate-100 bg-white p-1 rounded-xl shadow-sm max-w-fit gap-1">
-        <button
-          onClick={() => handleTabChange('pending')}
-          className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
-            activeTab === 'pending' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          Verification Requests ({totalRequests})
-        </button>
-        <button
-          onClick={() => handleTabChange('config')}
-          className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
-            activeTab === 'config' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          Checklist Settings
-        </button>
-        <button
-          onClick={() => handleTabChange('logs')}
-          className={`px-5 py-2.5 rounded-lg text-sm font-bold transition-all ${
-            activeTab === 'logs' ? 'bg-primary-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'
-          }`}
-        >
-          CGPE Audit Logs
-        </button>
-      </div>
+      <Tabs
+        items={[['pending', 'Requests', totalRequests], ['config', 'Checklist settings'], ['logs', 'CGPE audit logs']]}
+        value={activeTab}
+        onChange={handleTabChange}
+      />
 
       {/* Active Tab View */}
       <AnimatePresence mode="wait">
@@ -405,22 +376,22 @@ const VerificationManagement = ({ initialRole = '' }) => {
                 <div className="flex items-center gap-3">
                   <div>
                     <label className="text-xs font-bold text-slate-400 mr-2 uppercase tracking-wide">Role</label>
-                    <select
+                    <Select
                       value={roleFilter}
-                      onChange={(e) => setRoleFilter(e.target.value)}
+                      onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}
                       className="bg-[#F8FAFC] border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                     >
                       <option value="">All Roles</option>
                       <option value="worker">Worker</option>
                       <option value="engineer">Engineer</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
                     <label className="text-xs font-bold text-slate-400 mr-2 uppercase tracking-wide">Status</label>
-                    <select
+                    <Select
                       value={statusFilter}
-                      onChange={(e) => setStatusFilter(e.target.value)}
+                      onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
                       className="bg-[#F8FAFC] border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
                     >
                       <option value="pending_verification">Pending Verification</option>
@@ -428,7 +399,7 @@ const VerificationManagement = ({ initialRole = '' }) => {
                       <option value="verified">Verified</option>
                       <option value="rejected">Rejected</option>
                       <option value="">All Statuses</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <button 
@@ -500,6 +471,7 @@ const VerificationManagement = ({ initialRole = '' }) => {
                     </table>
                   </div>
                 )}
+                {totalRequests > 10 && <Pagination page={page} totalPages={Math.ceil(totalRequests / 10)} totalItems={totalRequests} limit={10} onPageChange={setPage} label="requests" activeClass="bg-[#10AFA5] text-white" />}
               </div>
             </div>
           )}
@@ -710,7 +682,7 @@ const VerificationManagement = ({ initialRole = '' }) => {
               <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-50 flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <label className="text-xs font-bold text-slate-400 uppercase tracking-wide">API Status</label>
-                  <select
+                  <Select
                     value={logStatusFilter}
                     onChange={(e) => setLogStatusFilter(e.target.value)}
                     className="bg-[#F8FAFC] border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20"
@@ -718,7 +690,7 @@ const VerificationManagement = ({ initialRole = '' }) => {
                     <option value="">All Logs</option>
                     <option value="success">Success</option>
                     <option value="failed">Failed</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="flex items-center gap-2 text-slate-500 text-xs font-semibold">

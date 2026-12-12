@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast';
 import api from '../../../../services/api';
 import { useSocket } from '../../../../context/SocketContext';
 import CardShell from '../UserCategories/components/CardShell';
+import Select from '../../components/common/Select';
 
 /**
  * B2B support desk. Tickets raised in the B2B panel land here; replies and
@@ -93,10 +94,10 @@ const TicketDetail = ({ ticketId, onBack, onChanged }) => {
         </div>
         <div className="flex items-center gap-2">
           <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${STATUS_STYLE[ticket.status] || ''}`}>{ticket.status}</span>
-          <select value="" onChange={(e) => e.target.value && setStatus(e.target.value)} className="h-8 text-xs border border-gray-200 rounded-lg bg-white" aria-label="Change status">
+          <Select value="" onChange={(e) => e.target.value && setStatus(e.target.value)} className="h-8 text-xs border border-gray-200 rounded-lg bg-white" aria-label="Change status">
             <option value="">Change status…</option>
             {STATUSES.filter((s) => s !== ticket.status).map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
+          </Select>
         </div>
       </div>
 

@@ -4,6 +4,8 @@ import { FiActivity, FiLoader, FiRotateCcw, FiCheckCircle, FiAlertTriangle } fro
 import { toast } from 'react-hot-toast';
 import api from '../../../../services/api';
 import CardShell from '../UserCategories/components/CardShell';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 /**
  * The B2B wallet ledger, per company.
@@ -91,7 +93,7 @@ const B2BTransactions = () => {
   return (
     <CardShell icon={FiActivity} title="B2B wallet ledger">
       <div className="flex flex-wrap items-center gap-3 mb-4">
-        <select
+        <Select
           value={companyId}
           onChange={(e) => setCompanyId(e.target.value)}
           className="border border-gray-200 rounded-lg px-3 py-2 text-sm"
@@ -99,7 +101,7 @@ const B2BTransactions = () => {
           {companies.map((c) => (
             <option key={c._id || c.id} value={c._id || c.id}>{c.companyName}</option>
           ))}
-        </select>
+        </Select>
 
         {reconcile && (
           <span
@@ -142,7 +144,7 @@ const B2BTransactions = () => {
                 <th className="py-3" />
               </tr>
             </thead>
-            <tbody>
+            <PagedBody>
               {rows.map((t) => (
                 <tr key={t._id} className="border-b last:border-0">
                   <td className="py-3 pr-4 text-gray-500">{when(t.createdAt || t.date)}</td>
@@ -186,7 +188,7 @@ const B2BTransactions = () => {
                   </td>
                 </tr>
               ))}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       )}

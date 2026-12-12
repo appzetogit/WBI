@@ -3,6 +3,8 @@ import { FiFileText, FiLoader, FiPlus, FiCheckCircle, FiXCircle } from 'react-ic
 import { toast } from 'react-hot-toast';
 import api from '../../../../services/api';
 import CardShell from '../UserCategories/components/CardShell';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 /**
  * Admin contracts.
@@ -133,7 +135,7 @@ const B2BContracts = () => {
                   <th className="py-3" />
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {contracts.map((c) => (
                   <tr key={c._id} className="border-b last:border-0">
                     <td className="py-3 pr-4 font-semibold text-gray-800">
@@ -176,7 +178,7 @@ const B2BContracts = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}
@@ -186,7 +188,7 @@ const B2BContracts = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <label className="block">
             <span className="text-[11px] font-semibold text-gray-500">Company</span>
-            <select
+            <Select
               value={form.companyId}
               onChange={(e) => setForm({ ...form, companyId: e.target.value })}
               className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
@@ -195,7 +197,7 @@ const B2BContracts = () => {
               {companies.map((c) => (
                 <option key={c._id || c.id} value={c._id || c.id}>{c.companyName}</option>
               ))}
-            </select>
+            </Select>
           </label>
           {field('Contract code', form.contractCode, (v) => setForm({ ...form, contractCode: v }))}
           {field('Title', form.title, (v) => setForm({ ...form, title: v }))}

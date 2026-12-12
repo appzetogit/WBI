@@ -4,6 +4,8 @@ import { FiBarChart2, FiLoader, FiDownload } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import api from '../../../../services/api';
 import CardShell from '../UserCategories/components/CardShell';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 /**
  * B2B reports for one company — the same figures that company sees in its
@@ -108,10 +110,10 @@ const B2BReports = () => {
       <div className="flex flex-wrap items-end gap-3 mb-6">
         <div className="min-w-[240px]">
           <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">Company</label>
-          <select value={companyId} onChange={(e) => choose(e.target.value)} className="w-full h-9 border border-gray-200 rounded-xl px-3 text-sm bg-white">
+          <Select value={companyId} onChange={(e) => choose(e.target.value)} className="w-full h-9 border border-gray-200 rounded-xl px-3 text-sm bg-white">
             {!companies.length && <option value="">No companies</option>}
             {companies.map((c) => <option key={c._id} value={c._id}>{c.companyName}</option>)}
-          </select>
+          </Select>
         </div>
         <div>
           <label className="text-[10px] font-bold text-gray-400 uppercase block mb-1">From</label>
@@ -163,7 +165,7 @@ const B2BReports = () => {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead><tr className="text-left text-gray-500 border-b"><th className="py-2 pr-4">Stage</th><th className="py-2 pr-4">Tracked</th><th className="py-2 pr-4">Breaches</th><th className="py-2 pr-4">Attainment</th><th className="py-2 pr-4">Avg delay</th></tr></thead>
-                <tbody>
+                <PagedBody>
                   {(sla?.metrics || []).map((m) => (
                     <tr key={m.metric} className="border-b border-gray-50">
                       <td className="py-2 pr-4 capitalize">{m.metric}</td>
@@ -173,7 +175,7 @@ const B2BReports = () => {
                       <td className="py-2 pr-4">{m.avgDelayMinutes == null ? '—' : `${m.avgDelayMinutes} min`}</td>
                     </tr>
                   ))}
-                </tbody>
+                </PagedBody>
               </table>
             </div>
           </div>
@@ -194,7 +196,7 @@ const B2BReports = () => {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead><tr className="text-left text-gray-500 border-b"><th className="py-2 pr-4">Service</th><th className="py-2 pr-4">Jobs</th><th className="py-2 pr-4">Completed</th><th className="py-2 pr-4">Completion</th><th className="py-2 pr-4">Avg time</th></tr></thead>
-                  <tbody>
+                  <PagedBody>
                     {data.services.map((r) => (
                       <tr key={r.serviceName} className="border-b border-gray-50">
                         <td className="py-2 pr-4 font-medium">{r.serviceName}</td>
@@ -204,7 +206,7 @@ const B2BReports = () => {
                         <td className="py-2 pr-4">{r.averageCompletionTime}</td>
                       </tr>
                     ))}
-                  </tbody>
+                  </PagedBody>
                 </table>
               </div>
             )}

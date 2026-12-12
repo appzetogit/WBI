@@ -21,6 +21,7 @@ import toast from 'react-hot-toast';
 import b2bAdminService from '../../services/b2bAdminService';
 import { getUserFacingError } from '../../../../utils/userFacingError';
 import LogoLoader from '../../../../components/common/LogoLoader';
+import Pagination from '../../components/common/Pagination';
 
 const STATUS_TABS = [
   { id: 'pending_review', label: 'Pending Review' },
@@ -247,6 +248,7 @@ const B2BJobSubmissions = () => {
               </tbody>
             </table>
           </div>
+          {data?.pagination?.totalPages > 1 && <Pagination page={page} totalPages={data.pagination.totalPages} totalItems={data.pagination.total} limit={20} onPageChange={setPage} activeClass="bg-[#10AFA5] text-white" />}
         </div>
       )}
 
