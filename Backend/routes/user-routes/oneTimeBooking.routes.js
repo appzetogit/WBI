@@ -7,7 +7,8 @@ const { authenticate } = require('../../middleware/authMiddleware');
 router.get('/services', oneTimeBookingController.getAvailableServices);
 
 // Protected routes for booking
-router.post('/create', authenticate, oneTimeBookingController.createBooking);
+// POST /create is not exposed: it charged whatever basePrice the client sent.
+// The app books through /draft and /api/booking-draft/confirm.
 router.post('/draft', authenticate, oneTimeBookingController.createDraft);
 router.put('/draft/:id', authenticate, oneTimeBookingController.updateDraft);
 router.patch('/draft/:id/schedule', authenticate, oneTimeBookingController.scheduleDraft);

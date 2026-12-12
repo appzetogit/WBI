@@ -17,6 +17,12 @@ function assertDraftOwner(draft, req, res) {
   return true;
 }
 
+// Quantities come from the client: anything but a whole number of 1 or more is 1
+function toQuantity(quantities, id) {
+  const raw = typeof quantities?.get === 'function' ? quantities.get(id.toString()) : 1;
+  return Math.max(1, parseInt(raw, 10) || 1);
+}
+
 /**
  * Recalculate pricing for a draft dynamically
  */
@@ -30,9 +36,7 @@ const calculatePricing = async (draft) => {
     // Find packages
     const packages = await ServicePackage.find({ _id: { $in: packageIds } });
     packages.forEach(pkg => {
-      const qty = (draft.quantities && typeof draft.quantities.get === 'function') 
-        ? (draft.quantities.get(pkg._id.toString()) || 1) 
-        : 1;
+      const qty = toQuantity(draft.quantities, pkg._id);
       packageTotal += (pkg.price || 0) * qty;
     });
 
@@ -40,9 +44,7 @@ const calculatePricing = async (draft) => {
     const OneTimeSubService = require('../../models/OneTimeSubService');
     const subServices = await OneTimeSubService.find({ _id: { $in: packageIds } });
     subServices.forEach(sub => {
-      const qty = (draft.quantities && typeof draft.quantities.get === 'function') 
-        ? (draft.quantities.get(sub._id.toString()) || 1) 
-        : 1;
+      const qty = toQuantity(draft.quantities, sub._id);
       packageTotal += (sub.price || 0) * qty;
     });
   }
