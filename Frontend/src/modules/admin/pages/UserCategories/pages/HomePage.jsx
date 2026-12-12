@@ -7,6 +7,8 @@ import ToggleSwitch from "../components/ToggleSwitch"; // Import ToggleSwitch
 import { ensureIds, saveCatalog, slugify, toAssetUrl } from "../utils";
 
 import { homeContentService, serviceService } from "../../../../../services/catalogService";
+import Select from '../../../components/common/Select';
+import PagedBody from '../../../components/common/PagedBody';
 
 const RedirectionSelector = ({
   targetCategoryId,
@@ -90,7 +92,7 @@ const RedirectionSelector = ({
           <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">
             1. Select Category
           </label>
-          <select
+          <Select
             value={selectedCategory}
             onChange={handleCategoryChange}
             className="w-full px-3 py-2.5 border border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-sm"
@@ -101,7 +103,7 @@ const RedirectionSelector = ({
                 {c.title || "Untitled Category"}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Step 2: Service Selection */}
@@ -109,7 +111,7 @@ const RedirectionSelector = ({
           <label className="block text-xs font-semibold text-gray-500 mb-1 uppercase tracking-wide">
             2. Select Service
           </label>
-          <select
+          <Select
             value={selectedSlug}
             onChange={handleServiceChange}
             disabled={!selectedCategory}
@@ -125,7 +127,7 @@ const RedirectionSelector = ({
             {selectedCategory && filteredServices.length === 0 && (
               <option disabled>No services found in this category</option>
             )}
-          </select>
+          </Select>
           {selectedSlug && (
             <p className="text-xs text-blue-600 mt-1 font-medium">
               * Will redirect to Service Details page
@@ -632,7 +634,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                     <th className="text-center py-2 px-3 text-sm font-bold text-gray-700 w-32">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <PagedBody>
                   {(home.banners || []).map((b, idx) => (
                     <tr key={b.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                       <td className="py-2.5 px-3 text-sm font-semibold text-gray-600">{idx + 1}</td>
@@ -685,7 +687,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                </PagedBody>
               </table>
             </div>
           )}
@@ -740,7 +742,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                     <th className="text-center py-2 px-3 text-sm font-bold text-gray-700 w-32">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <PagedBody>
                   {(home.offerBanners || []).map((b, idx) => (
                     <tr key={b.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                       <td className="py-2.5 px-3 text-sm font-semibold text-gray-600">{idx + 1}</td>
@@ -787,7 +789,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                </PagedBody>
               </table>
             </div>
           )}
@@ -847,7 +849,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                     <th className="text-center py-2 px-3 text-sm font-bold text-gray-700 w-32">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <PagedBody>
                   {(home.promoCarousel || []).map((p, idx) => (
                     <tr key={p.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                       <td className="py-2.5 px-3 text-sm font-semibold text-gray-600">{idx + 1}</td>
@@ -898,7 +900,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                </PagedBody>
               </table>
             </div>
           )}
@@ -953,7 +955,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                   <th className="text-center py-2 px-3 text-sm font-bold text-gray-700 w-32">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {(home.curatedServices || []).map((s, idx) => (
                   <tr key={s.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                     <td className="py-2.5 px-3 text-sm font-semibold text-gray-600">{idx + 1}</td>
@@ -1010,7 +1012,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}
@@ -1063,7 +1065,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                       <th className="text-center py-3 px-4 text-sm font-bold text-gray-700 w-32">Actions</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <PagedBody>
                     {(home.newAndNoteworthy || []).map((s, idx) => (
                       <tr key={s.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                         <td className="py-4 px-4 text-sm font-semibold text-gray-600">{idx + 1}</td>
@@ -1113,7 +1115,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                         </td>
                       </tr>
                     ))}
-                  </tbody>
+                  </PagedBody>
                 </table>
               </div>
             )
@@ -1172,7 +1174,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                     <th className="text-center py-3 px-4 text-sm font-bold text-gray-700 w-32">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <PagedBody>
                   {(home.mostBooked || []).map((s, idx) => (
                     <tr key={s.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                       <td className="py-4 px-4 text-sm font-semibold text-gray-600">{idx + 1}</td>
@@ -1237,7 +1239,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                       </td>
                     </tr>
                   ))}
-                </tbody>
+                </PagedBody>
               </table>
             </div>
           )}
@@ -1398,7 +1400,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                   <th className="text-center py-3 px-4 text-sm font-bold text-gray-700 w-40">Order</th>
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {categories.map((c, idx) => (
                   <tr key={c.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                     <td className="py-4 px-4 text-sm font-semibold text-gray-600">{idx + 1}</td>
@@ -1453,7 +1455,7 @@ const HomePage = ({ catalog, setCatalog, selectedCity }) => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}

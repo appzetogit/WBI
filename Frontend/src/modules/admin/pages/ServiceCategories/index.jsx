@@ -3,6 +3,8 @@ import { FiPlus, FiEdit2, FiTrash2, FiImage, FiList, FiX } from 'react-icons/fi'
 import { useNavigate } from 'react-router-dom';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const ServiceCategories = () => {
   const [categories, setCategories] = useState([]);
@@ -155,7 +157,7 @@ const ServiceCategories = () => {
                 <th className="p-4 text-xs font-semibold text-gray-500 uppercase text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <PagedBody className="divide-y divide-gray-50">
               {categories.map((cat) => (
                 <tr key={cat._id} className="hover:bg-gray-50">
                   <td className="p-4">
@@ -191,7 +193,7 @@ const ServiceCategories = () => {
                   </td>
                 </tr>
               ))}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       )}
@@ -238,7 +240,7 @@ const ServiceCategories = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Target Audience & Flow Type</label>
-                <select
+                <Select
                   className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-[#10AFA5] outline-none"
                   value={formData.audience}
                   onChange={e => {
@@ -264,7 +266,7 @@ const ServiceCategories = () => {
                 >
                   <option value="b2c">B2C Customer / User (One-Time Service Flow)</option>
                   <option value="b2b">B2B Enterprise / Client (Engineer Enquiry Flow)</option>
-                </select>
+                </Select>
               </div>
               <div className="pt-4 flex justify-end gap-2">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 border rounded-lg text-gray-600">Cancel</button>

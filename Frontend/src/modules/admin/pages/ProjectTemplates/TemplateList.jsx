@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { FiPlus, FiSearch, FiEdit2, FiCopy, FiTrash2, FiEye, FiGrid } from 'react-icons/fi';
 import { templateApi } from '../../../project-os/services/projectOS.api';
 import toast from 'react-hot-toast';
+import PagedBody from '../../components/common/PagedBody';
 
 const STATUS_COLORS = {
   DRAFT: 'bg-slate-100 text-slate-700',
@@ -105,7 +106,7 @@ export default function ProjectTemplates() {
                   <th className="px-6 py-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <PagedBody className="divide-y divide-slate-100">
                 {templates.map((tpl) => (
                   <tr key={tpl._id} className="hover:bg-slate-50 transition-colors group">
                     <td className="px-6 py-4">
@@ -159,7 +160,7 @@ export default function ProjectTemplates() {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}

@@ -14,6 +14,8 @@ import {
 import { toast } from 'react-hot-toast';
 import reviewService from '../../services/reviewService';
 import CardShell from '../UserCategories/components/CardShell';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const ReviewsPage = () => {
   const [reviews, setReviews] = useState([]);
@@ -117,7 +119,7 @@ const ReviewsPage = () => {
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[180px]">
             <label className="block text-xs font-bold text-gray-700 mb-1 ml-1">Rating</label>
-            <select
+            <Select
               value={filters.rating}
               onChange={(e) => setFilters({ ...filters, rating: e.target.value, page: 1 })}
               className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:ring-2 focus:ring-primary-500 outline-none transition-all"
@@ -128,12 +130,12 @@ const ReviewsPage = () => {
               <option value="3">3 Stars</option>
               <option value="2">2 Stars</option>
               <option value="1">1 Star</option>
-            </select>
+            </Select>
           </div>
 
           <div className="flex-1 min-w-[180px]">
             <label className="block text-xs font-bold text-gray-700 mb-1 ml-1">Status</label>
-            <select
+            <Select
               value={filters.status}
               onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}
               className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5 text-sm text-gray-700 focus:ring-2 focus:ring-primary-500 outline-none transition-all"
@@ -144,7 +146,7 @@ const ReviewsPage = () => {
               <option value="rejected">Rejected</option>
               <option value="active">Legacy Active</option>
               <option value="hidden">Hidden</option>
-            </select>
+            </Select>
           </div>
         </div>
       </CardShell>
@@ -162,7 +164,7 @@ const ReviewsPage = () => {
                 <th className="px-4 py-3 text-[10px] font-bold text-gray-600 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <PagedBody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
                   <td colSpan="5" className="px-4 py-8 text-center">
@@ -281,7 +283,7 @@ const ReviewsPage = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
 

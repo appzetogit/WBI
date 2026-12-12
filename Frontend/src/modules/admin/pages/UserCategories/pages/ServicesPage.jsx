@@ -6,6 +6,7 @@ import Modal from "../components/Modal";
 import { ensureIds, saveCatalog, toAssetUrl } from "../utils";
 import { brandService, serviceService, categoryService } from "../../../../../services/catalogService";
 import { z } from "zod";
+import Select from '../../../components/common/Select';
 
 // Schema for Service Entity (Child of Brand)
 const serviceSchema = z.object({
@@ -312,7 +313,7 @@ const ServicesPage = ({ catalog, setCatalog, selectedCity }) => {
           <label className="block text-sm font-bold text-gray-700 mb-2">Filter by Category</label>
           <div className="flex gap-2 items-center">
             <div className="relative flex-1">
-              <select
+              <Select
                 value={selectedCategoryFilter}
                 onChange={(e) => setSelectedCategoryFilter(e.target.value)}
                 className="w-full px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm font-medium text-gray-700 shadow-sm appearance-none cursor-pointer"
@@ -323,7 +324,7 @@ const ServicesPage = ({ catalog, setCatalog, selectedCity }) => {
                     {cat.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="text-sm text-gray-500 whitespace-nowrap px-2">
               <strong>{filteredBrands.length}</strong> brands
@@ -504,7 +505,7 @@ const ServicesPage = ({ catalog, setCatalog, selectedCity }) => {
         <form onSubmit={handleSave} className="space-y-4">
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-1">Category</label>
-            <select
+            <Select
               value={form.categoryId}
               onChange={e => setForm({ ...form, categoryId: e.target.value })}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 bg-white"
@@ -529,7 +530,7 @@ const ServicesPage = ({ catalog, setCatalog, selectedCity }) => {
                   <option value="" disabled>No categories assigned to this brand</option>
                 );
               })()}
-            </select>
+            </Select>
           </div>
 
           <div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FiFileText,
@@ -16,6 +17,7 @@ import {
   FiCheck
 } from 'react-icons/fi';
 import api from '../../../../services/api';
+import PagedBody from '../../components/common/PagedBody';
 
 // Report Card Component
 const ReportCard = ({ title, description, icon: Icon, color, status, onGenerate, loading }) => {
@@ -157,7 +159,7 @@ const DataTable = ({ data, columns, loading }) => {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100">
+        <PagedBody className="divide-y divide-gray-100">
           {data.slice(0, 20).map((row, idx) => (
             <tr key={idx} className="hover:bg-gray-50 transition-colors">
               {columns.map((col, cidx) => (
@@ -167,7 +169,7 @@ const DataTable = ({ data, columns, loading }) => {
               ))}
             </tr>
           ))}
-        </tbody>
+        </PagedBody>
       </table>
       {data.length > 20 && (
         <div className="text-center py-3 text-sm text-gray-500 bg-gray-50 border-t">

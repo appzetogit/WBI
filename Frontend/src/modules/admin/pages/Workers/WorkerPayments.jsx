@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
 import adminWorkerService from '../../../../services/adminWorkerService';
 import WorkerHistoryModal from './WorkerHistoryModal';
+import PagedBody from '../../components/common/PagedBody';
 
 const WorkerPayments = () => {
   const [workers, setWorkers] = useState([]);
@@ -15,7 +16,7 @@ const WorkerPayments = () => {
   const loadPayments = async () => {
     try {
       setLoading(true);
-      const response = await adminWorkerService.getWorkerPayments();
+      const response = await adminWorkerService.getWorkerPayments({ limit: 500 });
       if (response.success) {
         setWorkers(response.data);
       }
@@ -76,7 +77,7 @@ const WorkerPayments = () => {
                   <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Action</th>
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {filteredWorkers.length === 0 ? (
                   <tr>
                     <td colSpan="6" className="px-4 py-8 text-center text-gray-500">No payment records found</td>
@@ -114,7 +115,7 @@ const WorkerPayments = () => {
                     </tr>
                   ))
                 )}
-              </tbody>
+              </PagedBody>
             </table>
           )}
         </div>

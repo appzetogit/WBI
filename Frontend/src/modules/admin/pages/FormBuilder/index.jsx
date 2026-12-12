@@ -5,6 +5,8 @@ import { toast } from 'react-hot-toast';
 import api from '../../../../services/api'; // Using base api instance for authenticated admin requests
 import CardShell from '../UserCategories/components/CardShell';
 import Modal from '../UserCategories/components/Modal';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const FormBuilder = () => {
   const [activeTab, setActiveTab] = useState('fields'); // 'fields' or 'configs'
@@ -162,8 +164,8 @@ const FormBuilder = () => {
                   <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody>
-                {loadingFields ? <tr><td colSpan="4" className="text-center py-4">Loading...</td></tr> : fields.map(f => (
+              <PagedBody>
+                {loadingFields ? <tr><td colSpan="4" className="text-center py-4">Loading...</td></tr> : !fields.length ? <tr><td colSpan="4" className="text-center py-10 text-sm text-gray-400">No profile fields yet. Add a field to start building forms.</td></tr> : fields.map(f => (
                   <tr key={f._id} className="border-b border-gray-50">
                     <td className="px-4 py-3">
                       <div className="font-bold text-gray-900">{f.label}</div>
@@ -177,7 +179,7 @@ const FormBuilder = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         </CardShell>
@@ -200,8 +202,8 @@ const FormBuilder = () => {
                   <th className="px-4 py-3 text-xs font-bold text-gray-500 uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody>
-                {loadingConfigs ? <tr><td colSpan="4" className="text-center py-4">Loading...</td></tr> : configs.map(c => (
+              <PagedBody>
+                {loadingConfigs ? <tr><td colSpan="4" className="text-center py-4">Loading...</td></tr> : !configs.length ? <tr><td colSpan="4" className="text-center py-10 text-sm text-gray-400">No form steps yet. Create profile fields first, then group them into a step.</td></tr> : configs.map(c => (
                   <tr key={c._id} className="border-b border-gray-50">
                     <td className="px-4 py-3">
                       <div className="font-bold text-gray-900 capitalize">{c.role}</div>
@@ -218,7 +220,7 @@ const FormBuilder = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         </CardShell>
@@ -238,14 +240,14 @@ const FormBuilder = () => {
             </div>
             <div>
               <label className="text-sm font-semibold">Type</label>
-              <select name="type" defaultValue={currentField?.type || 'text'} className="w-full border p-2 rounded" required>
+              <Select name="type" defaultValue={currentField?.type || 'text'} className="w-full border p-2 rounded" required>
                 <option value="text">Text</option>
                 <option value="number">Number</option>
                 <option value="email">Email</option>
                 <option value="phone">Phone</option>
                 <option value="dropdown">Dropdown</option>
                 <option value="file">File/Image</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="text-sm font-semibold">Options (comma separated if dropdown)</label>
@@ -266,17 +268,17 @@ const FormBuilder = () => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-sm font-semibold">Role</label>
-              <select name="role" defaultValue={currentConfig?.role || 'worker'} className="w-full border p-2 rounded" required>
+              <Select name="role" defaultValue={currentConfig?.role || 'worker'} className="w-full border p-2 rounded" required>
                 <option value="worker">Worker</option>
                 <option value="engineer">Engineer</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="text-sm font-semibold">Form Type</label>
-              <select name="formType" defaultValue={currentConfig?.formType || 'registration'} className="w-full border p-2 rounded" required>
+              <Select name="formType" defaultValue={currentConfig?.formType || 'registration'} className="w-full border p-2 rounded" required>
                 <option value="registration">Registration</option>
                 <option value="profile">Profile Update</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label className="text-sm font-semibold">Step ID (e.g. step-1)</label>

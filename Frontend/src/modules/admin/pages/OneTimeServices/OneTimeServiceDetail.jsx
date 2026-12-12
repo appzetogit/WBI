@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiPlus, FiTrash2, FiEdit2 } from 'react-icons/fi';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
+import Select from '../../components/common/Select';
 
 // Simple Tab Components
 const BrandsTab = ({ serviceId }) => {
@@ -140,13 +141,13 @@ const IssuesTab = ({ serviceId }) => {
             <h3 className="font-bold text-lg">Add Issue</h3>
             <div><label className="block text-sm">Issue Title</label><input required className="border w-full p-2 rounded" value={formData.title} onChange={e=>setFormData({...formData, title: e.target.value})} /></div>
             <div>
-              <label className="block text-sm">Target Brands (Ctrl+Click for multiple)</label>
-              <select multiple className="border w-full p-2 rounded text-sm" value={formData.brandIds} onChange={e => {
+              <label className="block text-sm">Target Brands (pick one or more)</label>
+              <Select multiple className="border w-full p-2 rounded text-sm" value={formData.brandIds} onChange={e => {
                 const selected = Array.from(e.target.selectedOptions, option => option.value);
                 setFormData({...formData, brandIds: selected});
               }}>
                 {brands.map(b => <option key={b._id} value={b._id}>{b.brandName}</option>)}
-              </select>
+              </Select>
               <p className="text-[10px] text-gray-400 mt-1">Leave empty to apply to ALL brands</p>
             </div>
             <label className="flex items-center gap-2"><input type="checkbox" checked={formData.allowMultiple} onChange={e=>setFormData({...formData, allowMultiple: e.target.checked})} /> <span className="text-sm">Allow Multiple Selection</span></label>
@@ -236,21 +237,21 @@ const PackagesTab = ({ serviceId }) => {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs">Target Brands</label>
-                <select multiple className="border w-full p-2 rounded text-xs h-24" value={formData.brandIds} onChange={e => {
+                <Select multiple className="border w-full p-2 rounded text-xs h-24" value={formData.brandIds} onChange={e => {
                   const selected = Array.from(e.target.selectedOptions, option => option.value);
                   setFormData({...formData, brandIds: selected});
                 }}>
                   {brands.map(b => <option key={b._id} value={b._id}>{b.brandName}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-xs">Target Issues</label>
-                <select multiple className="border w-full p-2 rounded text-xs h-24" value={formData.issueIds} onChange={e => {
+                <Select multiple className="border w-full p-2 rounded text-xs h-24" value={formData.issueIds} onChange={e => {
                   const selected = Array.from(e.target.selectedOptions, option => option.value);
                   setFormData({...formData, issueIds: selected});
                 }}>
                   {issues.map(i => <option key={i._id} value={i._id}>{i.title}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
             

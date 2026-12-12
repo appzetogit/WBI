@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import api from '../../../../services/api';
 import { Page, Card, Badge, Loading, ErrorBox, Button, Table } from './ui';
 import { useApi, act, inputCls } from './helpers';
+import Select from '../../components/common/Select';
 
 const group = (catalog) => Object.entries(catalog).reduce((acc, [key, label]) => {
   const g = key.split('.')[0];
@@ -61,10 +62,10 @@ const Roles = () => {
           <Table rows={adminList} columns={[
             { key: 'name', label: 'Name', render: (a) => <div>{a.name}<div className="text-[11px] text-gray-400">{a.email}</div></div> },
             { key: 'role', label: 'Role', render: (a) => (
-              <select defaultValue={a.role} className={`${inputCls} max-w-[200px]`}
+              <Select defaultValue={a.role} className={`${inputCls} max-w-[200px]`}
                 onChange={async (e) => { if (await act(() => api.put(`/admin/rbac/admins/${a._id || a.id}`, { role: e.target.value }), 'Role updated')) admins.reload(); }}>
                 {roles.data.roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
-              </select>) },
+              </Select>) },
             { key: 'isActive', label: 'Status', render: (a) => <Badge tone={a.isActive === false ? 'red' : 'green'}>{a.isActive === false ? 'inactive' : 'active'}</Badge> }
           ]} />
         )}

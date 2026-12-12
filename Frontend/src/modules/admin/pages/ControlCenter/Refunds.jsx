@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Page, Card, Table, Badge, Loading, Empty, ErrorBox } from './ui';
 import { statusTone, inr, when, useApi } from './helpers';
+import Select from '../../components/common/Select';
 
 const Refunds = () => {
   const [source, setSource] = useState('all');
@@ -13,9 +14,9 @@ const Refunds = () => {
         <Card><div className="text-xs text-gray-400 font-bold uppercase">B2C refunded</div><div className="text-2xl font-extrabold">{inr(totals.b2c)}</div></Card>
         <Card><div className="text-xs text-gray-400 font-bold uppercase">B2B refunded</div><div className="text-2xl font-extrabold">{inr(totals.b2b)}</div></Card>
         <Card><div className="text-xs text-gray-400 font-bold uppercase">Showing</div>
-          <select value={source} onChange={(e) => setSource(e.target.value)} className="mt-1 h-9 border border-gray-200 rounded-lg px-3 text-sm w-full">
+          <Select value={source} onChange={(e) => setSource(e.target.value)} className="mt-1 h-9 border border-gray-200 rounded-lg px-3 text-sm w-full">
             <option value="all">All refunds</option><option value="b2c">B2C only</option><option value="b2b">B2B only</option>
-          </select>
+          </Select>
         </Card>
       </div>
       <Card>

@@ -4,6 +4,7 @@ import { FiSearch, FiLoader, FiCalendar, FiClock, FiUser, FiMapPin } from 'react
 import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
 import adminEngineerService from '../../../../services/adminEngineerService';
+import Select from '../../components/common/Select';
 
 const JOB_TYPE_LABEL = {
   vendor_ops: 'Vendor Ops',
@@ -81,7 +82,7 @@ const EngineerJobs = () => {
               className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900"
             />
           </div>
-          <select
+          <Select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900"
@@ -92,7 +93,7 @@ const EngineerJobs = () => {
             <option value="ongoing">Ongoing</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
-          </select>
+          </Select>
         </div>
 
         <div className="space-y-4">

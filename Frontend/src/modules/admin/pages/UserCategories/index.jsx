@@ -10,6 +10,7 @@ import VendorServicesPage from "./pages/VendorServicesPage";
 import VendorPartsPage from "./pages/VendorPartsPage";
 
 import { cityService } from "../../services/cityService";
+import Select from '../../components/common/Select';
 
 const UserCategories = () => {
   const [catalog, setCatalog] = useState(() => ensureIds(loadCatalog()));
@@ -73,7 +74,7 @@ const UserCategories = () => {
           </div>
           <div className="flex items-center gap-3">
             <label className="text-sm font-medium text-slate-200">Selected City:</label>
-            <select
+            <Select
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
               className="px-4 py-2 bg-slate-700 text-white border border-slate-600 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-slate-500 min-w-[200px]"
@@ -82,7 +83,7 @@ const UserCategories = () => {
                 const cityId = city._id || city.id;
                 return <option key={cityId} value={cityId}>{city.name}</option>
               })}
-            </select>
+            </Select>
           </div>
         </div>
       )}

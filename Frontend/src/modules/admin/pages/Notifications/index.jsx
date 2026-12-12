@@ -8,6 +8,8 @@ import { toast } from 'react-hot-toast';
 import { formatDistanceToNow } from 'date-fns';
 import api from '../../../../services/api';
 import adminNotificationService from '../../../../services/adminNotificationService';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const ROLE_OPTS = ['vendor', 'user', 'engineer', 'b2b', 'admin'];
 
@@ -409,7 +411,7 @@ const Notifications = () => {
               placeholder="eventKey"
               className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs"
             />
-            <select
+            <Select
               value={logFilter.status}
               onChange={(e) => setLogFilter((f) => ({ ...f, status: e.target.value }))}
               className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs"
@@ -418,8 +420,8 @@ const Notifications = () => {
               {['queued', 'sent', 'failed', 'skipped', 'read'].map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               value={logFilter.channel}
               onChange={(e) => setLogFilter((f) => ({ ...f, channel: e.target.value }))}
               className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs"
@@ -428,7 +430,7 @@ const Notifications = () => {
               {['in_app', 'push', 'email', 'sms', 'whatsapp'].map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
-            </select>
+            </Select>
             <button
               type="button"
               onClick={() => fetchLogs(1)}
@@ -456,7 +458,7 @@ const Notifications = () => {
                       <th className="px-3 py-2 font-semibold">Title</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-50">
+                  <PagedBody className="divide-y divide-gray-50">
                     {logs.map((log) => (
                       <tr key={log._id} className="hover:bg-slate-50/80">
                         <td className="px-3 py-2 text-slate-500 whitespace-nowrap">
@@ -477,7 +479,7 @@ const Notifications = () => {
                         </td>
                       </tr>
                     ))}
-                  </tbody>
+                  </PagedBody>
                 </table>
               </div>
             )}

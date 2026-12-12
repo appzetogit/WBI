@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { FiEye, FiSearch, FiFilter, FiCheck, FiX, FiLink, FiDownload, FiServer } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const BankingEnquiries = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -104,8 +106,8 @@ const BankingEnquiries = () => {
           />
         </div>
         <div className="relative min-w-[200px]">
-          <FiFilter className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <select 
+          <FiFilter className="absolute z-10 pointer-events-none left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <Select 
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border-none rounded-xl text-sm focus:ring-2 focus:ring-[#10AFA5]/20 appearance-none font-medium text-gray-700"
@@ -116,7 +118,7 @@ const BankingEnquiries = () => {
             <option value="Contacted">Contacted</option>
             <option value="Resolved">Resolved</option>
             <option value="Rejected">Rejected</option>
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -133,7 +135,7 @@ const BankingEnquiries = () => {
                 <th className="p-4 text-center">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <PagedBody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
                   <td colSpan="5" className="p-8 text-center text-gray-500">
@@ -165,7 +167,7 @@ const BankingEnquiries = () => {
                       </span>
                     </td>
                     <td className="p-4">
-                      <select
+                      <Select
                         value={enq.status}
                         onChange={(e) => updateStatus(enq._id, e.target.value)}
                         className={`text-xs font-bold px-3 py-1.5 rounded-full border cursor-pointer outline-none ${getStatusColor(enq.status)}`}
@@ -175,7 +177,7 @@ const BankingEnquiries = () => {
                         <option value="Contacted">Contacted</option>
                         <option value="Resolved">Resolved</option>
                         <option value="Rejected">Rejected</option>
-                      </select>
+                      </Select>
                     </td>
                     <td className="p-4 text-center">
                       <button 
@@ -189,7 +191,7 @@ const BankingEnquiries = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       </div>

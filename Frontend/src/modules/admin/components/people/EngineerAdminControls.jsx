@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import api from '../../../../services/api';
 import { Button, Field } from '../../pages/ControlCenter/ui';
 import { useApi, act, inputCls } from '../../pages/ControlCenter/helpers';
+import Select from '../common/Select';
 
 /**
  * Admin controls on an engineer or worker (spec §5): assign / remove vendor
@@ -30,10 +31,10 @@ const EngineerAdminControls = ({ kind = 'engineers', person, onSaved }) => {
       <div className="grid sm:grid-cols-3 gap-3">
         {isEngineer && (
           <Field label="Vendor (company engineer)">
-            <select value={f.vendorId} onChange={set('vendorId')} className={inputCls}>
+            <Select value={f.vendorId} onChange={set('vendorId')} className={inputCls}>
               <option value="">Freelancer (no vendor)</option>
               {vendorList.map((v) => <option key={v._id || v.id} value={v._id || v.id}>{v.businessName || v.name}</option>)}
-            </select>
+            </Select>
           </Field>
         )}
         <Field label="City"><input value={f.city} onChange={set('city')} className={inputCls} /></Field>
@@ -41,9 +42,9 @@ const EngineerAdminControls = ({ kind = 'engineers', person, onSaved }) => {
         <Field label="Latitude"><input value={f.lat} onChange={set('lat')} placeholder="22.72" className={inputCls} /></Field>
         <Field label="Longitude"><input value={f.lng} onChange={set('lng')} placeholder="75.86" className={inputCls} /></Field>
         <Field label="Availability">
-          <select value={f.availability} onChange={set('availability')} className={inputCls}>
+          <Select value={f.availability} onChange={set('availability')} className={inputCls}>
             {['Full Time', 'Part Time', 'Weekends', 'Emergency Support'].map((a) => <option key={a}>{a}</option>)}
-          </select>
+          </Select>
         </Field>
         {isEngineer && <Field label="Add skills (comma separated)"><input value={f.skills} onChange={set('skills')} className={inputCls} /></Field>}
       </div>

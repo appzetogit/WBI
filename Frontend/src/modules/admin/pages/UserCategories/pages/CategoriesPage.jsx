@@ -8,6 +8,8 @@ import { ensureIds, saveCatalog, slugify, toAssetUrl } from "../utils";
 
 import { categoryService, serviceService } from "../../../../../services/catalogService";
 import { z } from "zod";
+import Select from '../../../components/common/Select';
+import PagedBody from '../../../components/common/PagedBody';
 
 // Define Zod schema
 const categorySchema = z.object({
@@ -484,7 +486,7 @@ const CategoriesPage = ({ catalog, setCatalog, selectedCity }) => {
                   <th className="text-center py-3 px-4 text-sm font-bold text-gray-700 w-32">Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {categories.map((c, idx) => (
                   <tr key={c.id} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
                     <td className="py-4 px-4 text-sm font-semibold text-gray-600">{idx + 1}</td>
@@ -562,7 +564,7 @@ const CategoriesPage = ({ catalog, setCatalog, selectedCity }) => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}
@@ -656,7 +658,7 @@ const CategoriesPage = ({ catalog, setCatalog, selectedCity }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4">
             <div>
               <label className="block text-base font-bold text-gray-900 mb-2">Provider Type</label>
-              <select
+              <Select
                 value={form.providerType}
                 onChange={(e) => setForm((p) => ({ ...p, providerType: e.target.value }))}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
@@ -664,7 +666,7 @@ const CategoriesPage = ({ catalog, setCatalog, selectedCity }) => {
                 <option value="vendor">Vendor</option>
                 <option value="worker">Worker (One-Time Service)</option>
                 <option value="both">Both</option>
-              </select>
+              </Select>
             </div>
             <div className="flex items-center gap-3 pt-8">
               <input

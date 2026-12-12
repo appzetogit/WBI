@@ -15,6 +15,8 @@ import {
 import { adminTransactionService } from '../../../../services/adminTransactionService';
 import toast from 'react-hot-toast';
 import { exportToCSV } from '../../../../utils/csvExport';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const VendorPayments = () => {
   const [transactions, setTransactions] = useState([]);
@@ -250,7 +252,7 @@ const VendorPayments = () => {
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <select
+          <Select
             value={filters.status}
             onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
             className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium text-gray-600 min-w-[150px]"
@@ -259,9 +261,9 @@ const VendorPayments = () => {
             <option value="completed">Completed</option>
             <option value="pending">Pending</option>
             <option value="failed">Failed</option>
-          </select>
+          </Select>
 
-          <select
+          <Select
             value={filters.type}
             onChange={(e) => setFilters(prev => ({ ...prev, type: e.target.value }))}
             className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium text-gray-600 min-w-[150px]"
@@ -273,7 +275,7 @@ const VendorPayments = () => {
             <option value="withdrawal">Withdrawal</option>
             <option value="tds_deduction">TDS Deduction</option>
             <option value="platform_fee">Platform Charge</option>
-          </select>
+          </Select>
 
           <button
             onClick={handleExport}
@@ -298,7 +300,7 @@ const VendorPayments = () => {
                 <th className="py-3 px-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <PagedBody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
                   <td colSpan="6" className="py-8 text-center text-gray-500">
@@ -360,7 +362,7 @@ const VendorPayments = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
 

@@ -7,6 +7,8 @@ import BrandServicesModal from "../components/BrandServicesModal";
 import { ensureIds, saveCatalog, slugify, toAssetUrl } from "../utils";
 import { brandService, categoryService } from "../../../../../services/catalogService";
 import { z } from "zod";
+import Select from '../../../components/common/Select';
+import PagedBody from '../../../components/common/PagedBody';
 
 // Zod schema for Brand Form
 const brandSchema = z.object({
@@ -344,7 +346,7 @@ const BrandsPage = ({ catalog, setCatalog, selectedCity }) => {
           <label className="block text-sm font-bold text-gray-700 mb-2">Filter by Category</label>
           <div className="flex gap-2 items-center">
             <div className="relative flex-1">
-              <select
+              <Select
                 value={selectedCategoryFilter}
                 onChange={(e) => setSelectedCategoryFilter(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 text-sm font-medium text-gray-700 shadow-sm cursor-pointer"
@@ -355,7 +357,7 @@ const BrandsPage = ({ catalog, setCatalog, selectedCity }) => {
                     {cat.title}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <div className="text-sm text-gray-500 whitespace-nowrap px-2">
               <strong>{filteredBrands.length}</strong> brands
@@ -393,7 +395,7 @@ const BrandsPage = ({ catalog, setCatalog, selectedCity }) => {
                   <th className="text-right py-4 px-4 text-xs font-bold text-gray-500 uppercase tracking-wider w-32">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 bg-white">
+              <PagedBody className="divide-y divide-gray-100 bg-white">
                 {filteredBrands.map((s, idx) => {
                   const uniqueKey = s.id ? `${s.id}-${idx}` : `brand-${idx}`;
                   return (
@@ -489,7 +491,7 @@ const BrandsPage = ({ catalog, setCatalog, selectedCity }) => {
                     </tr>
                   )
                 })}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}

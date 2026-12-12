@@ -6,6 +6,7 @@ import CardShell from '../UserCategories/components/CardShell';
 import adminVendorService from '../../../../services/adminVendorService';
 import adminSettlementService from '../../../../services/adminSettlementService';
 import { formatCurrency, formatSignedCurrency } from '../../utils/adminHelpers';
+import PagedBody from '../../components/common/PagedBody';
 
 const VendorPayments = () => {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ const VendorPayments = () => {
   const loadPayments = async () => {
     try {
       setLoading(true);
-      const response = await adminVendorService.getVendorPayments();
+      const response = await adminVendorService.getVendorPayments({ limit: 500 });
       if (response.success) {
         setVendors(response.data);
         setMeta(response.meta || null);
@@ -130,7 +131,7 @@ const VendorPayments = () => {
                   <th className="px-4 py-3 text-left text-xs font-bold text-gray-500 uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <PagedBody className="divide-y divide-gray-100">
                 {vendors.map((vendor) => {
                   const ps = vendor.paymentSummary || {};
                   const canSettle = ps.dues > 0 || ps.pendingWithdrawal > 0;
@@ -196,7 +197,7 @@ const VendorPayments = () => {
                     </tr>
                   );
                 })}
-              </tbody>
+              </PagedBody>
             </table>
           )}
         </div>
@@ -256,7 +257,7 @@ const VendorPayments = () => {
                         <th className="pb-2 text-right">Amount</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-50">
+                    <PagedBody className="divide-y divide-gray-50">
                       {(ledgerData.data || []).map((tx) => (
                         <tr key={tx._id}>
                           <td className="py-2 text-xs text-gray-600 whitespace-nowrap">
@@ -278,7 +279,7 @@ const VendorPayments = () => {
                           </td>
                         </tr>
                       ))}
-                    </tbody>
+                    </PagedBody>
                   </table>
                 </div>
               </>

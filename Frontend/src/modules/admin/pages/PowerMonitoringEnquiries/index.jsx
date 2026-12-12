@@ -6,6 +6,8 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const PowerMonitoringEnquiries = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -162,7 +164,7 @@ const PowerMonitoringEnquiries = () => {
                   <th className="p-4 font-medium text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <PagedBody className="divide-y divide-gray-100">
                 {filteredEnquiries.map((enq) => (
                   <tr key={enq._id} className="hover:bg-gray-50 transition-colors">
                     <td className="p-4 text-sm text-gray-500">
@@ -182,13 +184,13 @@ const PowerMonitoringEnquiries = () => {
                       <div className="text-xs text-teal-600 truncate max-w-[150px]">{enq.budgetRange}</div>
                     </td>
                     <td className="p-4">
-                      <select 
+                      <Select 
                         value={enq.status} 
                         onChange={(e) => handleStatusChange(enq._id, e.target.value)}
                         className={`text-xs font-semibold px-3 py-1 rounded-full border outline-none cursor-pointer ${getStatusColor(enq.status)}`}
                       >
                         {validStatuses.map(s => <option key={s} value={s}>{s}</option>)}
-                      </select>
+                      </Select>
                     </td>
                     <td className="p-4 text-right space-x-2">
                       <button onClick={() => openModal(enq)} className="p-2 text-blue-500 hover:bg-blue-50 rounded-lg transition-colors" title="View Details">
@@ -200,7 +202,7 @@ const PowerMonitoringEnquiries = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}
@@ -233,13 +235,13 @@ const PowerMonitoringEnquiries = () => {
                   <h4 className="text-sm font-bold text-gray-700">Current Status</h4>
                   <p className="text-xs text-gray-500">Update the progress of this request</p>
                 </div>
-                <select 
+                <Select 
                   value={selectedEnquiry.status} 
                   onChange={(e) => handleStatusChange(selectedEnquiry._id, e.target.value)}
                   className={`text-sm font-bold px-4 py-2 rounded-lg border outline-none cursor-pointer ${getStatusColor(selectedEnquiry.status)}`}
                 >
                   {validStatuses.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+                </Select>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import api from '../../../../services/api';
 import { Page, Card, Table, Badge, Loading, Empty, ErrorBox, Modal, Button, Field } from './ui';
 import { statusTone, inr, when, useApi, act, inputCls } from './helpers';
+import Select from '../../components/common/Select';
 
 const RESOLUTIONS = [['refund', 'Full refund'], ['partial_refund', 'Partial refund'], ['rework', 'Rework / revisit'], ['no_action', 'No action']];
 
@@ -38,7 +39,7 @@ const DisputeDetail = ({ id, onClose, onChanged }) => {
                 <Button variant="ghost" disabled={!note} onClick={async () => { if (await act(() => api.post(`/admin/disputes/${id}/notes`, { note, status: 'in_review' }))) done(); }}>Add note · mark in review</Button>
               </div>
               <div className="grid sm:grid-cols-3 gap-3 items-end">
-                <Field label="Resolution"><select value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls}>{RESOLUTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+                <Field label="Resolution"><Select value={resolution} onChange={(e) => setResolution(e.target.value)} className={inputCls}>{RESOLUTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
                 {resolution === 'partial_refund' && <Field label="Refund amount (₹)"><input type="number" min="1" value={amount} onChange={(e) => setAmount(e.target.value)} className={inputCls} /></Field>}
                 <div className="flex gap-2">
                   <Button disabled={!note || (resolution === 'partial_refund' && !amount)} onClick={async () => { if (await act(() => api.post(`/admin/disputes/${id}/resolve`, { resolution, refundAmount: amount, note }))) done(); }}>Resolve</Button>

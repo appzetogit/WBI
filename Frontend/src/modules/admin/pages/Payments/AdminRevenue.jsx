@@ -14,6 +14,8 @@ import { adminTransactionService } from '../../../../services/adminTransactionSe
 import toast from 'react-hot-toast';
 import { exportToCSV } from '../../../../utils/csvExport';
 import { formatCurrency } from '../../utils/adminHelpers';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const AdminRevenue = () => {
   const [transactions, setTransactions] = useState([]);
@@ -218,7 +220,7 @@ const AdminRevenue = () => {
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <select
+          <Select
             value={filters.status}
             onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
             className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium text-gray-600 min-w-[150px]"
@@ -227,9 +229,9 @@ const AdminRevenue = () => {
             <option value="completed">Completed</option>
             <option value="pending">Pending</option>
             <option value="failed">Failed</option>
-          </select>
+          </Select>
 
-          <select
+          <Select
             value={filters.type}
             onChange={(e) => setFilters(prev => ({ ...prev, type: e.target.value }))}
             className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium text-gray-600 min-w-[150px]"
@@ -242,7 +244,7 @@ const AdminRevenue = () => {
             <option value="penalty">Penalty</option>
             <option value="tds_deduction">TDS Deduction</option>
             <option value="refund">Refund</option>
-          </select>
+          </Select>
 
           <button
             onClick={handleExport}
@@ -279,7 +281,7 @@ const AdminRevenue = () => {
                   <th className="px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <PagedBody className="divide-y divide-gray-100">
                 {transactions.map((tx) => (
                   <motion.tr
                     key={tx._id}
@@ -326,7 +328,7 @@ const AdminRevenue = () => {
                     </td>
                   </motion.tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}

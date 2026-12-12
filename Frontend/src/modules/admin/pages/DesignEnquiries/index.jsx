@@ -6,6 +6,8 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const DesignEnquiries = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -113,7 +115,7 @@ const DesignEnquiries = () => {
               className="pl-10 pr-4 py-2 border rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none"
             />
           </div>
-          <select 
+          <Select 
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className="px-4 py-2 border rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none bg-white"
@@ -124,7 +126,7 @@ const DesignEnquiries = () => {
             <option value="Contacted">Contacted</option>
             <option value="Proposal Sent">Proposal Sent</option>
             <option value="Closed">Closed</option>
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -141,7 +143,7 @@ const DesignEnquiries = () => {
                 <th className="px-6 py-4 text-sm font-semibold text-gray-600 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <PagedBody className="divide-y">
               {loading ? (
                 <tr><td colSpan="6" className="px-6 py-8 text-center text-gray-500">Loading enquiries...</td></tr>
               ) : filteredEnquiries.length === 0 ? (
@@ -180,7 +182,7 @@ const DesignEnquiries = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       </div>

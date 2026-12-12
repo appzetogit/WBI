@@ -3,6 +3,7 @@ import api from '../../../../services/api';
 import { hasAdminPermission } from '../../utils/adminPermissions';
 import { Modal, Button, Field, Loading, ErrorBox, Table, Empty } from '../ControlCenter/ui';
 import { useApi, act, inr, when, inputCls } from '../ControlCenter/helpers';
+import Select from '../../components/common/Select';
 
 const ACTIONS = {
   incentive: 'Incentive (add money)',
@@ -88,9 +89,9 @@ const WalletModal = ({ type, id, onClose, onChanged }) => {
             <form onSubmit={review} className="space-y-3 border border-gray-200 rounded-xl p-4">
               <fieldset disabled={Boolean(requestId)} className="grid sm:grid-cols-2 gap-3">
                 <Field label="Type">
-                  <select value={action} onChange={(e) => setAction(e.target.value)} className={inputCls}>
+                  <Select value={action} onChange={(e) => setAction(e.target.value)} className={inputCls}>
                     {Object.entries(ACTIONS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-                  </select>
+                  </Select>
                 </Field>
                 <Field label="Amount (₹)">
                   <input type="number" min="0.01" max="500000" step="0.01" required value={amount}

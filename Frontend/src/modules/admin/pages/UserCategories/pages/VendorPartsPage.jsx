@@ -5,6 +5,8 @@ import CardShell from "../components/CardShell";
 import Modal from "../components/Modal";
 import { vendorCatalogService, categoryService } from "../../../../../services/catalogService";
 import { z } from "zod";
+import Select from '../../../components/common/Select';
+import PagedBody from '../../../components/common/PagedBody';
 
 const schema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -151,7 +153,7 @@ const VendorPartsPage = () => {
             </div>
 
             <div className="w-full sm:w-48">
-              <select
+              <Select
                 value={selectedCategoryFilter}
                 onChange={(e) => setSelectedCategoryFilter(e.target.value)}
                 className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-primary-500 bg-white"
@@ -160,7 +162,7 @@ const VendorPartsPage = () => {
                 {categories.map(cat => (
                   <option key={cat.id} value={cat.id}>{cat.title}</option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -189,7 +191,7 @@ const VendorPartsPage = () => {
                   <th className="p-3 text-right text-xs font-bold text-gray-500 uppercase">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y">
+              <PagedBody className="divide-y">
                 {filteredParts.map((s) => (
                   <tr key={s._id || s.id} className="hover:bg-gray-50">
                     <td className="p-3 text-xs">
@@ -215,7 +217,7 @@ const VendorPartsPage = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         )}
@@ -225,7 +227,7 @@ const VendorPartsPage = () => {
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-bold mb-1">Category</label>
-            <select
+            <Select
               value={form.categoryId}
               onChange={(e) => setForm(p => ({ ...p, categoryId: e.target.value }))}
               className="w-full px-4 py-2 border rounded-xl bg-white"
@@ -234,7 +236,7 @@ const VendorPartsPage = () => {
               {categories.map(cat => (
                 <option key={cat.id} value={cat.id}>{cat.title}</option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="block text-sm font-bold mb-1">Part Name</label>

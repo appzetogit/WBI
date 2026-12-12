@@ -4,6 +4,8 @@ import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
 import adminEngineerCouponService from '../../../../services/adminEngineerCouponService';
 import { formatCurrency } from '../../utils/adminHelpers';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const emptyCoupon = () => ({
   code: '',
@@ -287,7 +289,7 @@ const EngineerCoupons = () => {
                     <th className="py-2">Actions</th>
                   </tr>
                 </thead>
-                <tbody>
+                <PagedBody>
                   {couponRows.map((c) => (
                     <tr key={c._id} className="border-b border-gray-50">
                       <td className="py-3 pr-4 font-mono font-bold">{c.code}</td>
@@ -333,7 +335,7 @@ const EngineerCoupons = () => {
                       </td>
                     </tr>
                   )}
-                </tbody>
+                </PagedBody>
               </table>
             </div>
           )}
@@ -405,7 +407,7 @@ const EngineerCoupons = () => {
                   <th className="py-2">Paid</th>
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {(analytics?.recent || []).map((r) => (
                   <tr key={r._id} className="border-b border-gray-50">
                     <td className="py-2">{r.createdAt ? new Date(r.createdAt).toLocaleString() : '—'}</td>
@@ -415,7 +417,7 @@ const EngineerCoupons = () => {
                     <td className="py-2">{formatCurrency(r.finalAmount)}</td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         </CardShell>
@@ -453,14 +455,14 @@ const EngineerCoupons = () => {
               ))}
               <label className="block">
                 <span className="text-gray-600">Discount type</span>
-                <select
+                <Select
                   className="mt-1 w-full border rounded-lg px-3 py-2"
                   value={couponModal.form.discountType}
                   onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, discountType: e.target.value } }))}
                 >
                   <option value="flat">Flat (₹)</option>
                   <option value="percentage">Percentage</option>
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className="text-gray-600">Valid from</span>

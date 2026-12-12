@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { FiEye, FiSearch, FiFilter, FiCheck, FiX, FiLink, FiDownload } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const WebEnquiries = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -64,7 +66,7 @@ const WebEnquiries = () => {
           <p className="text-gray-500 text-sm">Manage and track client project requests</p>
         </div>
         <div className="flex items-center gap-4">
-          <select 
+          <Select 
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="bg-white border border-gray-200 text-gray-700 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#10AFA5]"
@@ -75,7 +77,7 @@ const WebEnquiries = () => {
             <option value="Contacted">Contacted</option>
             <option value="Resolved">Resolved</option>
             <option value="Rejected">Rejected</option>
-          </select>
+          </Select>
           <button onClick={fetchEnquiries} className="bg-[#10AFA5] text-white px-4 py-2 rounded-lg hover:bg-[#0c8f87] transition-colors">
             Refresh
           </button>
@@ -95,7 +97,7 @@ const WebEnquiries = () => {
                 <th className="p-4 font-semibold text-center">Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <PagedBody>
               {loading ? (
                 <tr><td colSpan="6" className="p-8 text-center text-gray-500">Loading enquiries...</td></tr>
               ) : enquiries.length === 0 ? (
@@ -129,7 +131,7 @@ const WebEnquiries = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       </div>

@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
 import adminVendorService from '../../../../services/adminVendorService';
 import { formatCurrency } from '../../utils/adminHelpers';
+import Select from '../../components/common/Select';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All status' },
@@ -85,7 +86,7 @@ const VendorBookings = () => {
               className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          <select
+          <Select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
@@ -95,7 +96,7 @@ const VendorBookings = () => {
                 {opt.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="space-y-4">

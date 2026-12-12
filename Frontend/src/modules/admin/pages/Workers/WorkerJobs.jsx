@@ -6,6 +6,7 @@ import CardShell from '../UserCategories/components/CardShell';
 import { useNavigate } from 'react-router-dom';
 import { formatDate, formatSlot } from '../../utils/bookingFormat';
 import adminWorkerService from '../../../../services/adminWorkerService';
+import Select from '../../components/common/Select';
 
 const WorkerJobs = () => {
   const [jobs, setJobs] = useState([]);
@@ -71,7 +72,7 @@ const WorkerJobs = () => {
               className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          <select
+          <Select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className="px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
@@ -82,7 +83,7 @@ const WorkerJobs = () => {
             <option value="ongoing">Ongoing</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
-          </select>
+          </Select>
         </div>
 
         {/* Jobs List */}

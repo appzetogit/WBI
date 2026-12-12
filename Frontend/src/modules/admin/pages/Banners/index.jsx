@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { FiPlus, FiEdit2, FiTrash2, FiImage, FiUploadCloud } from 'react-icons/fi';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const Banners = () => {
   const [banners, setBanners] = useState([]);
@@ -188,7 +190,7 @@ const Banners = () => {
               <th className="p-4 font-semibold text-gray-600 text-sm">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <PagedBody>
             {banners.map((banner) => (
               <tr key={banner._id} className="border-b border-gray-50 hover:bg-gray-50/50">
                 <td className="p-4">
@@ -244,7 +246,7 @@ const Banners = () => {
                 </td>
               </tr>
             )}
-          </tbody>
+          </PagedBody>
         </table>
       </div>
 
@@ -268,7 +270,7 @@ const Banners = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Banner Type</label>
-                  <select
+                  <Select
                     value={formData.bannerType}
                     onChange={(e) => setFormData({...formData, bannerType: e.target.value})}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2"
@@ -277,18 +279,18 @@ const Banners = () => {
                     <option value="offer_banner">Offer Banner (Slider)</option>
                     <option value="promo_banner">Promo Banner (Instant Booking)</option>
                     <option value="footer_banner">Footer Banner (Bottom Banner)</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                  <select
+                  <Select
                     value={formData.isActive}
                     onChange={(e) => setFormData({...formData, isActive: e.target.value === 'true'})}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2"
                   >
                     <option value="true">Active</option>
                     <option value="false">Inactive</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -331,7 +333,7 @@ const Banners = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Redirect Type</label>
-                  <select
+                  <Select
                     value={formData.redirectType}
                     onChange={(e) => setFormData({...formData, redirectType: e.target.value})}
                     className="w-full border border-gray-300 rounded-lg px-3 py-2"
@@ -340,7 +342,7 @@ const Banners = () => {
                     <option value="service">Specific Service</option>
                     <option value="category">Category</option>
                     <option value="external">External Link</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Redirect Value (ID or URL)</label>

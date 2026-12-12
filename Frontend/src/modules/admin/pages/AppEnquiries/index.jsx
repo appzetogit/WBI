@@ -6,6 +6,7 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
+import Select from '../../components/common/Select';
 
 const AppEnquiries = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -96,7 +97,7 @@ const AppEnquiries = () => {
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-6 flex flex-wrap gap-4">
         <div className="flex items-center gap-2">
           <FiFilter className="text-gray-400" />
-          <select 
+          <Select 
             className="border-none focus:ring-0 text-sm font-medium text-gray-700 bg-gray-50 rounded-lg px-3 py-2"
             value={statusFilter}
             onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
@@ -107,7 +108,7 @@ const AppEnquiries = () => {
             <option value="Contacted">Contacted</option>
             <option value="Resolved">Resolved</option>
             <option value="Rejected">Rejected</option>
-          </select>
+          </Select>
         </div>
       </div>
 

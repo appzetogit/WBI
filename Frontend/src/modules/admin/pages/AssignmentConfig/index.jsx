@@ -5,6 +5,8 @@ import {
   listAssignmentConfigs,
   upsertAssignmentConfig
 } from '../../services/assignmentConfigService';
+import api from '../../../../services/api';
+import Select from '../../components/common/Select';
 
 const emptyForm = () => ({
   categoryCode: 'DEFAULT',
@@ -30,6 +32,13 @@ const AssignmentConfig = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState(emptyForm());
+  const [vendors, setVendors] = useState([]);
+
+  useEffect(() => {
+    api.get('/admin/vendors', { params: { approvalStatus: 'approved', limit: 200 } })
+      .then(({ data }) => setVendors(data?.data?.vendors || data?.vendors || data?.data || []))
+      .catch(() => toast.error('Failed to load vendors'));
+  }, []);
 
   const load = async () => {
     setLoading(true);
@@ -108,19 +117,12 @@ const AssignmentConfig = () => {
 
   return (
     <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Project assignment engine</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Vendor queue timeouts, freelancer pool, and scoring. Set{' '}
-            <code className="text-xs bg-gray-100 px-1 rounded">FREELANCER_POOL_VENDOR_ID</code> in env as fallback.
-          </p>
-        </div>
+      <div className="flex justify-end">
         <button
           type="button"
           onClick={load}
           disabled={loading}
-          className="inline-flex items-center gap-2 px-3 py-2 text-sm border rounded-lg hover:bg-gray-50"
+          className="inline-flex items-center gap-2 px-3 py-2 text-sm border rounded-lg bg-white hover:bg-gray-50"
         >
           <FiRefreshCw className={loading ? 'animate-spin' : ''} /> Refresh
         </button>
@@ -220,7 +222,7 @@ const AssignmentConfig = () => {
           <div className="grid md:grid-cols-2 gap-4">
             <label className="block text-sm">
               <span className="font-medium text-gray-700">Priority mode</span>
-              <select
+              <Select
                 className="mt-1 w-full border rounded-lg px-3 py-2 text-sm"
                 value={form.priorityMode}
                 onChange={(e) => setForm({ ...form, priorityMode: e.target.value })}
@@ -228,16 +230,26 @@ const AssignmentConfig = () => {
                 <option value="vendor_then_freelancer">Vendor first, then freelancer pool</option>
                 <option value="vendor_first">Vendor only</option>
                 <option value="freelancer_only">Freelancer pool only</option>
-              </select>
+              </Select>
             </label>
             <label className="block text-sm">
-              <span className="font-medium text-gray-700">Freelancer pool vendor ID (Mongo)</span>
-              <input
-                className="mt-1 w-full border rounded-lg px-3 py-2 text-sm font-mono text-xs"
-                placeholder="Platform vendor _id for ops projects"
+              <span className="font-medium text-gray-700">Freelancer pool vendor</span>
+              <Select
+                className="mt-1 w-full border rounded-lg px-3 py-2 text-sm bg-white"
                 value={form.freelancerPoolVendorId}
                 onChange={(e) => setForm({ ...form, freelancerPoolVendorId: e.target.value })}
-              />
+              >
+                <option value="">System default</option>
+                {form.freelancerPoolVendorId && !vendors.some((v) => (v._id || v.id) === form.freelancerPoolVendorId) && (
+                  <option value={form.freelancerPoolVendorId}>Current vendor (…{form.freelancerPoolVendorId.slice(-6)})</option>
+                )}
+                {vendors.map((v) => (
+                  <option key={v._id || v.id} value={v._id || v.id}>
+                    {[v.businessName || v.name, v.phone].filter(Boolean).join(' · ')}
+                  </option>
+                ))}
+              </Select>
+              <span className="mt-1 block text-xs text-gray-400">The platform vendor that receives work sent to freelancers.</span>
             </label>
           </div>
 
@@ -255,7 +267,7 @@ const AssignmentConfig = () => {
             <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               {Object.entries(form.scoringWeights || {}).map(([key, val]) => (
                 <label key={key} className="text-xs">
-                  <span className="capitalize text-gray-600">{key}</span>
+                  <span className="text-gray-600">{key.replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, (c) => c.toUpperCase())}</span>
                   <input
                     type="number"
                     min={0}

@@ -3,6 +3,7 @@ import { FiSave, FiRefreshCw, FiActivity } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import { formatDistanceToNow } from 'date-fns';
 import adminPaymentConfigService from '../../../../services/adminPaymentConfigService';
+import PagedBody from '../../components/common/PagedBody';
 
 const PaymentConfig = () => {
   const [tab, setTab] = useState('config'); // config | audit | settlements
@@ -252,7 +253,7 @@ const PaymentConfig = () => {
                 <th className="px-3 py-2">Target</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <PagedBody className="divide-y divide-gray-50">
               {audit.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-3 py-8 text-center text-gray-500">No audit logs</td>
@@ -271,7 +272,7 @@ const PaymentConfig = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       )}
@@ -290,7 +291,7 @@ const PaymentConfig = () => {
                 <th className="px-3 py-2">Created</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <PagedBody className="divide-y divide-gray-50">
               {settlements.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-3 py-8 text-center text-gray-500">
@@ -313,7 +314,7 @@ const PaymentConfig = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       )}

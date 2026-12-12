@@ -18,6 +18,7 @@ import {
   upsertSubcategories
 } from '../../services/serviceManagementService';
 import { publicCatalogService } from '../../../../services/catalogService';
+import Select from '../../components/common/Select';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
@@ -351,7 +352,7 @@ const ServiceManagement = () => {
                 className="w-full h-10 pl-9 pr-3 rounded-xl border border-slate-200 text-sm"
               />
             </div>
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               className="h-10 rounded-xl border border-slate-200 text-sm px-2"
@@ -360,7 +361,7 @@ const ServiceManagement = () => {
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
               <option value="archived">Archived</option>
-            </select>
+            </Select>
           </div>
           <p className="text-xs text-slate-400 mb-2">{filteredHint}</p>
           <div className="space-y-1 max-h-[62vh] overflow-y-auto">
@@ -484,7 +485,7 @@ const ServiceManagement = () => {
                     </label>
                     <label className="text-xs font-semibold text-slate-600 block">
                       Service type
-                      <select
+                      <Select
                         className="mt-1 w-full h-10 px-3 rounded-xl border border-slate-200 text-sm"
                         value={overviewForm.serviceType || 'hybrid'}
                         onChange={(e) =>
@@ -495,7 +496,7 @@ const ServiceManagement = () => {
                         <option value="project">Project</option>
                         <option value="one_time">One-Time</option>
                         <option value="b2b">B2B</option>
-                      </select>
+                      </Select>
                     </label>
                     <label className="text-xs font-semibold text-slate-600 block md:col-span-2">
                       Description

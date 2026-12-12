@@ -3,6 +3,8 @@ import { FiPlus, FiEdit2, FiTrash2, FiImage, FiArrowLeft, FiX } from 'react-icon
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const SubServices = () => {
   const [subServices, setSubServices] = useState([]);
@@ -156,7 +158,7 @@ const SubServices = () => {
                 <th className="p-4 text-xs font-semibold text-gray-500 uppercase text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <PagedBody className="divide-y divide-gray-50">
               {subServices.map((sub) => (
                 <tr key={sub._id} className="hover:bg-gray-50">
                   <td className="p-4">
@@ -191,7 +193,7 @@ const SubServices = () => {
                   </td>
                 </tr>
               ))}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       )}
@@ -207,12 +209,12 @@ const SubServices = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Parent Category</label>
-                  <select required className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-[#10AFA5] outline-none bg-white" value={formData.categoryId} onChange={e => setFormData({...formData, categoryId: e.target.value})}>
+                  <Select required className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-[#10AFA5] outline-none bg-white" value={formData.categoryId} onChange={e => setFormData({...formData, categoryId: e.target.value})}>
                     <option value="" disabled>Select Category</option>
                     {categories.map(cat => (
                       <option key={cat._id} value={cat._id}>{cat.name}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Sub Service Name</label>

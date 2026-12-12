@@ -3,6 +3,8 @@ import { FiPlus, FiEdit2, FiTrash2, FiSettings } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const OneTimeServices = () => {
   const navigate = useNavigate();
@@ -172,7 +174,7 @@ const OneTimeServices = () => {
               <th className="p-4 font-semibold text-gray-600 text-sm text-right">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <PagedBody>
             {services.length === 0 ? (
               <tr>
                 <td colSpan="6" className="p-8 text-center text-gray-500">No services found</td>
@@ -218,7 +220,7 @@ const OneTimeServices = () => {
                 </tr>
               ))
             )}
-          </tbody>
+          </PagedBody>
         </table>
       </div>
 
@@ -248,7 +250,7 @@ const OneTimeServices = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Parent Category</label>
-                <select
+                <Select
                   required
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white"
                   value={formData.categoryId}
@@ -258,7 +260,7 @@ const OneTimeServices = () => {
                   {categories.map(cat => (
                     <option key={cat._id} value={cat._id}>{cat.name}</option>
                   ))}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>

@@ -4,6 +4,7 @@ import { FiArrowLeft, FiLoader } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import adminSettlementService from '../../../../services/adminSettlementService';
 import { formatCurrency, formatSignedCurrency } from '../../utils/adminHelpers';
+import PagedBody from '../../components/common/PagedBody';
 
 const VendorLedger = () => {
   const { vendorId } = useParams();
@@ -67,7 +68,7 @@ const VendorLedger = () => {
                   <th className="pb-2 text-right">Amount</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-50">
+              <PagedBody className="divide-y divide-gray-50">
                 {(ledger.data || []).map((tx) => (
                   <tr key={tx._id}>
                     <td className="py-2 whitespace-nowrap text-gray-600">
@@ -80,7 +81,7 @@ const VendorLedger = () => {
                     </td>
                   </tr>
                 ))}
-              </tbody>
+              </PagedBody>
             </table>
           </div>
         </div>

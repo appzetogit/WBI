@@ -18,6 +18,8 @@ import WorkerHistoryModal from '../Workers/WorkerHistoryModal';
 import toast from 'react-hot-toast';
 import { exportToCSV } from '../../../../utils/csvExport';
 import { formatCurrency } from '../../utils/adminHelpers';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const WorkerPayments = () => {
   const [workers, setWorkers] = useState([]);
@@ -41,7 +43,7 @@ const WorkerPayments = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const response = await adminWorkerService.getWorkerPayments();
+      const response = await adminWorkerService.getWorkerPayments({ limit: 500 });
       if (response.success) {
         setWorkers(response.data);
 
@@ -184,7 +186,7 @@ const WorkerPayments = () => {
         </div>
 
         <div className="flex items-center gap-3 w-full md:w-auto">
-          <select
+          <Select
             value={filters.status}
             onChange={(e) => setFilters(prev => ({ ...prev, status: e.target.value }))}
             className="px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm font-medium text-gray-600 min-w-[150px]"
@@ -193,7 +195,7 @@ const WorkerPayments = () => {
             <option value="approved">Approved</option>
             <option value="pending">Pending</option>
             <option value="suspended">Suspended</option>
-          </select>
+          </Select>
 
           <button
             onClick={handleExport}
@@ -225,7 +227,7 @@ const WorkerPayments = () => {
                   <th className="px-6 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <PagedBody className="divide-y divide-gray-100">
                 {filteredWorkers.length === 0 ? (
                   <tr>
                     <td colSpan="6" className="px-6 py-8 text-center text-gray-500">No payment records found</td>
@@ -269,7 +271,7 @@ const WorkerPayments = () => {
                     </motion.tr>
                   ))
                 )}
-              </tbody>
+              </PagedBody>
             </table>
           )}
         </div>

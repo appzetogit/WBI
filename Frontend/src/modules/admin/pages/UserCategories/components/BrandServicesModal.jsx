@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast';
 import Modal from './Modal'; // Assuming Modal is in same directory
 import { serviceService } from '../../../../../services/catalogService';
 import { z } from 'zod';
+import PagedBody from '../../../components/common/PagedBody';
 
 const serviceSchema = z.object({
   title: z.string().min(2, "Title is required"),
@@ -200,7 +201,7 @@ const BrandServicesModal = ({ isOpen, onClose, brand }) => {
                 <th className="px-4 py-3 text-right text-xs font-bold text-gray-500 uppercase">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <PagedBody className="divide-y divide-gray-100">
               {services.map(service => (
                 <tr key={service.id || service._id} className="hover:bg-gray-50">
                   <td className="px-4 py-3 text-sm font-medium text-gray-900">{service.title}</td>
@@ -231,7 +232,7 @@ const BrandServicesModal = ({ isOpen, onClose, brand }) => {
                   </td>
                 </tr>
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       </div>

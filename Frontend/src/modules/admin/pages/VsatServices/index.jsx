@@ -3,6 +3,8 @@ import { FiSearch, FiEye, FiTrash2, FiMapPin, FiCalendar, FiClock, FiActivity, F
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
 import dayjs from 'dayjs';
+import Select from '../../components/common/Select';
+import PagedBody from '../../components/common/PagedBody';
 
 const VsatServices = () => {
   const [enquiries, setEnquiries] = useState([]);
@@ -122,7 +124,7 @@ const VsatServices = () => {
                 <th className="p-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <PagedBody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
                   <td colSpan="7" className="p-8 text-center text-gray-500">
@@ -166,7 +168,7 @@ const VsatServices = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       </div>
@@ -269,7 +271,7 @@ const VsatServices = () => {
                   {/* Status Update */}
                   <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
                     <h3 className="text-sm font-bold text-gray-800 mb-3">Update Status</h3>
-                    <select 
+                    <Select 
                       value={selectedEnquiry.status}
                       onChange={(e) => updateStatus(selectedEnquiry._id, e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#10AFA5] text-sm"
@@ -279,7 +281,7 @@ const VsatServices = () => {
                       <option value="In Progress">In Progress</option>
                       <option value="Completed">Completed</option>
                       <option value="Closed">Closed</option>
-                    </select>
+                    </Select>
                   </div>
 
                   {/* Contract Info */}

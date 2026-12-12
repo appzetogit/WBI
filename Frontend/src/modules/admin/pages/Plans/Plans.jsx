@@ -3,6 +3,7 @@ import { getPlans, createPlan, updatePlan, deletePlan } from '../../services/pla
 import { categoryService, brandService, serviceService } from '../../../../services/catalogService';
 import { FiPlus, FiEdit2, FiTrash2, FiCheck, FiX, FiList, FiPackage, FiTool, FiChevronRight, FiBriefcase } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
+import Select from '../../components/common/Select';
 
 const Plans = () => {
   const [plans, setPlans] = useState([]);
@@ -433,7 +434,7 @@ const Plans = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
                   <label className="text-sm font-semibold text-gray-700">Plan Type</label>
-                  <select
+                  <Select
                     name="name"
                     value={formData.name}
                     onChange={handleInputChange}
@@ -443,7 +444,7 @@ const Plans = () => {
                     {PLAN_TYPES.map(type => (
                       <option key={type} value={type}>{type}</option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">
@@ -521,7 +522,7 @@ const Plans = () => {
                   <div className="flex flex-col md:flex-row gap-3 items-end">
                     <div className="flex-1 w-full space-y-1.5">
                       <label className="text-xs font-semibold text-gray-500 uppercase">Category</label>
-                      <select
+                      <Select
                         value={selectedCategory}
                         onChange={(e) => setSelectedCategory(e.target.value)}
                         className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
@@ -530,12 +531,12 @@ const Plans = () => {
                         {categories.map(cat => (
                           <option key={cat.id || cat._id} value={cat.id || cat._id}>{cat.title}</option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     <div className="flex-1 w-full space-y-1.5">
                       <label className="text-xs font-semibold text-gray-500 uppercase">Service</label>
-                        <select
+                        <Select
                           value={selectedService}
                           onChange={(e) => setSelectedService(e.target.value)}
                           disabled={!selectedCategory}
@@ -551,7 +552,7 @@ const Plans = () => {
                               <option key={title} value={title}>All {title} Services (All Brands)</option>
                             ));
                           })()}
-                        </select>
+                        </Select>
                     </div>
 
                     <button
@@ -688,7 +689,7 @@ const Plans = () => {
                     <div className="flex flex-col md:flex-row gap-3 items-end">
                       <div className="flex-1 w-full space-y-1.5">
                         <label className="text-xs font-semibold text-gray-500 uppercase">Category</label>
-                        <select
+                        <Select
                           value={selectedCategory}
                           onChange={(e) => setSelectedCategory(e.target.value)}
                           className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
@@ -697,12 +698,12 @@ const Plans = () => {
                           {categories.map(cat => (
                             <option key={cat.id || cat._id} value={cat.id || cat._id}>{cat.title}</option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="flex-1 w-full space-y-1.5">
                         <label className="text-xs font-semibold text-gray-500 uppercase">Service</label>
-                        <select
+                        <Select
                           value={selectedService}
                           onChange={(e) => setSelectedService(e.target.value)}
                           disabled={!selectedCategory}
@@ -718,7 +719,7 @@ const Plans = () => {
                               <option key={title} value={title}>All {title} Services (All Brands)</option>
                             ));
                           })()}
-                        </select>
+                        </Select>
                       </div>
                     </div>
 

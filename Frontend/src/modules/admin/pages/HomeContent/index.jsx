@@ -18,6 +18,7 @@ import {
   FiArrowDown
 } from 'react-icons/fi';
 import * as Icons from 'react-icons/fi';
+import Select from '../../components/common/Select';
 
 // Dynamic Icon renderer for previews
 const PreviewIcon = ({ name, className, style }) => {
@@ -498,7 +499,7 @@ const HomeContentManagement = () => {
                         </div>
                         <div>
                           <label className="block text-[11px] text-gray-500 mb-0.5">Icon (FiName from Feather Icons)</label>
-                          <select
+                          <Select
                             value={item.iconName || 'FiStar'}
                             onChange={(e) => updateItemField('why_choose', idx, 'iconName', e.target.value)}
                             className="w-full px-3 py-1.5 border rounded-lg focus:outline-none text-sm bg-white"
@@ -506,7 +507,7 @@ const HomeContentManagement = () => {
                             {commonIconsList.map(icon => (
                               <option key={icon} value={icon}>{icon}</option>
                             ))}
-                          </select>
+                          </Select>
                         </div>
                       </div>
 
@@ -622,7 +623,7 @@ const HomeContentManagement = () => {
                         </div>
                         <div>
                           <label className="block text-[11px] text-gray-500 mb-0.5">Icon (FiName from Feather)</label>
-                          <select
+                          <Select
                             value={item.iconName || 'FiSearch'}
                             onChange={(e) => updateItemField('how_it_works', idx, 'iconName', e.target.value)}
                             className="w-full px-3 py-1.5 border rounded-lg focus:outline-none text-sm bg-white"
@@ -630,7 +631,7 @@ const HomeContentManagement = () => {
                             {commonIconsList.map(icon => (
                               <option key={icon} value={icon}>{icon}</option>
                             ))}
-                          </select>
+                          </Select>
                         </div>
                       </div>
 

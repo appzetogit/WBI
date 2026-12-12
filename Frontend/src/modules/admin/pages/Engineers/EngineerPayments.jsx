@@ -4,6 +4,7 @@ import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
 import adminEngineerService from '../../../../services/adminEngineerService';
 import { formatCurrency, formatEngineerServiceLabel, formatSignedCurrency } from '../../utils/adminHelpers';
+import PagedBody from '../../components/common/PagedBody';
 
 const txStatusClass = (status) => {
   switch (status) {
@@ -163,7 +164,7 @@ const EngineerPayments = () => {
                   <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Action</th>
                 </tr>
               </thead>
-              <tbody>
+              <PagedBody>
                 {filteredEngineers.length === 0 ? (
                   <tr>
                     <td colSpan="8" className="px-4 py-8 text-center text-gray-500">
@@ -223,7 +224,7 @@ const EngineerPayments = () => {
                     </tr>
                   ))
                 )}
-              </tbody>
+              </PagedBody>
             </table>
           )}
         </div>
@@ -327,7 +328,7 @@ const EngineerPayments = () => {
                             <th className="px-3 py-2 text-right font-semibold text-gray-600">Net amount</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50">
+                        <PagedBody className="divide-y divide-gray-50">
                           {breakdownRows.map((row) => (
                             <tr key={`${row.type}-${row.status}`}>
                               <td className="px-3 py-2 capitalize">{row.type?.replace(/_/g, ' ')}</td>
@@ -346,7 +347,7 @@ const EngineerPayments = () => {
                               </td>
                             </tr>
                           ))}
-                        </tbody>
+                        </PagedBody>
                       </table>
                     </div>
                   )}
@@ -363,7 +364,7 @@ const EngineerPayments = () => {
                             <th className="pb-2 font-semibold">Reference</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50">
+                        <PagedBody className="divide-y divide-gray-50">
                           {historyData.withdrawals.map((w) => (
                             <tr key={w._id}>
                               <td className="py-2 text-gray-600">
@@ -383,7 +384,7 @@ const EngineerPayments = () => {
                               </td>
                             </tr>
                           ))}
-                        </tbody>
+                        </PagedBody>
                       </table>
                     </div>
                   )}
@@ -405,7 +406,7 @@ const EngineerPayments = () => {
                             <th className="pb-2 font-semibold text-right">Balance after</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-50">
+                        <PagedBody className="divide-y divide-gray-50">
                           {historyData.transactions.map((tx) => (
                             <tr key={tx._id}>
                               <td className="py-2.5 text-gray-600 whitespace-nowrap text-xs">
@@ -445,7 +446,7 @@ const EngineerPayments = () => {
                               </td>
                             </tr>
                           ))}
-                        </tbody>
+                        </PagedBody>
                       </table>
                     )}
                   </div>

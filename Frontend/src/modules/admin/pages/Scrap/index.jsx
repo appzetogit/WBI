@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FiTrash2, FiSearch, FiFilter } from 'react-icons/fi';
 import api from '../../../../services/api';
 import { toast } from 'react-hot-toast';
+import PagedBody from '../../components/common/PagedBody';
 
 const AdminScrapPage = () => {
   const [scraps, setScraps] = useState([]);
@@ -102,7 +103,7 @@ const AdminScrapPage = () => {
                 <th className="px-4 py-3 text-[10px] font-bold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-50">
+            <PagedBody className="divide-y divide-gray-50">
               {loading ? (
                 <tr><td colSpan="7" className="px-4 py-8 text-center text-xs text-gray-500 font-medium">Loading items...</td></tr>
               ) : filteredScraps.length === 0 ? (
@@ -182,7 +183,7 @@ const AdminScrapPage = () => {
                   </tr>
                 ))
               )}
-            </tbody>
+            </PagedBody>
           </table>
         </div>
       </div>

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { FiArrowLeft, FiSave, FiCheck, FiSettings, FiGrid, FiFlag, FiCheckSquare, FiDollarSign, FiMapPin, FiAlertCircle, FiPackage } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { templateApi } from '../../../project-os/services/projectOS.api';
+import Select from '../../components/common/Select';
 
 const MODULES = [
   { key: 'SITES', label: 'Sites & Locations', icon: FiMapPin, desc: 'Manage physical locations for the project' },
@@ -128,7 +129,7 @@ export default function TemplateForm() {
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1 block">Execution Type</label>
-                <select
+                <Select
                   value={form.executionType}
                   onChange={(e) => setForm(f => ({ ...f, executionType: e.target.value }))}
                   className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none bg-white"
@@ -137,11 +138,11 @@ export default function TemplateForm() {
                   <option value="SINGLE_SITE">Single Site (Enterprise)</option>
                   <option value="SOFTWARE">Software / Digital Delivery</option>
                   <option value="INSPECTION">Inspection / Audit</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1 block">Service Category</label>
-                <select
+                <Select
                   value={form.category}
                   onChange={(e) => setForm(f => ({ ...f, category: e.target.value }))}
                   className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none bg-white"
@@ -151,7 +152,7 @@ export default function TemplateForm() {
                   <option value="CCTV">Security & Surveillance</option>
                   <option value="Networking">Networking</option>
                   <option value="Banking">Banking Devices (ATM)</option>
-                </select>
+                </Select>
               </div>
             </div>
           </div>
