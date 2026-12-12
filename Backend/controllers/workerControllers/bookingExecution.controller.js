@@ -212,7 +212,7 @@ exports.completeService = async (req, res) => {
     // Base logic: basePrice + tax + extraCharges - discount
     // Same components the customer was quoted: services + visit + platform fee + tax
     let total = booking.basePrice || 0;
-    total += (booking.visitingCharges || 0) + (booking.platformFee || 0);
+    total += (booking.visitingCharges || 0) + (booking.platformFee || 0) + (booking.penalty || 0);
     (booking.extraCharges || []).forEach(ec => {
       total += ec.total;
     });

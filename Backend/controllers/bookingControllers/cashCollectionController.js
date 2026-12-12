@@ -348,9 +348,9 @@ exports.confirmCashCollection = async (req, res) => {
       await bill.save();
     }
 
-    // Update Booking
-    booking.finalAmount = collectionAmount;
-    booking.userPayableAmount = collectionAmount;
+    // Update Booking (a generated bill is authoritative over the amount sent by the app)
+    booking.finalAmount = bill ? grandTotal : collectionAmount;
+    booking.userPayableAmount = booking.finalAmount;
     booking.cashCollected = true;
     booking.cashCollectedAt = new Date();
     booking.cashCollectedBy = userRole === 'vendor' ? 'vendor' : 'worker';

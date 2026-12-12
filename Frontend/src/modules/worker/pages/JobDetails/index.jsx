@@ -752,6 +752,14 @@ const JobDetails = () => {
           )}
 
           {/* Case 4.1: Work Done */}
+          {job.status === 'work_done' && !job.cashCollected && String(job.paymentStatus).toLowerCase() !== 'success' && (
+            <button
+              onClick={() => navigate(`/worker/job/${id}/billing`)}
+              className="w-full mb-3 py-4 rounded-xl font-bold text-white bg-emerald-600 shadow-lg shadow-emerald-600/30 active:scale-95 transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <FiFileText /> Bill & Collect Payment
+            </button>
+          )}
           {job.status === 'work_done' && (
             <div className="flex gap-3">
               <button 

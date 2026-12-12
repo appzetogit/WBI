@@ -23,13 +23,19 @@ const vendorBillSchema = new mongoose.Schema({
   vendorId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Vendor',
-    required: true,
+    // Empty for bookings done by an independent worker
+    default: null,
     index: true
   },
 
   // ==========================================
   // 1. BILL LINE ITEMS (Input)
   // ==========================================
+
+  /** Charges carried over from the booking quote */
+  platformFee: { type: Number, default: 0 },
+  penalty: { type: Number, default: 0 },
+  discount: { type: Number, default: 0 },
 
   /** Services — original booking service + vendor-added extras */
   services: [{

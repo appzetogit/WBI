@@ -68,6 +68,8 @@ const BillingPage = () => {
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrLoading, setQrLoading] = useState(false);
   const [paymentMode, setPaymentMode] = useState(null); // 'cash' | 'online'
+  // Tax on the original booking as saved on the bill (job.tax includes extras once paid)
+  const [billedOriginalGST, setBilledOriginalGST] = useState(null);
 
   const socket = useAppNotifications('worker');
 
@@ -175,6 +177,7 @@ const BillingPage = () => {
       // 2. Load from Backend
       const billRes = await workerBillService.getBill(id);
       if (billRes.success && billRes.bill) {
+        setBilledOriginalGST(billRes.bill.originalGST ?? null);
         if (!hasDraft) {
           setSelectedServices((billRes.bill.services || []).filter(s => !s.isOriginal));
           setSelectedParts(billRes.bill.parts || []);
@@ -328,7 +331,7 @@ const BillingPage = () => {
 
     const isPlanBooking = job.paymentMethod === 'plan_benefit';
     const originalBase = isPlanBooking ? 0 : (job.basePrice || 0);
-    const originalServiceGST = isPlanBooking ? 0 : parseFloat(((originalBase * serviceGstPct) / 100).toFixed(2));
+    const originalServiceGST = isPlanBooking ? 0 : parseFloat((billedOriginalGST ?? job.tax ?? (originalBase * serviceGstPct) / 100).toFixed(2));
 
     let extraServiceBase = 0;
     let extraServiceGST = 0;
@@ -359,13 +362,16 @@ const BillingPage = () => {
 
     const visitingCharges = Number(job.visitingCharges) || 0;
     const finalTransportCharges = Number(transportCharges) || 0;
+    const platformFee = isPlanBooking ? 0 : (Number(job.platformFee) || 0);
+    const discount = isPlanBooking ? 0 : (Number(job.discount) || 0);
+    const penalty = Number(job.penalty) || 0;
 
     const totalServiceBase = originalBase + extraServiceBase;
     const totalServiceGST = originalServiceGST + extraServiceGST;
     const totalPartsBase = partsBase + customBase;
     const totalPartsGST = partsGST + customGST;
 
-    const finalBillAmount = parseFloat(((totalServiceBase + totalServiceGST) + (totalPartsBase + totalPartsGST) + visitingCharges + finalTransportCharges).toFixed(2));
+    const finalBillAmount = parseFloat(((totalServiceBase + totalServiceGST) + (totalPartsBase + totalPartsGST) + visitingCharges + finalTransportCharges + platformFee + penalty - discount).toFixed(2));
 
     const workerServiceEarnings = parseFloat(((totalServiceBase * servicePayoutPct) / 100).toFixed(2));
     const workerPartsEarnings = parseFloat(((totalPartsBase * partsPayoutPct) / 100).toFixed(2));
@@ -383,13 +389,16 @@ const BillingPage = () => {
       visitingCharges,
       transportCharges: finalTransportCharges,
       finalBillAmount,
+      platformFee,
+      discount,
+      penalty,
       totalWorkerEarnings,
       workerServiceEarnings,
       workerPartsEarnings,
       servicePayoutPct,
       partsPayoutPct
     };
-  }, [job, selectedServices, selectedParts, customItems, transportCharges, payoutSettings, applyPartsGST]);
+  }, [job, selectedServices, selectedParts, customItems, transportCharges, payoutSettings, applyPartsGST, billedOriginalGST]);
 
   const handleSendOTP = async () => {
     try {
@@ -935,6 +944,17 @@ const BillingPage = () => {
                     </div>
                   </div>
                 )}
+                {[
+                  ['Platform Fee', calculations.platformFee],
+                  ['Previous Cancellation Fee', calculations.penalty],
+                  ['Discount', -calculations.discount]
+                ].filter(([, amount]) => amount !== 0).map(([label, amount]) => (
+                  <div key={label} className="flex justify-between text-sm text-gray-600 mb-2">
+                    <span>{label}</span>
+                    <span>{amount < 0 ? '-' : ''}₹{Math.abs(amount).toFixed(2)}</span>
+                  </div>
+                ))}
+
                 {job.visitingCharges > 0 && (
                   <div>
                     <h4 className="font-bold text-gray-900 flex items-center gap-2 mb-2 pb-2 border-b border-gray-100">

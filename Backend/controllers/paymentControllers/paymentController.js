@@ -731,16 +731,27 @@ const confirmPayAtHome = async (req, res) => {
       });
     }
 
-    // Update booking status — NO earnings set (VendorBill handles that later)
+    if ([BOOKING_STATUS.CANCELLED, BOOKING_STATUS.REJECTED, BOOKING_STATUS.REFUNDED].includes(booking.status) || booking.cashCollected) {
+      return res.status(400).json({
+        success: false,
+        message: 'Payment method can no longer be changed for this booking'
+      });
+    }
+
+    // Update payment method — NO earnings set (VendorBill handles that later).
+    // Only a booking still waiting on this choice moves to confirmed; one that is
+    // assigned, under way or finished keeps its status.
     booking.paymentMethod = 'pay_at_home';
     booking.paymentStatus = PAYMENT_STATUS.PENDING;
-    booking.status = BOOKING_STATUS.CONFIRMED;
+    if ([BOOKING_STATUS.PENDING, BOOKING_STATUS.AWAITING_PAYMENT].includes(booking.status)) {
+      booking.status = BOOKING_STATUS.CONFIRMED;
+    }
 
     await booking.save();
 
-    // Notify Vendor that booking is confirmed
+    // Notify whoever is handling the job
     await createNotification({
-      vendorId: booking.vendorId,
+      ...(booking.vendorId ? { vendorId: booking.vendorId } : { workerId: booking.workerId }),
       type: 'booking_confirmed',
       title: 'Booking Confirmed (Pay at Home)',
       message: `Booking ${booking.bookingNumber} has been confirmed. Payment method: Pay at Home.`,

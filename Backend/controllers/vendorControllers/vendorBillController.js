@@ -38,6 +38,10 @@ const createOrUpdateBill = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Not authorized for this booking' });
     }
 
+    if (booking.cashCollected) {
+      return res.status(409).json({ success: false, message: 'This bill is already paid and cannot be changed' });
+    }
+
     // Always use the booking's vendorId for the bill
     const billVendorId = booking.vendorId;
 
@@ -54,8 +58,12 @@ const createOrUpdateBill = async (req, res) => {
     const isPlanBooking = booking.paymentMethod === 'plan_benefit';
     const originalServiceBaseForBill = isPlanBooking ? 0 : (booking.basePrice || 0);
     const originalServiceBaseForEarnings = booking.basePrice || 0;
-    const originalGST = isPlanBooking ? 0 : parseFloat(((originalServiceBaseForBill * serviceGstPct) / 100).toFixed(2));
+    // Use the tax and fees the customer was quoted, so the bill matches the booking
+    const originalGST = isPlanBooking ? 0 : parseFloat((booking.tax ?? (originalServiceBaseForBill * serviceGstPct) / 100).toFixed(2));
     const visitingCharges = Number(booking.visitingCharges) || 0;
+    const platformFee = isPlanBooking ? 0 : (Number(booking.platformFee) || 0);
+    const discount = isPlanBooking ? 0 : (Number(booking.discount) || 0);
+    const penalty = Number(booking.penalty) || 0;
 
     // ═══════════════════════════════════════
     // 2. VENDOR-ADDED SERVICES
@@ -179,7 +187,7 @@ const createOrUpdateBill = async (req, res) => {
 
     const totalGST = parseFloat((originalGST + vendorServiceGST + partsGST).toFixed(2));
     const finalTransportCharges = Number(transportCharges) || 0;
-    const grandTotal = parseFloat((totalServiceBaseForBill + totalPartsBase + totalGST + visitingCharges + finalTransportCharges).toFixed(2));
+    const grandTotal = parseFloat(Math.max(totalServiceBaseForBill + totalPartsBase + totalGST + visitingCharges + finalTransportCharges + platformFee + penalty - discount, 0).toFixed(2));
 
     // ═══════════════════════════════════════
     // 5. REVENUE SPLIT (% applied on BASE only)
@@ -212,6 +220,9 @@ const createOrUpdateBill = async (req, res) => {
 
     const billData = {
       vendorId: billVendorId,
+      platformFee,
+      penalty,
+      discount,
       services: allServices,
       parts: processedParts,
       customItems: processedCustomItems,

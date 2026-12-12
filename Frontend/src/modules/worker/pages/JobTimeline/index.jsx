@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { FiCheck, FiClock, FiUser, FiMapPin, FiTool, FiDollarSign, FiCheckCircle, FiX, FiNavigation } from 'react-icons/fi';
 import { workerTheme as themeColors } from '../../../../theme';
 import Header from '../../components/layout/Header';
-import { CashCollectionModal, WorkCompletionModal } from '../../components/common';
+import { WorkCompletionModal } from '../../components/common';
 import workerService from '../../../../services/workerService';
 import { toast } from 'react-hot-toast';
 
@@ -13,7 +13,6 @@ const JobTimeline = () => {
   const [job, setJob] = useState(null);
   const [currentStage, setCurrentStage] = useState(1);
   const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
-  const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [isWorkDoneModalOpen, setIsWorkDoneModalOpen] = useState(false);
   const [otpInput, setOtpInput] = useState(['', '', '', '']);
   const [actionLoading, setActionLoading] = useState(false);
@@ -167,40 +166,6 @@ const JobTimeline = () => {
     }
   };
 
-  const handleInitiateOTP = async (totalAmount, extraItems = []) => {
-    try {
-      setActionLoading(true);
-      const res = await workerService.initiateCashCollection(id, totalAmount, extraItems);
-      if (res.success) {
-        return res;
-      } else {
-        throw new Error(res.message || 'Failed to send OTP');
-      }
-    } catch (err) {
-      console.error('Initiate cash error:', err);
-      throw err;
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleCollectCash = async (totalAmount, extraItems, otp) => {
-    try {
-      setActionLoading(true);
-      const response = await workerService.collectCash(id, otp, totalAmount, extraItems);
-      if (response.success) {
-        toast.success('Payment Collected & Job Completed!');
-        setIsPaymentModalOpen(false);
-        fetchJobDetails();
-      }
-    } catch (error) {
-      console.error('Confirm cash error:', error);
-      throw error;
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
   // Auto-verify as last digit enters
   useEffect(() => {
     const otpValue = otpInput.join('');
@@ -261,9 +226,9 @@ const JobTimeline = () => {
       id: 5,
       title: 'Customer Payment',
       icon: FiDollarSign,
-      action: currentStage === 5 && !job?.cashCollected && job?.paymentMode === 'CASH' ? () => setIsPaymentModalOpen(true) : null,
-      actionLabel: 'Collect Cash',
-      description: job?.cashCollected ? 'Cash collected successfully.' : (job?.paymentMode === 'CASH' ? 'Pending cash collection.' : 'Online payment verified.'),
+      action: currentStage === 5 && !job?.cashCollected ? () => navigate(`/worker/job/${id}/billing`) : null,
+      actionLabel: 'Bill & Collect Payment',
+      description: job?.cashCollected ? 'Cash collected successfully.' : (String(job?.paymentStatus).toLowerCase() === 'success' ? 'Online payment verified.' : 'Payment pending.'),
       timestamp: null
     },
     {
@@ -448,16 +413,6 @@ const JobTimeline = () => {
             setActionLoading(false);
           }
         }}
-        loading={actionLoading}
-      />
-
-      {/* Unified Cash Collection Modal */}
-      <CashCollectionModal
-        isOpen={isPaymentModalOpen}
-        onClose={() => setIsPaymentModalOpen(false)}
-        booking={job}
-        onInitiateOTP={handleInitiateOTP}
-        onConfirm={handleCollectCash}
         loading={actionLoading}
       />
     </div>
