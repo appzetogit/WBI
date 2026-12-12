@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { FiCheck, FiX, FiEye, FiSearch, FiFilter, FiDownload, FiLoader, FiDollarSign, FiPower, FiTrash2 } from 'react-icons/fi';
+import { FiCheck, FiX, FiEye, FiSearch, FiFilter, FiDownload, FiLoader, FiPower, FiTrash2 } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
 import Modal from '../UserCategories/components/Modal';
@@ -15,10 +15,6 @@ const AllWorkers = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedWorker, setSelectedWorker] = useState(null);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [isPayModalOpen, setIsPayModalOpen] = useState(false);
-  const [payAmount, setPayAmount] = useState('');
-  const [payNotes, setPayNotes] = useState('');
-  const [paySubmitting, setPaySubmitting] = useState(false);
 
   // Load workers from backend
   useEffect(() => {
@@ -149,40 +145,6 @@ const AllWorkers = () => {
   const handleViewDetails = (worker) => {
     setSelectedWorker(worker);
     setIsViewModalOpen(true);
-  };
-
-  const handlePayClick = (worker) => {
-    setSelectedWorker(worker);
-    setPayAmount('');
-    setPayNotes('');
-    setIsPayModalOpen(true);
-  };
-
-  const handleRecordPayment = async () => {
-    if (!payAmount || isNaN(payAmount) || parseFloat(payAmount) <= 0) {
-      toast.error('Please enter a valid amount');
-      return;
-    }
-
-    try {
-      setPaySubmitting(true);
-      const res = await adminWorkerService.payWorker(selectedWorker.id, {
-        amount: parseFloat(payAmount),
-        notes: payNotes
-      });
-
-      if (res.success) {
-        toast.success(`Payment of ₹${payAmount} recorded for ${selectedWorker.name}`);
-        setIsPayModalOpen(false);
-        loadWorkers(); // Refresh data
-      } else {
-        toast.error(res.message || 'Failed to record payment');
-      }
-    } catch (error) {
-      toast.error('Failed to process payment');
-    } finally {
-      setPaySubmitting(false);
-    }
   };
 
   const getStatusBadge = (status) => {
@@ -508,47 +470,6 @@ const AllWorkers = () => {
             )}
           </div>
         )}
-      </Modal>
-
-      {/* Pay Worker Modal */}
-      <Modal
-        isOpen={isPayModalOpen}
-        onClose={() => {
-          setIsPayModalOpen(false);
-          setSelectedWorker(null);
-        }}
-        title={`Record Payment for ${selectedWorker?.name}`}
-        size="md"
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">Amount (₹)</label>
-            <input
-              type="number"
-              value={payAmount}
-              onChange={(e) => setPayAmount(e.target.value)}
-              placeholder="Enter amount"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-1">Notes (Optional)</label>
-            <textarea
-              value={payNotes}
-              onChange={(e) => setPayNotes(e.target.value)}
-              placeholder="Add payment reference or notes"
-              rows="3"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <button
-            onClick={handleRecordPayment}
-            disabled={paySubmitting}
-            className="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors disabled:opacity-50"
-          >
-            {paySubmitting ? 'Processing...' : 'Confirm Payment'}
-          </button>
-        </div>
       </Modal>
     </div>
   );
