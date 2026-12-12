@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { FiHeadphones, FiLoader, FiDownload, FiSave, FiPlus, FiTrash2 } from 'react-icons/fi';
+import { useSearchParams } from 'react-router-dom';
+import { FiChevronDown, FiDownload, FiPlus, FiSave, FiSearch, FiTrash2 } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
-import CardShell from '../UserCategories/components/CardShell';
 import adminVendorSupportService from '../../../../services/adminVendorSupportService';
+import { Page, Card, Table, Badge, Loading, Empty, ErrorBox, Button, Field, Tabs, Pager } from '../ControlCenter/ui';
+import { useApi, act, errMsg, when, inputCls, statusTone } from '../ControlCenter/helpers';
 
 const SECTION_KEYS = [
   ['categories', 'Categories'],
@@ -51,344 +53,250 @@ const emptyItem = (section) => {
   return { code: `item_${Date.now()}`, label: 'New Item', isActive: true, sortOrder: 0, color: '#64748b' };
 };
 
-const VendorSupportAdmin = () => {
-  const [tab, setTab] = useState('tickets');
-  const [section, setSection] = useState('categories');
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [config, setConfig] = useState(null);
-  const [tickets, setTickets] = useState([]);
-  const [stats, setStats] = useState([]);
-  const [analytics, setAnalytics] = useState(null);
+const words = (s) => String(s || '—').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+const PRIORITY_TONE = { urgent: 'red', high: 'amber', medium: 'blue', low: 'gray' };
+const PAGE_SIZE = 20;
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [cRes, tRes, aRes] = await Promise.all([
-        adminVendorSupportService.getConfig(),
-        adminVendorSupportService.listTickets({ page: 1, limit: 50 }),
-        adminVendorSupportService.analytics()
-      ]);
-      if (cRes.success) setConfig(cRes.data);
-      if (tRes.success) {
-        setTickets(tRes.data || []);
-        setStats(tRes.stats || []);
-      }
-      if (aRes.success) setAnalytics(aRes.data);
-    } catch {
-      toast.error('Failed to load vendor support module');
-    } finally {
-      setLoading(false);
+/* ---------- Tickets ---------- */
+
+const Tickets = ({ workflow }) => {
+  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState('');
+  const [typed, setTyped] = useState('');
+  const [search, setSearch] = useState('');
+  const [busy, setBusy] = useState(false);
+  const list = useApi('/admin/vendor-support/tickets', { page, limit: PAGE_SIZE, status: status || undefined, search: search || undefined });
+  const stats = list.raw?.stats || [];
+  const all = stats.reduce((n, s) => n + s.count, 0);
+
+  // The server rejects actions that don't fit the ticket's status, so only offer the ones that do
+  const actionsFor = (ticket) => workflow.filter((w) => String(w.from).toLowerCase() === String(ticket.status).toLowerCase());
+
+  const run = async (ticket, step) => {
+    let message;
+    if (step.requiresComment) {
+      message = window.prompt(`${step.label}: add a comment for ${ticket.ticketCode} (required)`);
+      if (message === null) return;
+      if (!message.trim()) { toast.error('A comment is required'); return; }
     }
+    setBusy(true);
+    if (await act(() => adminVendorSupportService.transition(ticket._id, { action: step.action, message: message?.trim() }).then((data) => ({ data })), 'Ticket updated')) await list.reload();
+    setBusy(false);
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs items={[['', 'All', all], ...stats.map((s) => [s._id, words(s._id), s.count])]} value={status}
+          onChange={(k) => { setStatus(k); setPage(1); }} />
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setSearch(typed.trim()); setPage(1); }}>
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Code or subject" aria-label="Search tickets" className={`${inputCls} !w-56`} />
+          <Button type="submit"><FiSearch /> Search</Button>
+          <Button variant="ghost" onClick={() => adminVendorSupportService.exportTickets().catch(() => toast.error('Export failed'))}><FiDownload /> Export CSV</Button>
+        </form>
+      </div>
+      <Card>
+        {list.error ? <ErrorBox error={list.error} onRetry={list.reload} />
+          : !list.data ? <Loading />
+            : !list.data.length ? <Empty>No tickets found.</Empty> : (
+              <Table rows={list.data} columns={[
+                { key: 'ticketCode', label: 'Ticket', render: (t) => <><div className="font-semibold text-gray-900">{t.subject}</div><div className="font-mono text-xs text-gray-400">{t.ticketCode}</div></> },
+                { key: 'vendor', label: 'Vendor', render: (t) => t.vendorId?.businessName || t.vendorId?.name || '—' },
+                { key: 'status', label: 'Status', render: (t) => <Badge tone={statusTone(t.status)}>{words(t.status)}</Badge> },
+                { key: 'priority', label: 'Priority', render: (t) => <Badge tone={PRIORITY_TONE[t.priority] || 'gray'}>{words(t.priority)}</Badge> },
+                { key: 'updatedAt', label: 'Updated', render: (t) => when(t.updatedAt) },
+                { key: 'actions', label: 'Next step', render: (t) => (
+                  <div className="flex flex-wrap gap-1.5">
+                    {actionsFor(t).map((step) => <Button key={step.action} variant="ghost" disabled={busy} onClick={() => run(t, step)}>{step.label || words(step.action)}</Button>)}
+                    {!actionsFor(t).length && <span className="text-gray-400">—</span>}
+                  </div>) }
+              ]} />
+            )}
+        <Pager page={page} pages={list.raw?.pagination?.pages} onPage={setPage} />
+      </Card>
+    </>
+  );
+};
+
+/* ---------- Configuration ---------- */
+
+const ItemEditor = ({ item, open, onToggle, onChange, onRemove }) => {
+  const editable = Object.keys(item).filter((k) => k !== '_id' && k !== 'meta' && typeof item[k] !== 'object');
+  const title = item.label || item.title || item.name || (item.role && words(item.role)) || (item.level !== undefined && `Level ${item.level}`) || item.code || 'Item';
+  const hint = item.from ? `${words(item.from)} → ${words(item.to)}` : item.code || item.key || '';
+  return (
+    <div className="border border-gray-200 rounded-lg">
+      <div className="flex items-center gap-2 px-3">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-2 py-2.5 text-left">
+          <FiChevronDown className={`shrink-0 text-gray-400 transition-transform ${open ? '' : '-rotate-90'}`} />
+          {item.color && <span className="shrink-0 w-3 h-3 rounded-full" style={{ background: item.color }} />}
+          <span className="text-sm font-semibold text-gray-800 truncate">{title}</span>
+          <span className="text-xs text-gray-400 truncate">{hint}</span>
+          {item.isActive === false && <Badge>off</Badge>}
+        </button>
+        <button type="button" onClick={onRemove} aria-label={`Remove ${title}`} className="p-2 text-red-600 rounded hover:bg-red-50"><FiTrash2 /></button>
+      </div>
+      {open && (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 p-3 border-t border-gray-100">
+          {editable.map((k) => (typeof item[k] === 'boolean' ? (
+            <label key={k} className="flex items-center gap-2 text-sm text-gray-700 self-end h-9">
+              <input type="checkbox" checked={item[k]} onChange={(e) => onChange({ [k]: e.target.checked })} /> {words(k)}
+            </label>
+          ) : (
+            <Field key={k} label={words(k)}>
+              <input type={typeof item[k] === 'number' ? 'number' : 'text'} className={inputCls} value={item[k] ?? ''}
+                onChange={(e) => onChange({ [k]: typeof item[k] === 'number' ? Number(e.target.value) : e.target.value })} />
+            </Field>
+          )))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Configuration = ({ config, setConfig, dirty, saving, onSave }) => {
+  const [section, setSection] = useState('categories');
+  const [openIndex, setOpenIndex] = useState(null);
+  const list = config[section] || [];
+  const name = SECTION_KEYS.find((s) => s[0] === section)?.[1];
+  const update = (next) => setConfig((c) => ({ ...c, [section]: next(c[section] || []) }));
+
+  return (
+    <div className="space-y-4">
+      <div className="grid md:grid-cols-[200px_1fr] gap-4 items-start">
+        <Card>
+          <div className="-m-2 flex md:flex-col flex-wrap gap-0.5">
+            {SECTION_KEYS.map(([key, label]) => (
+              <button key={key} type="button" onClick={() => { setSection(key); setOpenIndex(null); }}
+                className={`flex justify-between gap-2 px-3 py-2 rounded-lg text-xs font-bold text-left ${section === key ? 'bg-teal-50 text-teal-700' : 'text-gray-600 hover:bg-gray-50'}`}>
+                {label}<span className="text-gray-400">{config[key]?.length || 0}</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+        <Card title={name} right={
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => { update((l) => [...l, emptyItem(section)]); setOpenIndex(list.length); }}><FiPlus /> Add</Button>
+            <Button onClick={onSave} disabled={saving || !dirty}><FiSave /> {saving ? 'Saving…' : dirty ? 'Save changes' : 'Saved'}</Button>
+          </div>}>
+          <div className="space-y-2">
+            {list.map((item, index) => (
+              <ItemEditor key={index} item={item} open={openIndex === index}
+                onToggle={() => setOpenIndex(openIndex === index ? null : index)}
+                onChange={(patch) => update((l) => l.map((x, i) => (i === index ? { ...x, ...patch } : x)))}
+                onRemove={() => { update((l) => l.filter((_, i) => i !== index)); setOpenIndex(null); }} />
+            ))}
+            {!list.length && <Empty>Nothing here yet. Click Add.</Empty>}
+          </div>
+        </Card>
+      </div>
+
+      <Card title="General" right={<Button onClick={onSave} disabled={saving || !dirty}><FiSave /> {dirty ? 'Save changes' : 'Saved'}</Button>}>
+        <div className="grid md:grid-cols-3 gap-3">
+          <Field label="Ticket number prefix">
+            <input className={inputCls} value={config.ticketNumber?.prefix || ''}
+              onChange={(e) => setConfig((c) => ({ ...c, ticketNumber: { ...c.ticketNumber, prefix: e.target.value } }))} />
+          </Field>
+          <Field label="Max attachments">
+            <input type="number" className={inputCls} value={config.attachmentRules?.maxFiles || 5}
+              onChange={(e) => setConfig((c) => ({ ...c, attachmentRules: { ...c.attachmentRules, maxFiles: Number(e.target.value) } }))} />
+          </Field>
+          <Field label="Dashboard status codes (comma separated)">
+            {/* uncontrolled, so a comma can be typed */}
+            <input className={inputCls} defaultValue={(config.dashboardStatStatusCodes || []).join(', ')}
+              onChange={(e) => { const codes = e.target.value.split(',').map((s) => s.trim()).filter(Boolean); setConfig((c) => ({ ...c, dashboardStatStatusCodes: codes })); }} />
+          </Field>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+/* ---------- Analytics ---------- */
+
+const Breakdown = ({ title, rows = [] }) => {
+  const sorted = [...rows].sort((a, b) => b.count - a.count);
+  const max = sorted[0]?.count || 1;
+  return (
+    <Card title={title}>
+      {!sorted.length ? <Empty /> : sorted.map((r) => (
+        <div key={r._id} className="py-1.5">
+          <div className="flex justify-between text-sm"><span>{words(r._id)}</span><b>{r.count}</b></div>
+          <div className="h-1.5 mt-1 rounded-full bg-gray-100"><div className="h-full rounded-full bg-[#10AFA5]" style={{ width: `${(r.count / max) * 100}%` }} /></div>
+        </div>
+      ))}
+    </Card>
+  );
+};
+
+const Analytics = () => {
+  const data = useApi('/admin/vendor-support/analytics');
+  if (data.error) return <ErrorBox error={data.error} onRetry={data.reload} />;
+  if (!data.data) return <Loading />;
+  const { sla = {}, byStatus, byPriority, byCategory } = data.data;
+  return (
+    <>
+      <div className="grid sm:grid-cols-3 gap-4">
+        {[['Total tickets', sla.total || 0], ['SLA breached', sla.breached || 0, sla.breached > 0], ['Average first response (min)', Math.round(sla.avgResponse || 0)]].map(([label, value, bad]) => (
+          <Card key={label}><div className="text-[10px] font-bold uppercase text-gray-400">{label}</div><div className={`text-2xl font-extrabold ${bad ? 'text-red-600' : ''}`}>{value}</div></Card>
+        ))}
+      </div>
+      <div className="grid md:grid-cols-3 gap-4 items-start">
+        <Breakdown title="By status" rows={byStatus} />
+        <Breakdown title="By priority" rows={byPriority} />
+        <Breakdown title="By category" rows={byCategory} />
+      </div>
+    </>
+  );
+};
+
+/* ---------- Page ---------- */
+
+const TABS = [['tickets', 'Tickets'], ['config', 'Configuration'], ['analytics', 'Analytics']];
+
+const VendorSupportAdmin = () => {
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.some(([k]) => k === params.get('tab')) ? params.get('tab') : 'tickets';
+  // Held here so unsaved edits survive switching tabs
+  const [config, setDraft] = useState(null);
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+
+  const load = useCallback(() => {
+    setError(null);
+    adminVendorSupportService.getConfig()
+      .then((res) => { if (res.success) setDraft(res.data); })
+      .catch((e) => setError(errMsg(e)));
   }, []);
+  useEffect(load, [load]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const saveConfig = async () => {
-    if (!config) return;
+  const setConfig = (next) => { setDraft(next); setDirty(true); };
+  const save = async () => {
     setSaving(true);
     try {
       const res = await adminVendorSupportService.saveConfig(config);
       if (res.success) {
-        setConfig(res.data);
+        setDraft(res.data);
+        setDirty(false);
         toast.success('Support configuration saved');
       }
     } catch (e) {
-      toast.error(e?.response?.data?.message || 'Save failed');
+      toast.error(errMsg(e));
     } finally {
       setSaving(false);
     }
   };
 
-  const updateListItem = (key, index, patch) => {
-    setConfig((c) => {
-      const list = [...(c[key] || [])];
-      list[index] = { ...list[index], ...patch };
-      return { ...c, [key]: list };
-    });
-  };
-
-  const addItem = (key) => {
-    setConfig((c) => ({ ...c, [key]: [...(c[key] || []), emptyItem(key)] }));
-  };
-
-  const removeItem = (key, index) => {
-    setConfig((c) => ({ ...c, [key]: (c[key] || []).filter((_, i) => i !== index) }));
-  };
-
-  const transition = async (id, action) => {
-    try {
-      const res = await adminVendorSupportService.transition(id, { action });
-      if (res.success) {
-        toast.success('Ticket updated');
-        load();
-      }
-    } catch (e) {
-      toast.error(e?.response?.data?.message || 'Transition failed');
-    }
-  };
-
-  if (loading || !config) {
-    return (
-      <div className="flex items-center justify-center py-20 text-gray-500">
-        <FiLoader className="animate-spin mr-2" /> Loading support module…
-      </div>
-    );
-  }
-
-  const list = config[section] || [];
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {[
-          ['tickets', 'Tickets'],
-          ['config', 'Configuration'],
-          ['analytics', 'Analytics']
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setTab(key)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold ${
-              tab === key ? 'bg-[#0D8A72] text-white' : 'bg-gray-100 text-gray-700'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'tickets' && (
-        <CardShell icon={FiHeadphones} title="Vendor support tickets" subtitle="Lifecycle, assignment and SLA">
-          <div className="flex justify-end mb-4">
-            <button
-              type="button"
-              onClick={() => adminVendorSupportService.exportTickets().catch(() => toast.error('Export failed'))}
-              className="inline-flex items-center gap-2 px-4 py-2 border rounded-xl text-sm font-semibold"
-            >
-              <FiDownload /> Export CSV
-            </button>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-            {stats.map((s) => (
-              <div key={s._id} className="bg-gray-50 rounded-xl p-3">
-                <p className="text-xs text-gray-500 uppercase">{s._id}</p>
-                <p className="text-xl font-bold">{s.count}</p>
-              </div>
-            ))}
-          </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="text-left text-gray-500 border-b">
-                  <th className="py-2">Code</th>
-                  <th className="py-2">Subject</th>
-                  <th className="py-2">Vendor</th>
-                  <th className="py-2">Status</th>
-                  <th className="py-2">Priority</th>
-                  <th className="py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tickets.map((t) => (
-                  <tr key={t._id} className="border-b border-gray-50">
-                    <td className="py-2 font-mono text-xs">{t.ticketCode}</td>
-                    <td className="py-2">{t.subject}</td>
-                    <td className="py-2 text-xs">{t.vendorId?.businessName || t.vendorId?.name || '—'}</td>
-                    <td className="py-2 capitalize">{t.status}</td>
-                    <td className="py-2 capitalize">{t.priority}</td>
-                    <td className="py-2">
-                      <div className="flex flex-wrap gap-1">
-                        {['assign', 'investigate', 'resolve', 'close'].map((a) => (
-                          <button
-                            key={a}
-                            type="button"
-                            onClick={() => transition(t._id, a)}
-                            className="px-2 py-1 text-[10px] border rounded"
-                          >
-                            {a}
-                          </button>
-                        ))}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                {!tickets.length && (
-                  <tr>
-                    <td colSpan={6} className="py-8 text-center text-gray-500">
-                      No tickets yet
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardShell>
-      )}
-
-      {tab === 'config' && (
-        <CardShell icon={FiHeadphones} title="Support module configuration" subtitle="All vendor ticket UX is driven from here — no code deploys">
-          <div className="flex flex-wrap gap-2 mb-4">
-            {SECTION_KEYS.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setSection(key)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-                  section === key ? 'bg-slate-900 text-white' : 'bg-gray-100 text-gray-700'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex justify-between items-center mb-3">
-            <p className="text-sm text-gray-600">
-              Editing <strong>{SECTION_KEYS.find((s) => s[0] === section)?.[1]}</strong> ({list.length} items)
-            </p>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => addItem(section)}
-                className="inline-flex items-center gap-1 px-3 py-2 text-sm border rounded-lg"
-              >
-                <FiPlus /> Add
-              </button>
-              <button
-                type="button"
-                disabled={saving}
-                onClick={saveConfig}
-                className="inline-flex items-center gap-1 px-4 py-2 text-sm font-semibold text-white bg-[#0D8A72] rounded-lg disabled:opacity-50"
-              >
-                <FiSave /> {saving ? 'Saving…' : 'Save config'}
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-3 max-h-[60vh] overflow-y-auto">
-            {list.map((item, index) => (
-              <div key={item.code || item.action || index} className="border rounded-xl p-3 grid grid-cols-1 md:grid-cols-4 gap-2 text-sm">
-                {Object.keys(item)
-                  .filter((k) => !['meta', 'match', 'options', 'memberAdminIds', 'notifyChannels', 'allowedRoles', 'appliesToCategories', 'appliesToServices', 'teamCodes', 'tags'].includes(k))
-                  .slice(0, 6)
-                  .map((k) => (
-                    <label key={k} className="block">
-                      <span className="text-[10px] uppercase text-gray-400">{k}</span>
-                      {typeof item[k] === 'boolean' ? (
-                        <input
-                          type="checkbox"
-                          className="ml-2"
-                          checked={!!item[k]}
-                          onChange={(e) => updateListItem(section, index, { [k]: e.target.checked })}
-                        />
-                      ) : (
-                        <input
-                          className="mt-0.5 w-full border rounded-lg px-2 py-1.5"
-                          value={item[k] ?? ''}
-                          onChange={(e) =>
-                            updateListItem(section, index, {
-                              [k]: typeof item[k] === 'number' ? Number(e.target.value) : e.target.value
-                            })
-                          }
-                        />
-                      )}
-                    </label>
-                  ))}
-                <div className="md:col-span-4 flex justify-end">
-                  <button type="button" onClick={() => removeItem(section, index)} className="text-red-600 p-2">
-                    <FiTrash2 />
-                  </button>
-                </div>
-              </div>
-            ))}
-            {!list.length && <p className="text-center text-gray-500 py-6">No items — click Add</p>}
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-3 border-t pt-4">
-            <label className="block text-sm">
-              <span className="text-gray-600">Ticket prefix</span>
-              <input
-                className="mt-1 w-full border rounded-lg px-3 py-2"
-                value={config.ticketNumber?.prefix || ''}
-                onChange={(e) =>
-                  setConfig((c) => ({ ...c, ticketNumber: { ...c.ticketNumber, prefix: e.target.value } }))
-                }
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="text-gray-600">Max attachments</span>
-              <input
-                type="number"
-                className="mt-1 w-full border rounded-lg px-3 py-2"
-                value={config.attachmentRules?.maxFiles || 5}
-                onChange={(e) =>
-                  setConfig((c) => ({
-                    ...c,
-                    attachmentRules: { ...c.attachmentRules, maxFiles: Number(e.target.value) }
-                  }))
-                }
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="text-gray-600">Dashboard status codes (comma)</span>
-              <input
-                className="mt-1 w-full border rounded-lg px-3 py-2"
-                value={(config.dashboardStatStatusCodes || []).join(',')}
-                onChange={(e) =>
-                  setConfig((c) => ({
-                    ...c,
-                    dashboardStatStatusCodes: e.target.value
-                      .split(',')
-                      .map((s) => s.trim())
-                      .filter(Boolean)
-                  }))
-                }
-              />
-            </label>
-          </div>
-        </CardShell>
-      )}
-
-      {tab === 'analytics' && analytics && (
-        <CardShell icon={FiHeadphones} title="Support analytics">
-          <div className="grid grid-cols-3 gap-3 mb-4">
-            <div className="bg-gray-50 rounded-xl p-4">
-              <p className="text-xs text-gray-500 uppercase">Total</p>
-              <p className="text-2xl font-bold">{analytics.sla?.total || 0}</p>
-            </div>
-            <div className="bg-gray-50 rounded-xl p-4">
-              <p className="text-xs text-gray-500 uppercase">SLA breached</p>
-              <p className="text-2xl font-bold text-red-600">{analytics.sla?.breached || 0}</p>
-            </div>
-            <div className="bg-gray-50 rounded-xl p-4">
-              <p className="text-xs text-gray-500 uppercase">Avg response (min)</p>
-              <p className="text-2xl font-bold">{Math.round(analytics.sla?.avgResponse || 0)}</p>
-            </div>
-          </div>
-          <div className="grid md:grid-cols-3 gap-4 text-sm">
-            {[
-              ['By status', analytics.byStatus],
-              ['By priority', analytics.byPriority],
-              ['By category', analytics.byCategory]
-            ].map(([title, rows]) => (
-              <div key={title} className="border rounded-xl p-3">
-                <h4 className="font-semibold mb-2">{title}</h4>
-                {(rows || []).map((r) => (
-                  <div key={r._id} className="flex justify-between py-1 border-b border-gray-50">
-                    <span className="capitalize">{r._id || '—'}</span>
-                    <span className="font-bold">{r.count}</span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        </CardShell>
-      )}
-    </div>
+    <Page>
+      <Tabs items={TABS} value={tab} onChange={(k) => setParams(k === 'tickets' ? {} : { tab: k }, { replace: true })} />
+      {error ? <ErrorBox error={error} onRetry={load} />
+        : !config ? <Loading />
+          : tab === 'tickets' ? <Tickets workflow={config.workflow || []} />
+            : tab === 'config' ? <Configuration config={config} setConfig={setConfig} dirty={dirty} saving={saving} onSave={save} />
+              : <Analytics />}
+    </Page>
   );
 };
 
