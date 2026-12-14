@@ -43,6 +43,11 @@ const engineerService = {
     return api.put('/engineers/profile/location', { lat, lng });
   },
 
+  getMyRatings: async () => {
+    const response = await api.get('/engineers/ratings');
+    return response.data;
+  },
+
   getDashboardStats: async () => {
     const response = await api.get('/engineers/stats');
     return response.data;

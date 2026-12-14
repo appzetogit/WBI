@@ -35,6 +35,7 @@ const ProjectDetails = lazy(() => import('../pages/ProjectDetails'));
 const ProjectMilestones = lazy(() => import('../pages/ProjectMilestones'));
 const SubmitMilestone = lazy(() => import('../pages/SubmitMilestone'));
 const ProjectUnderReview = lazy(() => import('../pages/ProjectUnderReview'));
+const Ratings = lazy(() => import('../pages/Ratings'));
 const Wallet = lazy(() => import('../pages/Wallet'));
 const BillingPage = lazy(() => import('../pages/BillingPage'));
 const Schedule = lazy(() => import('../pages/Schedule'));
@@ -126,6 +127,7 @@ const EngineerRoutes = () => {
               <Route path="/profile/skills" element={protectedPage(Skills)} />
               <Route path="/profile/sub-services" element={protectedPage(SubServices)} />
 
+              <Route path="/profile/ratings" element={protectedPage(Ratings)} />
               <Route path="/profile/notifications" element={protectedPage(NotificationSettings)} />
               <Route path="/profile/support" element={protectedPage(Support)} />
               <Route path="/settings" element={protectedPage(Settings)} />
