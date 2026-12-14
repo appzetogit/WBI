@@ -33,18 +33,21 @@ const Dashboard = () => {
 
   const { data: statsRes, isLoading: statsLoading } = useQuery({
     queryKey: ['engineerDashboardStats'],
+    refetchOnMount: 'always',
     queryFn: () => engineerService.getDashboardStats(),
     staleTime: 1000 * 30, // 30 seconds
   });
 
   const { data: completionRes, isLoading: completionLoading } = useQuery({
     queryKey: ['engineerProfileCompletion'],
+    refetchOnMount: 'always',
     queryFn: () => engineerAuthService.getProfileCompletion(),
     staleTime: 1000 * 60 * 60, // 1 hour
   });
 
   const { data: projectsRes, isLoading: projectsLoading } = useQuery({
     queryKey: ['engineerProjectsDashboard', 'In Progress'],
+    refetchOnMount: 'always',
     queryFn: async () => {
       const res = await api.get('/engineers/projects?status=In Progress&page=1&limit=3');
       return res.data;
@@ -111,10 +114,11 @@ const Dashboard = () => {
     const handleUpdate = () => {
       queryClient.invalidateQueries({ queryKey: ['engineerDashboardStats'] });
     };
-    window.addEventListener('workerJobsUpdated', handleUpdate);
+    const events = ['workerJobsUpdated', 'engineerJobsUpdated'];
+    events.forEach((name) => window.addEventListener(name, handleUpdate));
 
     return () => {
-      window.removeEventListener('workerJobsUpdated', handleUpdate);
+      events.forEach((name) => window.removeEventListener(name, handleUpdate));
     };
   }, [queryClient]);
 

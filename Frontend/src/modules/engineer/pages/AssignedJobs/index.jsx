@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiBriefcase, FiChevronRight, FiTool } from 'react-icons/fi';
+import { FaBuilding, FaStore } from 'react-icons/fa';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import engineerService from '../../../../services/engineerService';
@@ -30,6 +31,7 @@ const AssignedJobs = () => {
     error,
   } = useInfiniteQuery({
     queryKey: ['engineerAssignedJobs', filter],
+    refetchOnMount: 'always',
     queryFn: async ({ pageParam = 1 }) => {
       const response = await engineerService.getAssignedJobs({
         page: pageParam,
@@ -65,8 +67,9 @@ const AssignedJobs = () => {
     const handleUpdate = () => {
       queryClient.invalidateQueries({ queryKey: ['engineerAssignedJobs'] });
     };
-    window.addEventListener('workerJobsUpdated', handleUpdate);
-    return () => window.removeEventListener('workerJobsUpdated', handleUpdate);
+    const events = ['workerJobsUpdated', 'engineerJobsUpdated'];
+    events.forEach((name) => window.addEventListener(name, handleUpdate));
+    return () => events.forEach((name) => window.removeEventListener(name, handleUpdate));
   }, [queryClient]);
 
   useEffect(() => {
@@ -101,11 +104,19 @@ const AssignedJobs = () => {
       case 'on_the_way':
       case 'started':
       case 'reached':
+      case 'travelling':
+      case 'arrived':
+      case 'completion_submitted':
+      case 'admin_review':
+      case 'on_hold':
+      case 'escalated':
+      case 'revision_required':
         return { label: 'In Progress', bg: 'bg-[#F97316]', text: 'text-white' };
       case 'completed':
       case 'work_done':
       case 'paid':
       case 'worker_paid':
+      case 'closed':
         return { label: 'Completed', bg: 'bg-[#64748B]', text: 'text-white' };
       case 'pending':
       case 'pending_acceptance':
@@ -116,6 +127,21 @@ const AssignedJobs = () => {
       default:
         return { label: jobStatus || 'Pending', bg: 'bg-[#64748B]', text: 'text-white' };
     }
+  };
+
+  const formatVisit = (job) => {
+    const isB2B = job.isB2BJob || job.jobType === 'b2b';
+    if (!isB2B) return formatTime(job.scheduledDate);
+    const date = new Date(job.scheduledDate);
+    if (Number.isNaN(date.getTime())) return 'N/A';
+    const day = date.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+    return job.scheduledTime ? `${day}, ${job.scheduledTime}` : day;
+  };
+
+  const getJobType = (job) => {
+    if (job.isOpsJob) return { label: 'Vendor', Icon: FaStore, tag: 'bg-indigo-50 text-indigo-700' };
+    if (job.isB2BJob || job.jobType === 'b2b') return { label: 'B2B', Icon: FaBuilding, tag: 'bg-cyan-50 text-cyan-700' };
+    return { label: 'Onsite', Icon: FiTool, tag: 'bg-teal-50 text-teal-700' };
   };
 
   const formatTime = (dateString) => {
@@ -136,6 +162,7 @@ const AssignedJobs = () => {
   const renderJobCard = (job) => {
     const statusConfig = getStatusConfig(job.status);
     const serviceIcon = job.serviceId?.categoryIcon || job.serviceId?.iconUrl;
+    const { label: typeLabel, Icon: TypeIcon, tag: typeTag } = getJobType(job);
 
     return (
       <div
@@ -144,7 +171,7 @@ const AssignedJobs = () => {
           // Each job family has its own detail route and its own API. Opening a
           // B2B job on /engineer/job/:id hits the B2C booking endpoint and 404s.
           if (job.isOpsJob) return navigate(`/engineer/ops-jobs/${job._id}`);
-          if (job.isB2BJob || job.jobType === 'b2b') return navigate('/engineer/b2b-jobs');
+          if (job.isB2BJob || job.jobType === 'b2b') return navigate(`/engineer/b2b-jobs/${job._id}`);
           return navigate(`/engineer/job/${job._id}`);
         }}
         className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 cursor-pointer active:scale-[0.99] transition-transform"
@@ -160,11 +187,14 @@ const AssignedJobs = () => {
                 className="w-6 h-6 object-contain"
               />
             ) : (
-              <FiTool className="w-4 h-4 text-teal-600" />
+              <TypeIcon className="w-4 h-4 text-teal-600" />
             )}
           </div>
 
           <div className="flex-1 min-w-0">
+            <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md mb-1 ${typeTag}`}>
+              {typeLabel}
+            </span>
             <div className="flex justify-between items-start gap-2">
               <h3 className="font-bold text-gray-900 text-card leading-tight truncate">
                 {job.serviceName || job.serviceId?.title || (job.isOpsJob ? 'Vendor project job' : 'Service Task')}
@@ -182,7 +212,7 @@ const AssignedJobs = () => {
 
             <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-50">
               <span className="font-bold text-gray-900 text-body">₹{Number(job.finalAmount || job.basePrice || 0).toLocaleString()}</span>
-              <span className="flex-1 text-right text-gray-500 text-caption font-medium">{formatTime(job.scheduledDate)}</span>
+              <span className="flex-1 text-right text-gray-500 text-caption font-medium">{formatVisit(job)}</span>
               <FiChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
             </div>
           </div>

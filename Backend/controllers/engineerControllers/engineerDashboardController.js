@@ -9,10 +9,9 @@ const Transaction = require('../../models/Transaction');
 const { BOOKING_STATUS } = require('../../utils/constants');
 const { openOfferFilter } = require('./engineerB2BJobController');
 
-// A job document exists in one of these statuses while it's actively being
-// worked (accepted through completion submission) — mirrors the real
-// B2BJob status enum, which never uses a literal 'assigned' status.
-const B2B_ACTIVE_STATUSES = ['accepted', 'travelling', 'arrived', 'in_progress', 'completion_submitted'];
+// Statuses of a job that is the engineer's to do: from assignment through
+// completion submission.
+const B2B_ACTIVE_STATUSES = ['assigned', 'accepted', 'travelling', 'arrived', 'in_progress', 'completion_submitted'];
 
 /**
  * Get engineer dashboard statistics

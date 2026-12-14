@@ -1,4 +1,5 @@
 const VendorOpsJob = require('../models/VendorOpsJob');
+const B2BJob = require('../models/B2BJob');
 
 const OPS_ASSIGNED = ['pending_acceptance', 'accepted'];
 const OPS_IN_PROGRESS = ['en_route', 'on_site', 'in_progress'];
@@ -47,7 +48,50 @@ async function countOpsJobsForEngineer(engineerId) {
   return { all, assigned, in_progress: inProgress, completed };
 }
 
+// B2B jobs assigned to the engineer. Offers not yet taken are not "my jobs".
+const B2B_TAB_STATUSES = {
+  assigned: ['pending', 'searching_engineer', 'assigned', 'accepted'],
+  in_progress: ['travelling', 'arrived', 'in_progress', 'completion_submitted', 'admin_review', 'on_hold', 'escalated', 'revision_required'],
+  completed: ['completed', 'closed']
+};
+
+const b2bQuery = (engineerId, tab) => ({
+  assignedTo: engineerId,
+  status: tab === 'all' ? { $nin: ['cancelled', 'rejected'] } : { $in: B2B_TAB_STATUSES[tab] || [tab] }
+});
+
+async function fetchB2BJobsForEngineer(engineerId, tab = 'all', limit = 100) {
+  const jobs = await B2BJob.find(b2bQuery(engineerId, tab))
+    .sort({ preferredDate: -1, createdAt: -1 })
+    .limit(limit)
+    .select('jobId service city address charge preferredDate preferredTime createdAt status')
+    .lean();
+  return jobs.map((job) => ({
+    _id: job._id,
+    isB2BJob: true,
+    jobType: 'b2b',
+    jobCode: job.jobId,
+    serviceName: job.service,
+    city: job.address || job.city,
+    finalAmount: job.charge || 0,
+    scheduledDate: job.preferredDate || job.createdAt,
+    // The visit time is its own field; the date carries no real time of day.
+    scheduledTime: job.preferredTime || '',
+    createdAt: job.createdAt,
+    status: job.status
+  }));
+}
+
+async function countB2BJobsForEngineer(engineerId) {
+  const [all, assigned, inProgress, completed] = await Promise.all(
+    ['all', 'assigned', 'in_progress', 'completed'].map((tab) => B2BJob.countDocuments(b2bQuery(engineerId, tab)))
+  );
+  return { all, assigned, in_progress: inProgress, completed };
+}
+
 module.exports = {
+  fetchB2BJobsForEngineer,
+  countB2BJobsForEngineer,
   mapOpsJobForList,
   fetchOpsJobsForEngineer,
   countOpsJobsForEngineer

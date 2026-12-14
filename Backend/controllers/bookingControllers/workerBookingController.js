@@ -1,7 +1,12 @@
 const Booking = require('../../models/Booking');
 const { validationResult } = require('express-validator');
 const { BOOKING_STATUS, PAYMENT_STATUS } = require('../../utils/constants');
-const { fetchOpsJobsForEngineer, countOpsJobsForEngineer } = require('../../utils/engineerUnifiedJobs');
+const {
+  fetchOpsJobsForEngineer,
+  countOpsJobsForEngineer,
+  fetchB2BJobsForEngineer,
+  countB2BJobsForEngineer
+} = require('../../utils/engineerUnifiedJobs');
 
 /**
  * Get assigned jobs for worker
@@ -58,9 +63,9 @@ const getAssignedJobs = async (req, res) => {
       .populate('vendorId', 'name businessName phone')
       .populate('serviceId', 'title iconUrl categoryIcon')
       .populate('categoryId', 'title slug')
-      .sort({ scheduledDate: 1, createdAt: -1 })
-      .skip(skip)
-      .limit(parseInt(limit))
+      .sort({ scheduledDate: -1, createdAt: -1 })
+      // The page is cut after the job types are merged, so read up to its end.
+      .limit(skip + parseInt(limit))
       .lean();
 
     // Get total count
@@ -75,35 +80,40 @@ const getAssignedJobs = async (req, res) => {
     ]);
 
     const tab = status && status !== 'all' ? status : 'all';
-    const [opsJobs, opsCounts] = await Promise.all([
+    // Sign-in issues 'ENGINEER'; compare without case, as isEngineer accepts both.
+    const isEngineerRequest = String(req.userRole).toLowerCase() === 'engineer';
+    const noCounts = { all: 0, assigned: 0, in_progress: 0, completed: 0 };
+    const [opsJobs, opsCounts, b2bJobs, b2bCounts] = await Promise.all([
       fetchOpsJobsForEngineer(workerId, tab),
-      countOpsJobsForEngineer(workerId)
+      countOpsJobsForEngineer(workerId),
+      isEngineerRequest ? fetchB2BJobsForEngineer(workerId, tab, skip + parseInt(limit)) : [],
+      isEngineerRequest ? countB2BJobsForEngineer(workerId) : noCounts
     ]);
 
-    const merged = [...opsJobs, ...(bookings || [])].sort((a, b) => {
+    const merged = [...opsJobs, ...b2bJobs, ...(bookings || [])].sort((a, b) => {
       const da = new Date(a.scheduledDate || a.createdAt || 0).getTime();
       const db = new Date(b.scheduledDate || b.createdAt || 0).getTime();
       return db - da;
     });
 
-    const mergedTotal = (tab === 'all' ? opsCounts.all + allCount : merged.length);
+    const tabTotals = {
+      all: allCount + opsCounts.all + b2bCounts.all,
+      assigned: assignedCount + opsCounts.assigned + b2bCounts.assigned,
+      in_progress: inProgressCount + opsCounts.in_progress + b2bCounts.in_progress,
+      completed: completedCount + opsCounts.completed + b2bCounts.completed
+    };
+    const mergedTotal = tabTotals[tab] ?? merged.length;
 
     return res.status(200).json({
       success: true,
-      jobs: merged.slice(0, parseInt(limit)),
+      jobs: merged.slice(skip, skip + parseInt(limit)),
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),
         total: mergedTotal,
         pages: Math.ceil(mergedTotal / parseInt(limit)) || 0
       },
-      counts: {
-        all: (allCount || 0) + (opsCounts.all || 0),
-        assigned: (assignedCount || 0) + (opsCounts.assigned || 0),
-        in_progress: (inProgressCount || 0) + (opsCounts.in_progress || 0),
-        inProgress: (inProgressCount || 0) + (opsCounts.in_progress || 0),
-        completed: (completedCount || 0) + (opsCounts.completed || 0)
-      }
+      counts: { ...tabTotals, inProgress: tabTotals.in_progress }
     });
 
   } catch (error) {
