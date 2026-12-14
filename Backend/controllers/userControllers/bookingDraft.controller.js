@@ -137,7 +137,7 @@ exports.getReviewDraft = async (req, res) => {
     await draft.save();
 
     const draftObj = draft.toObject();
-    draftObj.packageIds = populatedItems;
+    draftObj.packageIds = populatedItems.map(item => ({ ...item, quantity: toQuantity(draft.quantities, item._id) }));
 
     // Do not invent vendor data — client shows searching / unassigned state
     if (!draftObj.vendorInfo?.vendorId) {
@@ -160,7 +160,7 @@ exports.getReviewDraft = async (req, res) => {
 exports.updateDraft = async (req, res) => {
   try {
     const { draftId } = req.params;
-    const { specialInstructions, gatePassInfo, parkingInfo, societyRules, petInfo, couponId } = req.body;
+    const { specialInstructions, customerPhotos, gatePassInfo, parkingInfo, societyRules, petInfo, couponId } = req.body;
 
     const draft = await BookingDraft.findById(draftId);
     if (!draft) {
@@ -169,6 +169,9 @@ exports.updateDraft = async (req, res) => {
     if (!assertDraftOwner(draft, req, res)) return;
 
     if (specialInstructions !== undefined) draft.specialInstructions = specialInstructions;
+    if (Array.isArray(customerPhotos)) {
+      draft.customerPhotos = customerPhotos.filter(url => typeof url === 'string' && url.startsWith('https://')).slice(0, 5);
+    }
     if (gatePassInfo !== undefined) draft.gatePassInfo = gatePassInfo;
     if (parkingInfo !== undefined) draft.parkingInfo = parkingInfo;
     if (societyRules !== undefined) draft.societyRules = societyRules;
@@ -333,8 +336,25 @@ exports.confirmReview = async (req, res) => {
       }
     }
 
+    // What was ordered and the customer's note, for whoever takes the job
+    const rawDraft = await BookingDraft.findById(draftId).lean();
+    const ids = rawDraft.packageIds || [];
+    const OneTimeSubService = require('../../models/OneTimeSubService');
+    const items = [
+      ...await ServicePackage.find({ _id: { $in: ids } }).select('name').lean(),
+      ...await OneTimeSubService.find({ _id: { $in: ids } }).select('name').lean()
+    ].map(item => {
+      const quantity = toQuantity(draft.quantities, item._id);
+      return quantity > 1 ? `${item.name} × ${quantity}` : item.name;
+    });
+    const description = [items.join(', '), draft.specialInstructions && `Note: ${draft.specialInstructions}`]
+      .filter(Boolean)
+      .join('. ');
+
     const booking = new Booking({
       userId: draft.userId,
+      description,
+      customerPhotos: draft.customerPhotos,
       sourceBannerId: draft.sourceBannerId || null,
       serviceId: draft.serviceId._id,
       serviceName: draft.serviceId.name || 'Service',

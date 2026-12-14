@@ -769,6 +769,19 @@ export default function BookingDetails() {
           </div>
         </div>
 
+        {booking.customerPhotos?.length > 0 && (
+          <div className="bg-white rounded-xl p-4 mb-4 shadow-sm border border-gray-100">
+            <p className="text-sm text-gray-600 mb-2">Photos from the customer</p>
+            <div className="flex flex-wrap gap-2">
+              {booking.customerPhotos.map((url) => (
+                <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                  <img src={url} alt="Problem" className="w-20 h-20 rounded-lg object-cover" />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Service Description */}
         {/* Service Description */}
         {(() => {

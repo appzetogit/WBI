@@ -53,6 +53,7 @@ const bookingDraftSchema = new mongoose.Schema({
     default: null
   },
   specialInstructions: { type: String, default: '' },
+  customerPhotos: [{ type: String }],
   gatePassInfo: { type: String, default: '' },
   parkingInfo: { type: String, default: '' },
   societyRules: { type: String, default: '' },

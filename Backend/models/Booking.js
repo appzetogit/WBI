@@ -424,6 +424,10 @@ const bookingSchema = new mongoose.Schema({
   workPhotos: [{
     type: String
   }],
+  // Pictures of the problem, added by the customer at checkout
+  customerPhotos: [{
+    type: String
+  }],
   progressVideos: [{
     type: String
   }],

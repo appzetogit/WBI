@@ -321,6 +321,18 @@ const JobDetails = () => {
                   {job.description || 'No description provided.'}
                 </p>
               </div>
+              {job.customerPhotos?.length > 0 && (
+                <div className="pt-3">
+                  <span className="text-gray-500 block mb-1">Photos from the customer</span>
+                  <div className="flex flex-wrap gap-2">
+                    {job.customerPhotos.map((url) => (
+                      <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                        <img src={url} alt="Problem" className="w-20 h-20 rounded-lg object-cover" />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
