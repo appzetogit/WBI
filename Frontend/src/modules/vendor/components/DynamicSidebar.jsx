@@ -33,7 +33,8 @@ import {
 const DynamicSidebar = ({ mobileOpen = false, onCloseMobile }) => {
   const { vendorProfile, primaryService } = useVendorConfig();
   const { basePath } = useVendorBasePath();
-  const [expandedSections, setExpandedSections] = useState({});
+  // Only one section is open at a time.
+  const [openSection, setOpenSection] = useState(null);
   const location = useLocation();
   const { loggingOut, confirmOpen, openConfirm, closeConfirm, confirmLogout } = useVendorLogout();
   const {
@@ -56,10 +57,7 @@ const DynamicSidebar = ({ mobileOpen = false, onCloseMobile }) => {
   }, [location.pathname]);
 
   const toggleSection = (sectionName) => {
-    setExpandedSections(prev => ({
-      ...prev,
-      [sectionName]: !prev[sectionName]
-    }));
+    setOpenSection(prev => (prev === sectionName ? null : sectionName));
   };
 
   const NAV_ITEMS = useMemo(() => {
@@ -186,16 +184,19 @@ const DynamicSidebar = ({ mobileOpen = false, onCloseMobile }) => {
     return [...new URLSearchParams(query)].every(([k, v]) => (have.get(k) || (k === 'tab' ? 'all' : null)) === v);
   };
 
-  // Auto-expand the section that owns the current page
+  const ownsCurrentPage = (section) => {
+    const item = NAV_ITEMS[section];
+    const paths = [item?.path, ...(item?.subItems || []).map((si) => si.path)].filter(Boolean).map(pathOf);
+    return paths.some((pp) => location.pathname === pp || location.pathname.startsWith(`${pp}/`));
+  };
+
+  // Open the section that owns the current page. Keyed on the path only, so a
+  // refresh of the badge counts does not undo what the user opened.
   useEffect(() => {
-    sectionsToRender.forEach((section) => {
-      const item = NAV_ITEMS[section];
-      const paths = [item?.path, ...(item?.subItems || []).map((si) => si.path)].filter(Boolean).map(pathOf);
-      if (item?.subItems && paths.some((pp) => location.pathname === pp || location.pathname.startsWith(`${pp}/`))) {
-        setExpandedSections((prev) => ({ ...prev, [section]: true }));
-      }
-    });
-  }, [location.pathname, sectionsToRender, NAV_ITEMS]);
+    const current = sectionsToRender.find((section) => NAV_ITEMS[section]?.subItems && ownsCurrentPage(section));
+    setOpenSection(current || null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
 
   return (
     <>
@@ -239,41 +240,42 @@ const DynamicSidebar = ({ mobileOpen = false, onCloseMobile }) => {
             
             const Icon = item.icon;
             const hasSubItems = item.subItems && item.subItems.length > 0;
-            const isExpanded = expandedSections[section];
-            const isActiveMain = location.pathname.startsWith(pathOf(item.path));
+            const isExpanded = openSection === section;
+            const isCurrent = ownsCurrentPage(section);
+            const rowClass = `w-full flex items-center justify-between px-4 py-3 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
+              isCurrent
+                ? 'bg-blue-600 text-white'
+                : isExpanded
+                  ? 'bg-gray-800 text-white'
+                  : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+            }`;
+            const label = (
+              <div className="flex items-center">
+                <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
+                {section}
+              </div>
+            );
 
             return (
               <div key={section} className="flex flex-col">
-                <div 
-                  onClick={() => hasSubItems ? toggleSection(section) : null}
-                  className="w-full"
-                >
-                  <NavLink
-                    to={hasSubItems ? '#' : item.path}
-                    className={() =>
-                      `flex items-center justify-between px-4 py-3 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
-                        (isActiveMain && !hasSubItems) || (hasSubItems && isExpanded)
-                          ? 'bg-blue-600 text-white'
-                          : 'text-gray-300 hover:bg-gray-800 hover:text-white'
-                      }`
-                    }
-                  >
-                    <div className="flex items-center">
-                      <Icon className="mr-3 h-5 w-5 flex-shrink-0" />
-                      {section}
-                    </div>
-                    {hasSubItems ? (
-                      isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />
-                    ) : item.badge > 0 ? (
+                {hasSubItems ? (
+                  <button type="button" onClick={() => toggleSection(section)} aria-expanded={isExpanded} className={rowClass}>
+                    {label}
+                    {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                  </button>
+                ) : (
+                  <NavLink to={item.path} className={() => rowClass}>
+                    {label}
+                    {item.badge > 0 && (
                       <span className={`ml-2 min-w-[18px] h-[18px] text-[10px] font-bold flex items-center justify-center rounded-full px-1 ${
                         item.badgeRed ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'
                       }`}>
                         {item.badge > 99 ? '99+' : item.badge}
                       </span>
-                    ) : null}
+                    )}
                   </NavLink>
-                </div>
-                
+                )}
+
                 {hasSubItems && isExpanded && (
                   <div className="ml-9 mt-1 space-y-1 border-l border-gray-700 pl-3">
                     {item.subItems.map((subItem) => (
