@@ -1,243 +1,186 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowLeft, FiChevronRight, FiLoader } from 'react-icons/fi';
-import { MdAccountBalanceWallet } from 'react-icons/md';
-import { toast } from 'react-hot-toast';
+import { FiArrowDownLeft, FiArrowLeft, FiArrowUpRight, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { walletService } from '../../../../services/walletService';
-import LogoLoader from '../../../../components/common/LogoLoader';
-import NotificationBell from '../../components/common/NotificationBell';
-import { themeColors } from '../../../../theme';
+import SectionHeading from '../Home/components/SectionHeading';
+
+const PAGE_SIZE = 10;
+const GROUPS = [
+  { value: '', label: 'All' },
+  { value: 'payments', label: 'Payments' },
+  { value: 'refunds', label: 'Refunds' },
+  { value: 'added', label: 'Money added' }
+];
+const PERIODS = [
+  { value: '', label: 'All time' },
+  { value: '30', label: 'Last 30 days' },
+  { value: '180', label: 'Last 6 months' },
+  { value: '365', label: 'Last 1 year' }
+];
+const MONEY_IN = ['credit', 'refund'];
+const rupees = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN')}`;
 
 const Wallet = () => {
   const navigate = useNavigate();
-  const [walletBalance, setWalletBalance] = useState(0);
-  const [transactions, setTransactions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [wallet, setWallet] = useState(null);
+  const [filters, setFilters] = useState({ group: '', days: '', page: 1 });
+  const [history, setHistory] = useState({ items: [], pages: 0, totalSpent: 0 });
+  const [status, setStatus] = useState('loading');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    const loadWalletData = async () => {
-      try {
-        setLoading(true);
-        const [balanceResponse, transactionsResponse] = await Promise.all([
-          walletService.getBalance(),
-          walletService.getTransactions()
-        ]);
+    walletService.getBalance()
+      .then((res) => res.success && setWallet(res.data))
+      .catch(() => { /* card shows a dash */ });
+  }, [attempt]);
 
-        if (balanceResponse.success) {
-          setWalletBalance(balanceResponse.data.balance || 0);
-        }
+  useEffect(() => {
+    let cancelled = false;
+    setStatus('loading');
+    walletService.getTransactions({
+      page: filters.page,
+      limit: PAGE_SIZE,
+      group: filters.group || undefined,
+      days: filters.days || undefined
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (!res.success) throw new Error(res.message);
+        setHistory({
+          items: res.data || [],
+          pages: res.pagination?.pages || 0,
+          totalSpent: res.summary?.totalSpent || 0
+        });
+        setStatus('ready');
+      })
+      .catch(() => !cancelled && setStatus('error'));
+    return () => { cancelled = true; };
+  }, [filters, attempt]);
 
-        if (transactionsResponse.success) {
-          setTransactions(transactionsResponse.data || []);
-        }
-      } catch (error) {
-        toast.error('Failed to load wallet data');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadWalletData();
-  }, []);
+  // Changing a filter always starts again from the first page
+  const setFilter = (change) => setFilters((current) => ({ ...current, page: 1, ...change }));
+  const filtered = filters.group || filters.days;
 
   return (
-    <div className="min-h-screen pb-20 relative bg-white">
-      {/* Refined Brand Mesh Gradient Background */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute inset-0"
-          style={{
-            background: `
-              radial-gradient(at 0% 0%, ${themeColors?.brand?.teal || '#347989'}25 0%, transparent 70%),
-              radial-gradient(at 100% 0%, ${themeColors?.brand?.yellow || '#D68F35'}20 0%, transparent 70%),
-              radial-gradient(at 100% 100%, ${themeColors?.brand?.orange || '#BB5F36'}15 0%, transparent 75%),
-              radial-gradient(at 0% 100%, ${themeColors?.brand?.teal || '#347989'}10 0%, transparent 70%),
-              radial-gradient(at 50% 50%, ${themeColors?.brand?.teal || '#347989'}03 0%, transparent 100%),
-              #FFFFFF
-            `
-          }}
-        />
-        {/* Elegant Dot Grid Pattern */}
-        <div className="absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage: `radial-gradient(${themeColors?.brand?.teal || '#347989'} 0.8px, transparent 0.8px)`,
-            backgroundSize: '32px 32px'
-          }}
-        />
-      </div>
+    <div className="min-h-screen bg-[#FAFAFA] pb-20">
+      <header className="h-14 px-4 flex items-center gap-2 sticky top-0 z-40 bg-[#FAFAFA]">
+        <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="p-2 -ml-2 text-[#0F172A]">
+          <FiArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-title font-bold text-[#0F172A]">Wallet</h1>
+      </header>
 
-      <div className="relative z-10">
-        {/* Modern Glassmorphism Header */}
-        <header className="sticky top-0 z-40 backdrop-blur-xl bg-white/40 border-b border-black/[0.03] px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => navigate(-1)}
-              className="w-10 h-10 bg-white rounded-xl flex items-center justify-center shadow-sm border border-black/[0.02]"
-            >
-              <FiArrowLeft className="w-5 h-5 text-black" />
-            </button>
-            <h1 className="text-xl font-extrabold text-black tracking-tight">Wallet</h1>
+      <main className="px-4 pt-2">
+        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm">
+          <div className="p-4">
+            <p className="text-body text-slate-500">Wallet balance</p>
+            <p className="text-title font-bold text-[#0F172A]">{wallet ? rupees(wallet.balance) : '—'}</p>
+            {wallet?.penalty > 0 && (
+              <p className="mt-2 text-body font-bold text-orange-600">
+                {rupees(wallet.penalty)} due, added to your next booking
+              </p>
+            )}
           </div>
-          <NotificationBell />
-        </header>
+          <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between">
+            <span className="text-body text-slate-500">Total spent</span>
+            <span className="text-card font-bold text-[#0F172A]">{rupees(history.totalSpent)}</span>
+          </div>
+        </div>
 
-        <main className="px-4 py-6">
-          {/* Referral Banner */}
-          <div className="bg-gray-100 rounded-xl p-4 mb-4 relative overflow-hidden">
-            <div className="relative z-10">
-              <h2 className="text-lg font-bold text-black mb-1">Refer your friends and earn</h2>
-              <p className="text-sm text-gray-700">They get ₹100 and you get ₹100</p>
-            </div>
-            {/* Gift Box Illustration */}
-            <div className="absolute right-4 top-2 z-0">
-              <div className="relative">
-                <div className="w-20 h-20 bg-purple-400 rounded-lg flex items-center justify-center transform rotate-12 shadow-md">
-                  <div className="w-16 h-16 bg-pink-300 rounded-lg flex items-center justify-center">
-                    <span className="text-3xl">🎁</span>
+        <div className="mt-6">
+          <SectionHeading title="History" className="mb-3" />
+
+          <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="group" aria-label="Filter by type">
+            {GROUPS.map((option) => (
+              <button
+                key={option.label}
+                type="button"
+                aria-pressed={filters.group === option.value}
+                onClick={() => setFilter({ group: option.value })}
+                className={`shrink-0 h-9 px-4 rounded-full border text-body font-bold ${filters.group === option.value ? 'bg-[#10AFA5] border-[#10AFA5] text-white' : 'bg-white border-slate-200 text-slate-600'}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          <select
+            aria-label="Filter by period"
+            value={filters.days}
+            onChange={(e) => setFilter({ days: e.target.value })}
+            className="mt-2 h-9 px-3 rounded-xl border border-slate-200 bg-white text-body text-slate-600"
+          >
+            {PERIODS.map((option) => <option key={option.label} value={option.value}>{option.label}</option>)}
+          </select>
+
+          <div className="mt-3 space-y-2">
+            {status === 'loading' && [1, 2, 3].map((i) => (
+              <div key={i} className="h-16 rounded-2xl bg-slate-100 animate-pulse" />
+            ))}
+
+            {status === 'error' && (
+              <div className="text-center py-8 bg-white rounded-2xl border border-slate-100">
+                <p className="text-body text-slate-500">Couldn't load your history.</p>
+                <button type="button" onClick={() => setAttempt((n) => n + 1)} className="mt-2 text-body font-bold text-[#10AFA5]">
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {status === 'ready' && history.items.length === 0 && (
+              <div className="text-center py-8 bg-white rounded-2xl border border-slate-100">
+                <p className="text-body text-slate-500">{filtered ? 'Nothing matches this filter' : 'No wallet activity yet'}</p>
+              </div>
+            )}
+
+            {status === 'ready' && history.items.map((item) => {
+              const moneyIn = MONEY_IN.includes(item.type);
+              const Icon = moneyIn ? FiArrowDownLeft : FiArrowUpRight;
+              return (
+                <div key={item.id} className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-slate-100">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${moneyIn ? 'bg-green-50 text-green-600' : 'bg-slate-100 text-slate-600'}`}>
+                    <Icon className="w-5 h-5" />
                   </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-card font-bold text-[#0F172A] line-clamp-2">{item.description || 'Transaction'}</p>
+                    <p className="text-caption text-slate-500">
+                      {new Date(item.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {item.status && item.status !== 'completed' && (
+                        <span className="ml-2 capitalize font-bold text-orange-600">{item.status}</span>
+                      )}
+                    </p>
+                  </div>
+                  <p className={`text-card font-bold shrink-0 ${moneyIn ? 'text-green-600' : 'text-[#0F172A]'}`}>
+                    {moneyIn ? '+' : '-'}{rupees(item.amount)}
+                  </p>
                 </div>
-                {/* Sparkles */}
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-yellow-300 rounded-full"></div>
-                <div className="absolute -bottom-1 -left-1 w-2 h-2 bg-yellow-200 rounded-full"></div>
-                <div className="absolute top-4 -left-2 w-2 h-2 bg-white rounded-full opacity-80"></div>
-                <div className="absolute bottom-4 -right-2 w-2 h-2 bg-white rounded-full opacity-80"></div>
-              </div>
-            </div>
+              );
+            })}
           </div>
 
-          {/* Main Balance Card */}
-          <div className="bg-gradient-to-r from-gray-900 to-gray-800 rounded-2xl p-6 mb-6 text-white shadow-lg relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-5 rounded-full -mr-16 -mt-16"></div>
-            <div className="absolute bottom-0 left-0 w-24 h-24 bg-white opacity-5 rounded-full -ml-12 -mb-12"></div>
-
-            <div className="relative z-10">
-              <p className="text-gray-400 text-sm font-medium mb-1">Current Balance</p>
-              {/* User Request: Balance should only reflect penalties (negative) */}
-              <h2 className="text-4xl font-bold text-red-400">
-                -₹{transactions
-                  .filter(t => ['penalty', 'fine', 'cancellation_fee', 'debit'].includes(t.type))
-                  .reduce((sum, t) => sum + t.amount, 0)
-                  .toLocaleString('en-IN')} <span className="text-base font-normal text-red-300">(Penalty)</span>
-              </h2>
-            </div>
-          </div>
-
-          {/* Analytics Cards */}
-          <div className="grid grid-cols-2 gap-4 mb-6">
-            <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-              <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center mb-3">
-                <svg className="w-5 h-5 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
-              </div>
-              <p className="text-gray-500 text-xs font-medium">Total Spent</p>
-              <p className="text-lg font-bold text-gray-900">
-                ₹{transactions
-                  .filter(t => ['payment', 'withdrawal', 'platform_fee', 'convenience_fee', 'gst', 'worker_payment', 'cash_collected'].includes(t.type))
-                  .reduce((sum, t) => sum + t.amount, 0)
-                  .toLocaleString('en-IN')}
-              </p>
-            </div>
-
-            <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm">
-              <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center mb-3">
-                <svg className="w-5 h-5 text-orange-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                </svg>
-              </div>
-              <p className="text-gray-500 text-xs font-medium">Total Penalty</p>
-              <p className="text-lg font-bold text-orange-600">
-                ₹{transactions
-                  .filter(t => ['penalty', 'fine', 'cancellation_fee', 'debit'].includes(t.type))
-                  .reduce((sum, t) => sum + t.amount, 0)
-                  .toLocaleString('en-IN')}
-              </p>
-            </div>
-          </div>
-
-          {/* Recent Transactions List */}
-          <div>
-            <h3 className="text-base font-bold text-black mb-3">Recent Transactions</h3>
-            <div className="space-y-3">
-              {loading ? (
-                <div className="text-center py-20">
-                  <LogoLoader fullScreen={false} />
-                  <p className="text-sm text-gray-500 mt-4">Loading transactions...</p>
-                </div>
-              ) : transactions.length === 0 ? (
-                <div className="text-center py-12 bg-gray-50 rounded-xl">
-                  <p className="text-sm text-gray-500">No wallet activity yet</p>
-                </div>
-              ) : (
-                transactions.map((item, index) => {
-                  const date = new Date(item.date);
-                  const formattedDate = date.toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric'
-                  });
-
-                  // Determine styles based on transaction type
-                  let typeStyle = { color: 'text-gray-600', bg: 'bg-gray-100', icon: '•', sign: '' };
-
-                  if (['credit', 'refund', 'topup', 'referral', 'cashback', 'cash_collected'].includes(item.type)) {
-                    // User requested cash_collected in GREEN
-                    typeStyle = { color: 'text-green-600', bg: 'bg-green-50', icon: '↓', sign: '' };
-                    // Note: removed '+' sign for cash_collected to be neutral or just distinct? 
-                    // Usually 'cash_collected' means user GAVE money. 
-                    // But user wants it green.
-                  } else if (['payment', 'withdrawal'].includes(item.type)) {
-                    typeStyle = { color: 'text-red-600', bg: 'bg-red-50', icon: '↑', sign: '-' };
-                  } else if (['penalty', 'fine', 'cancellation_fee', 'debit'].includes(item.type)) {
-                    typeStyle = { color: 'text-orange-600', bg: 'bg-orange-50', icon: '!', sign: '-' };
-                  }
-
-                  return (
-                    <div
-                      key={item.id || index}
-                      className="flex items-center justify-between p-4 bg-white border border-gray-100 rounded-xl shadow-sm hover:shadow-md transition-shadow"
-                    >
-                      <div className="flex items-center gap-3 flex-1">
-                        <div
-                          className={`w-10 h-10 rounded-full flex items-center justify-center ${typeStyle.bg}`}
-                        >
-                          <span className={`text-lg font-bold ${typeStyle.color}`}>
-                            {item.type === 'penalty' ? '!' : typeStyle.sign}
-                          </span>
-                        </div>
-                        <div className="flex-1">
-                          <p className="text-sm font-semibold text-gray-900 line-clamp-1">
-                            {item.description || item.title || 'Transaction'}
-                          </p>
-                          <div className="flex items-center gap-2 mt-1">
-                            <p className="text-xs text-gray-500">{formattedDate}</p>
-                            {item.type && (
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded capitalize ${typeStyle.bg} ${typeStyle.color}`}>
-                                {item.type}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p
-                          className={`text-sm font-bold ${typeStyle.color}`}
-                        >
-                          {typeStyle.sign}₹{item.amount.toLocaleString('en-IN')}
-                        </p>
-                        {item.balanceAfter !== undefined && (
-                          <p className="text-[10px] text-gray-400 mt-0.5">
-                            Bal: ₹{item.balanceAfter.toLocaleString('en-IN')}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </main>
-      </div>
+          {history.pages > 1 && status !== 'error' && (
+            <nav className="mt-4 flex items-center justify-between" aria-label="History pages">
+              <button
+                type="button"
+                disabled={filters.page <= 1 || status === 'loading'}
+                onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))}
+                className="h-10 px-4 rounded-xl border border-slate-200 bg-white text-body font-bold text-slate-700 flex items-center gap-1 disabled:opacity-40"
+              >
+                <FiChevronLeft className="w-4 h-4" /> Previous
+              </button>
+              <span className="text-body text-slate-500">Page {filters.page} of {history.pages}</span>
+              <button
+                type="button"
+                disabled={filters.page >= history.pages || status === 'loading'}
+                onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))}
+                className="h-10 px-4 rounded-xl border border-slate-200 bg-white text-body font-bold text-slate-700 flex items-center gap-1 disabled:opacity-40"
+              >
+                Next <FiChevronRight className="w-4 h-4" />
+              </button>
+            </nav>
+          )}
+        </div>
+      </main>
     </div>
   );
 };

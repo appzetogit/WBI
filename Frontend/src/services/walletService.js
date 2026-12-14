@@ -26,11 +26,7 @@ export const walletService = {
 
   // Get wallet transaction history
   getTransactions: async (params = {}) => {
-    const queryParams = new URLSearchParams();
-    if (params.page) queryParams.append('page', params.page);
-    if (params.limit) queryParams.append('limit', params.limit);
-
-    const response = await api.get(`/user/wallet/transactions${queryParams.toString() ? `?${queryParams.toString()}` : ''}`);
+    const response = await api.get('/user/wallet/transactions', { params });
     return response.data;
   }
 };

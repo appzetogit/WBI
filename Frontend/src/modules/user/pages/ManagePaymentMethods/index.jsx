@@ -3,19 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import {
   FiArrowLeft, FiCreditCard, FiChevronRight, FiSmartphone, FiBriefcase,
-  FiGlobe, FiDollarSign, FiTrash2, FiStar, FiRefreshCw, FiDownload, FiCheck
+  FiGlobe, FiTrash2, FiRefreshCw, FiDownload, FiCheck, FiPlus
 } from 'react-icons/fi';
 import BottomNav from '../../components/layout/BottomNav';
 import userPaymentMethodService from '../../../../services/userPaymentMethodService';
 import { loadRazorpay } from '../../../../utils/loadRazorpay';
 
-const METHOD_META = {
-  upi: { icon: FiSmartphone, color: 'bg-emerald-50 text-emerald-600', title: 'Add new UPI ID', sub: 'Google Pay, PhonePe, Paytm, BHIM' },
-  wallet: { icon: FiBriefcase, color: 'bg-sky-50 text-sky-600', title: 'Link Wallet', sub: 'Amazon Pay, Paytm, MobiKwik' },
-  card: { icon: FiCreditCard, color: 'bg-violet-50 text-violet-600', title: 'Add a card', sub: 'Tokenized via Razorpay — card details never stored on WBI' },
-  netbanking: { icon: FiGlobe, color: 'bg-indigo-50 text-indigo-600', title: 'Select Bank', sub: 'Net Banking via Razorpay' },
-  cod: { icon: FiDollarSign, color: 'bg-orange-50 text-orange-600', title: 'Cash / UPI on Delivery', sub: 'Pay directly to the professional' }
-};
+const METHOD_ICONS = { upi: FiSmartphone, card: FiCreditCard, netbanking: FiGlobe, wallet: FiBriefcase };
 
 const ManagePaymentMethods = () => {
   const navigate = useNavigate();
@@ -23,8 +17,6 @@ const ManagePaymentMethods = () => {
   const [methods, setMethods] = useState([]);
   const [config, setConfig] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [showUpiModal, setShowUpiModal] = useState(false);
-  const [upiId, setUpiId] = useState('');
   const [otpModal, setOtpModal] = useState(null); // { action, id }
   const [otp, setOtp] = useState('');
   const [history, setHistory] = useState([]);
@@ -49,7 +41,7 @@ const ManagePaymentMethods = () => {
     load();
   }, [load]);
 
-  const openRazorpayVault = async (methodType) => {
+  const addMethod = async (methodType) => {
     setBusy(true);
     try {
       await loadRazorpay();
@@ -63,20 +55,19 @@ const ManagePaymentMethods = () => {
           amount: Math.round(d.amount * 100),
           currency: d.currency || 'INR',
           name: 'WBI',
-          description: `Verify ${methodType} (refundable)`,
+          description: 'Verify payment method (refundable)',
           order_id: d.orderId,
           customer_id: d.customerId,
           prefill: d.prefill || {},
           notes: d.notes || {},
           theme: { color: '#0D9488' },
-          method: methodType === 'card' ? { card: true } : undefined,
+          method: { upi: true, card: true, netbanking: false, wallet: false },
           handler: async (response) => {
             try {
               const conf = await userPaymentMethodService.confirmInstrument({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature,
-                methodType
+                razorpay_signature: response.razorpay_signature
               });
               if (conf.success) {
                 toast.success('Payment method saved. Verification amount will be refunded.');
@@ -110,59 +101,12 @@ const ManagePaymentMethods = () => {
     }
   };
 
-  const handleAdd = async (key) => {
-    if (key === 'cod') {
-      const preferred = methods.find((m) => m.type === 'cod_preference' && m.status === 'active');
-      try {
-        setBusy(true);
-        await userPaymentMethodService.setCodPreference(!preferred);
-        toast.success(preferred ? 'COD preference removed' : 'COD set as preferred for eligible bookings');
-        await load();
-      } catch (e) {
-        toast.error(e?.response?.data?.message || 'Failed');
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
-    if (key === 'upi') {
-      setShowUpiModal(true);
-      return;
-    }
-    openRazorpayVault(key);
-  };
-
-  const submitUpi = async () => {
-    if (!upiId.trim()) return toast.error('Enter UPI ID');
-    setBusy(true);
-    try {
-      // Prefer gateway verify (₹1) for tokenisation; fall back to VPA save
-      try {
-        await openRazorpayVault('upi');
-        setShowUpiModal(false);
-        setUpiId('');
-        return;
-      } catch (_) { /* fall through */ }
-      const res = await userPaymentMethodService.verifyUpi(upiId.trim());
-      if (res.success) {
-        toast.success('UPI ID saved');
-        setShowUpiModal(false);
-        setUpiId('');
-        await load();
-      }
-    } catch (e) {
-      toast.error(e?.response?.data?.message || 'Invalid UPI ID');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const requestOtpThen = async (action, id) => {
+  const requestRemove = async (id) => {
     try {
       await userPaymentMethodService.sendSensitiveOtp();
       toast.success('OTP sent to your phone');
       setOtp('');
-      setOtpModal({ action, id });
+      setOtpModal({ id });
     } catch (e) {
       toast.error(e?.response?.data?.message || 'Failed to send OTP');
     }
@@ -172,13 +116,8 @@ const ManagePaymentMethods = () => {
     if (!otpModal) return;
     setBusy(true);
     try {
-      if (otpModal.action === 'default') {
-        await userPaymentMethodService.setDefault(otpModal.id, otp);
-        toast.success('Default payment method updated');
-      } else {
-        await userPaymentMethodService.deleteMethod(otpModal.id, otp);
-        toast.success('Payment method removed');
-      }
+      await userPaymentMethodService.deleteMethod(otpModal.id, otp);
+      toast.success('Payment method removed');
       setOtpModal(null);
       setOtp('');
       await load();
@@ -256,156 +195,69 @@ const ManagePaymentMethods = () => {
   };
 
   const enabledKeys = (config?.methods || []).map((m) => m.key);
-  const codEnabled = config?.cod?.enabled;
-  const codPreferred = methods.some((m) => m.type === 'cod_preference' && m.status === 'active');
-  const savedInstruments = methods.filter((m) => m.type !== 'cod_preference');
+  const addType = ['upi', 'card'].find((key) => enabledKeys.includes(key));
+  const savedInstruments = methods.filter((m) => ['upi', 'card'].includes(m.type));
 
   return (
-    <div className="min-h-screen bg-[#F7F7F8] pb-24 font-[DM_Sans,system-ui,sans-serif]">
-      <div className="max-w-[480px] mx-auto bg-white min-h-screen shadow-[0_0_40px_rgba(0,0,0,0.08)]">
-        <div className="sticky top-0 z-20 bg-white border-b border-gray-100 px-4 py-3 flex items-center gap-3">
-          <button type="button" onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-lg hover:bg-gray-50">
-            <FiArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-lg font-bold text-gray-900 flex-1">Manage payment methods</h1>
-          <button type="button" onClick={load} className="p-2 rounded-lg hover:bg-gray-50" disabled={loading}>
-            <FiRefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-        </div>
+    <div className="min-h-screen bg-[#FAFAFA] pb-24">
+      <header className="h-14 px-4 flex items-center gap-2 sticky top-0 z-20 bg-[#FAFAFA]">
+        <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="p-2 -ml-2 text-[#0F172A]">
+          <FiArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-title font-bold text-[#0F172A]">Payment methods</h1>
+      </header>
 
-        <p className="px-4 pt-3 text-xs text-gray-500 leading-relaxed">
-          {config?.gateway?.verificationNote ||
-            'We will debit ₹1 to verify a new payment method. This will be refunded after verification.'}
-        </p>
+      <main className="px-4 pt-2 space-y-3">
+        <h2 className="text-card font-bold text-[#0F172A]">Saved UPI and cards</h2>
 
-        <div className="px-4 py-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-gray-800">Saved methods</h2>
-            <button type="button" onClick={loadHistory} className="text-xs font-semibold text-teal-700">
-              Payment history
-            </button>
+        {loading ? (
+          <div className="h-16 rounded-2xl bg-slate-100 animate-pulse" />
+        ) : savedInstruments.length === 0 ? (
+          <div className="rounded-2xl bg-white border border-slate-100 py-6 text-center text-body text-slate-500">
+            Nothing saved yet
           </div>
-
-          {loading ? (
-            <div className="py-8 text-center text-sm text-gray-400">Loading…</div>
-          ) : savedInstruments.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-gray-200 p-6 text-center text-sm text-gray-500">
-              No saved payment methods yet
-            </div>
-          ) : (
-            savedInstruments.map((m) => (
-              <div key={m.id} className="rounded-xl bg-white border border-gray-100 shadow-sm p-3 flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${METHOD_META[m.type]?.color || 'bg-gray-50'}`}>
-                  {React.createElement(METHOD_META[m.type]?.icon || FiCreditCard, { className: 'w-5 h-5' })}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-gray-900 truncate">{m.maskedDisplay}</p>
-                  <p className="text-[11px] text-gray-500 capitalize">
-                    {m.type}{m.isDefault ? ' · Default' : ''}{m.isVerified ? ' · Verified' : ''}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  title="Set default"
-                  disabled={m.isDefault || busy}
-                  onClick={() => requestOtpThen('default', m.id)}
-                  className="p-2 text-amber-500 disabled:opacity-30"
-                >
-                  <FiStar className={m.isDefault ? 'fill-current' : ''} />
-                </button>
-                <button
-                  type="button"
-                  title="Delete"
-                  disabled={busy}
-                  onClick={() => requestOtpThen('delete', m.id)}
-                  className="p-2 text-red-500"
-                >
-                  <FiTrash2 />
-                </button>
+        ) : (
+          savedInstruments.map((m) => (
+            <div key={m.id} className="rounded-2xl bg-white border border-slate-100 p-3 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#10AFA5]/10 text-[#10AFA5] flex items-center justify-center shrink-0">
+                {React.createElement(METHOD_ICONS[m.type] || FiCreditCard, { className: 'w-5 h-5' })}
               </div>
-            ))
-          )}
-        </div>
-
-        <div className="px-4 pb-6 space-y-4">
-          <h2 className="text-sm font-bold text-gray-800">Add payment method</h2>
-          {['upi', 'wallet', 'card', 'netbanking'].map((key) => {
-            const meta = METHOD_META[key];
-            const enabled = enabledKeys.includes(key);
-            if (!enabled) return null;
-            const Icon = meta.icon;
-            return (
-              <button
-                key={key}
-                type="button"
-                disabled={busy}
-                onClick={() => handleAdd(key)}
-                className="w-full flex items-center gap-3 p-4 rounded-xl bg-white border border-gray-100 shadow-sm hover:bg-gray-50 text-left disabled:opacity-60"
-              >
-                <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${meta.color}`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-gray-900">{meta.title}</p>
-                  <p className="text-xs text-gray-500">{meta.sub}</p>
-                </div>
-                <FiChevronRight className="text-gray-400" />
+              <div className="flex-1 min-w-0">
+                <p className="text-card font-bold text-[#0F172A] truncate">{m.maskedDisplay}</p>
+                <p className="text-caption text-slate-500">{m.type === 'upi' ? 'UPI' : 'Card'}</p>
+              </div>
+              <button type="button" aria-label="Remove" disabled={busy} onClick={() => requestRemove(m.id)} className="p-2 text-slate-400">
+                <FiTrash2 className="w-4 h-4" />
               </button>
-            );
-          })}
+            </div>
+          ))
+        )}
 
-          {codEnabled && (
+        {addType && (
+          <div>
             <button
               type="button"
               disabled={busy}
-              onClick={() => handleAdd('cod')}
-              className="w-full flex items-center gap-3 p-4 rounded-xl bg-white border border-gray-100 shadow-sm hover:bg-gray-50 text-left"
+              onClick={() => addMethod(addType)}
+              className="w-full h-11 rounded-2xl border border-[#10AFA5] text-[#10AFA5] text-card font-bold flex items-center justify-center gap-2 disabled:opacity-60"
             >
-              <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${METHOD_META.cod.color}`}>
-                <FiDollarSign className="w-5 h-5" />
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-gray-900">{METHOD_META.cod.title}</p>
-                <p className="text-xs text-gray-500">{METHOD_META.cod.sub}</p>
-              </div>
-              <span className={`text-[10px] font-bold px-2 py-1 rounded-full ${codPreferred ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
-                {codPreferred ? 'PREFERRED' : 'AVAILABLE'}
-              </span>
+              <FiPlus className="w-4 h-4" /> Add UPI or card
             </button>
-          )}
-        </div>
-      </div>
-
-      {showUpiModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40">
-          <div className="bg-white w-full max-w-[480px] rounded-t-2xl p-5 space-y-3">
-            <h3 className="font-bold text-gray-900">Add UPI ID</h3>
-            <p className="text-xs text-gray-500">You can verify via Razorpay Checkout (recommended) or save a VPA.</p>
-            <input
-              value={upiId}
-              onChange={(e) => setUpiId(e.target.value)}
-              placeholder="name@upi"
-              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
-            />
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setShowUpiModal(false)} className="flex-1 py-2.5 rounded-xl border text-sm font-semibold">
-                Cancel
-              </button>
-              <button type="button" disabled={busy} onClick={submitUpi} className="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold">
-                Continue
-              </button>
-            </div>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => { setShowUpiModal(false); openRazorpayVault('upi'); }}
-              className="w-full py-2 text-xs font-semibold text-teal-700"
-            >
-              Verify with ₹1 Razorpay payment instead
-            </button>
+            <p className="mt-2 text-caption text-slate-500 text-center">
+              {config?.gateway?.verificationNote ||
+                'We will debit ₹1 to verify a new payment method. This will be refunded after verification.'}
+            </p>
           </div>
-        </div>
-      )}
+        )}
+
+        <button
+          type="button"
+          onClick={loadHistory}
+          className="w-full rounded-2xl bg-white border border-slate-100 p-4 flex items-center justify-between text-card font-bold text-[#0F172A]"
+        >
+          Payment history <FiChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+      </main>
 
       {otpModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

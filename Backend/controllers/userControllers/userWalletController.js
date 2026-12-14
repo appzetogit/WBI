@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../../models/User');
 const { validationResult } = require('express-validator');
 const { createOrder } = require('../../services/razorpayService');
@@ -21,7 +22,9 @@ const getWalletBalance = async (req, res) => {
     res.status(200).json({
       success: true,
       data: {
-        balance: user.wallet.balance || 0
+        balance: user.wallet.balance || 0,
+        // Unpaid cancellation fees, charged with the next booking
+        penalty: user.wallet.penalty || 0
       }
     });
   } catch (error) {
@@ -176,27 +179,46 @@ const verifyWalletTopup = async (req, res) => {
   }
 };
 
+// History filters. 'debit' is how a booking paid from the wallet is recorded.
+const HISTORY_GROUPS = {
+  payments: ['payment', 'debit', 'platform_fee', 'convenience_fee', 'gst', 'cash_collected'],
+  refunds: ['refund'],
+  added: ['credit']
+};
+
 /**
  * Get wallet transaction history
+ * Query: page, limit (max 50), group (payments|refunds|added), days
  */
 const getWalletTransactions = async (req, res) => {
   try {
     const userId = req.user.id;
-    const { page = 1, limit = 20 } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const days = parseInt(req.query.days, 10);
 
     const Transaction = require('../../models/Transaction');
 
-    // Pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const filter = { userId };
+    if (Object.hasOwn(HISTORY_GROUPS, req.query.group)) {
+      filter.type = { $in: HISTORY_GROUPS[req.query.group] };
+    }
+    if (days > 0) {
+      filter.createdAt = { $gte: new Date(Date.now() - days * 24 * 60 * 60 * 1000) };
+    }
 
-    // Get transactions
-    const transactions = await Transaction.find({ userId })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(parseInt(limit));
-
-    // Get total count
-    const total = await Transaction.countDocuments({ userId });
+    const [transactions, total, spent] = await Promise.all([
+      Transaction.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit),
+      Transaction.countDocuments(filter),
+      // Over the whole history, not just the page on screen
+      Transaction.aggregate([
+        { $match: { userId: new mongoose.Types.ObjectId(userId), type: { $in: HISTORY_GROUPS.payments }, status: 'completed' } },
+        { $group: { _id: null, total: { $sum: '$amount' } } }
+      ])
+    ]);
 
     // Format transactions
     const formattedTransactions = transactions.map(txn => ({
@@ -212,12 +234,8 @@ const getWalletTransactions = async (req, res) => {
     res.status(200).json({
       success: true,
       data: formattedTransactions,
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        total,
-        pages: Math.ceil(total / parseInt(limit))
-      }
+      summary: { totalSpent: spent[0]?.total || 0 },
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
     });
   } catch (error) {
     console.error('Get wallet transactions error:', error);
