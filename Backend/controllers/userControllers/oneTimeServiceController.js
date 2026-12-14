@@ -324,67 +324,32 @@ exports.getWishlistStatus = async (req, res) => {
   }
 };
 
-// Get sub-services for a service (and optionally filtered by brandId)
+// The items a customer can add for a service: its Packages, as set in the admin.
+// (Served as "sub-services" because that is the address the app calls.)
 exports.getServiceSubServices = async (req, res) => {
   try {
     const { serviceId } = req.params;
     const { brandId } = req.query;
+    const mongoose = require('mongoose');
 
-    const OneTimeSubService = require('../../models/OneTimeSubService');
-
-    let query = { serviceId, isActive: true };
-
-    if (brandId && brandId !== 'other') {
-      const mongoose = require('mongoose');
-      if (mongoose.Types.ObjectId.isValid(brandId)) {
-        // Find sub-services matching this specific brand, OR generic ones (brandId is null)
-        query.$or = [
-          { brandId: brandId },
-          { brandId: null }
-        ];
-      } else {
-        query.brandId = null;
-      }
+    // A package with no brands is for everyone; otherwise only for the brands listed
+    const forEveryone = { 'brandIds.0': { $exists: false } };
+    const query = { serviceId, isActive: true };
+    if (mongoose.Types.ObjectId.isValid(brandId)) {
+      query.$or = [forEveryone, { brandIds: brandId }];
     } else {
-      query.brandId = null;
+      Object.assign(query, forEveryone);
     }
 
-    let subServices = await OneTimeSubService.find(query).sort({ sortOrder: 1, name: 1 });
-    
-    let data = [];
-    if (subServices.length > 0) {
-      data = subServices.map(item => ({
-        subServiceId: item._id,
-        name: item.name,
-        description: item.description,
-        price: item.price,
-        isDefault: item.isDefault,
-        sortOrder: item.sortOrder
-      }));
-    } else {
-      const ServicePackage = require('../../models/ServicePackage');
-      const packagesQuery = { serviceId, isActive: true };
-      
-      if (brandId && brandId !== 'other') {
-        const mongoose = require('mongoose');
-        if (mongoose.Types.ObjectId.isValid(brandId)) {
-          packagesQuery.$or = [
-            { brandIds: brandId },
-            { brandIds: { $size: 0 } }
-          ];
-        }
-      }
-      
-      const packages = await ServicePackage.find(packagesQuery).sort({ isRequired: -1, sortOrder: 1, name: 1 });
-      data = packages.map(pkg => ({
-        subServiceId: pkg._id,
-        name: pkg.name,
-        description: pkg.description || 'Standard basic package',
-        price: pkg.price,
-        isDefault: true, // Default check basic service package
-        sortOrder: pkg.sortOrder
-      }));
-    }
+    const packages = await ServicePackage.find(query).sort({ isRequired: -1, sortOrder: 1, name: 1 });
+    let data = packages.map(pkg => ({
+      subServiceId: pkg._id,
+      name: pkg.name,
+      description: pkg.description || '',
+      price: pkg.price,
+      isDefault: Boolean(pkg.isRequired),
+      sortOrder: pkg.sortOrder
+    }));
 
     const issueIds = String(req.query.issueIds || '')
       .split(',')

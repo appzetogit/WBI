@@ -149,8 +149,7 @@ exports.getIssuesByService = async (req, res) => {
 exports.getServiceItemNames = async (req, res) => {
   try {
     const query = { serviceId: req.params.serviceId, isActive: true };
-    let names = await OneTimeSubService.distinct('name', query);
-    if (names.length === 0) names = await ServicePackage.distinct('name', query);
+    const names = await ServicePackage.distinct('name', query);
     res.status(200).json({ success: true, data: names.sort() });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
