@@ -26,19 +26,26 @@ const LiveBookingCard = ({ hasBottomNav }) => {
   const getStatusInfo = (status) => {
     switch (status?.toUpperCase()) {
       case 'ASSIGNED':
+      case 'WORKER_ASSIGNED':
         return { label: 'Worker Assigned', icon: FiCheckCircle, color: 'bg-blue-500', sub: 'Worker will start journey soon' };
       case 'STARTED':
       case 'JOURNEY_STARTED':
         return { label: 'Worker on the Way', icon: FiNavigation, color: 'bg-orange-500', sub: 'Track location live', pulse: true };
+      case 'ARRIVED':
+        return { label: 'Worker Arrived', icon: FiMapPin, color: 'bg-teal-500', sub: 'Share start OTP to begin', pulse: true };
       case 'VISITED':
         return { label: 'Reached & Started Work', icon: FiMapPin, color: 'bg-green-500', sub: 'At your location • Work Started' };
       case 'IN_PROGRESS':
+      case 'SERVICE_STARTED':
         return { label: 'Reached & Working', icon: FiTool, color: 'bg-purple-500', sub: 'Work successfully started' };
       case 'WORK_DONE':
+      case 'COMPLETED_PENDING_PAYMENT':
+      case 'PAYMENT_INITIATED':
         return { label: 'Work Completed', icon: FiCheckCircle, color: 'bg-green-600', sub: 'Review payment details' };
       // New Finding Status
       case 'REQUESTED':
       case 'SEARCHING':
+      case 'SEARCHING_WORKER':
         return { label: 'Finding Nearby Vendors', icon: FiClock, color: 'bg-teal-500', sub: 'Scanning within 10km...', pulse: true };
       default:
         return null;
@@ -51,6 +58,11 @@ const LiveBookingCard = ({ hasBottomNav }) => {
     if (socket && typeof socket.on === 'function') {
       socket.on('booking_updated', fetchActiveBooking);
       socket.on('notification', fetchActiveBooking);
+      socket.on('booking:workerAccepted', fetchActiveBooking);
+      socket.on('booking:onTheWay', fetchActiveBooking);
+      socket.on('booking:arrived', fetchActiveBooking);
+      socket.on('booking:serviceStarted', fetchActiveBooking);
+      socket.on('booking:completed', fetchActiveBooking);
     }
 
     // Poll every 30 seconds for updates
@@ -60,6 +72,11 @@ const LiveBookingCard = ({ hasBottomNav }) => {
       if (socket && typeof socket.off === 'function') {
         socket.off('booking_updated', fetchActiveBooking);
         socket.off('notification', fetchActiveBooking);
+        socket.off('booking:workerAccepted', fetchActiveBooking);
+        socket.off('booking:onTheWay', fetchActiveBooking);
+        socket.off('booking:arrived', fetchActiveBooking);
+        socket.off('booking:serviceStarted', fetchActiveBooking);
+        socket.off('booking:completed', fetchActiveBooking);
       }
     };
   }, [socket]);
@@ -81,7 +98,22 @@ const LiveBookingCard = ({ hasBottomNav }) => {
           // Hide LiveBookingCard if status is WORK_DONE and review is already done
           if (s === 'WORK_DONE' && b.rating) return false;
 
-          return ['ASSIGNED', 'STARTED', 'JOURNEY_STARTED', 'VISITED', 'IN_PROGRESS', 'WORK_DONE', 'SEARCHING', 'REQUESTED'].includes(s);
+          return [
+            'ASSIGNED',
+            'WORKER_ASSIGNED',
+            'STARTED',
+            'JOURNEY_STARTED',
+            'ARRIVED',
+            'VISITED',
+            'IN_PROGRESS',
+            'SERVICE_STARTED',
+            'WORK_DONE',
+            'COMPLETED_PENDING_PAYMENT',
+            'PAYMENT_INITIATED',
+            'SEARCHING',
+            'SEARCHING_WORKER',
+            'REQUESTED'
+          ].includes(s);
         });
         setActiveBooking(ongoing || null);
       }
@@ -137,9 +169,11 @@ const LiveBookingCard = ({ hasBottomNav }) => {
         transition={{ type: 'spring', stiffness: 200, damping: 20 }}
         onClick={() => {
           const status = activeBooking.status?.toUpperCase();
-          // If worker is on the way, go to tracking map
-          if (status === 'STARTED' || status === 'JOURNEY_STARTED') {
+          // If worker is on the way or at location, go to tracking map
+          if (['STARTED', 'JOURNEY_STARTED', 'ARRIVED', 'SERVICE_STARTED', 'VISITED', 'IN_PROGRESS'].includes(status)) {
             navigate(`/user/booking/${activeBooking._id || activeBooking.id}/track`);
+          } else if (status === 'SEARCHING_WORKER') {
+            navigate(`/user/booking/searching/${activeBooking._id || activeBooking.id}`);
           } else if (status === 'SEARCHING' || status === 'REQUESTED') {
             navigate(`/user/booking-confirmation/${activeBooking._id || activeBooking.id}`);
           } else {
@@ -190,7 +224,7 @@ const LiveBookingCard = ({ hasBottomNav }) => {
           </div>
 
           {/* Action Arrow or Pay Button */}
-          {activeBooking.status?.toUpperCase() === 'WORK_DONE' && !activeBooking.cashCollected ? (
+          {['WORK_DONE', 'COMPLETED_PENDING_PAYMENT'].includes(activeBooking.status?.toUpperCase()) && !activeBooking.cashCollected && activeBooking.paymentStatus !== 'success' ? (
             <button
               onClick={(e) => {
                 e.stopPropagation();

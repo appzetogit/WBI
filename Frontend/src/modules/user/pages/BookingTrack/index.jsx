@@ -318,11 +318,21 @@ const BookingTrack = () => {
       socket.on('live_location_update', handleLocationUpdate);
       socket.on('booking_updated', handleBookingUpdate);
       socket.on('notification', handleBookingUpdate);
+      socket.on('booking:workerAccepted', handleBookingUpdate);
+      socket.on('booking:onTheWay', handleBookingUpdate);
+      socket.on('booking:arrived', handleBookingUpdate);
+      socket.on('booking:serviceStarted', handleBookingUpdate);
+      socket.on('booking:completed', handleBookingUpdate);
 
       return () => {
         socket.off('live_location_update', handleLocationUpdate);
         socket.off('booking_updated', handleBookingUpdate);
         socket.off('notification', handleBookingUpdate);
+        socket.off('booking:workerAccepted', handleBookingUpdate);
+        socket.off('booking:onTheWay', handleBookingUpdate);
+        socket.off('booking:arrived', handleBookingUpdate);
+        socket.off('booking:serviceStarted', handleBookingUpdate);
+        socket.off('booking:completed', handleBookingUpdate);
       };
     }
   }, [socket, id]);
@@ -796,7 +806,17 @@ const BookingTrack = () => {
               <span className="w-2 h-2 rounded-full bg-teal-600 animate-pulse"></span>
               {duration ? `Arriving in ${duration}` : 'Calculating time...'}
             </p>
-            <h2 className="text-2xl font-black text-gray-900 tracking-tight">On the way</h2>
+            <h2 className="text-2xl font-black text-gray-900 tracking-tight">
+              {(() => {
+                const s = booking?.status?.toLowerCase();
+                if (s === 'worker_assigned' || s === 'assigned' || s === 'confirmed') return 'Technician Assigned';
+                if (s === 'arrived' || s === 'visited') return 'Technician Arrived';
+                if (s === 'service_started' || s === 'in_progress') return 'Service in Progress';
+                if (s === 'work_done' || s === 'completed_pending_payment') return 'Work Completed';
+                if (s === 'completed' || s === 'closed' || s === 'paid') return 'Booking Completed';
+                return 'On the way';
+              })()}
+            </h2>
           </div>
           {distance && (
             <div className="text-right">
@@ -827,7 +847,7 @@ const BookingTrack = () => {
         </div>
 
         {/* Arrival OTP - New Premium Display */}
-        {(booking?.visitOtp || booking?.arrivalOTP) && ['confirmed', 'assigned', 'journey_started'].includes(booking?.status?.toLowerCase()) && (
+        {(booking?.visitOtp || booking?.arrivalOTP) && ['confirmed', 'assigned', 'worker_assigned', 'journey_started', 'arrived'].includes(booking?.status?.toLowerCase()) && (
           <div className="mb-3 relative overflow-hidden rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 p-3 shadow-lg">
             <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -translate-y-10 translate-x-10 blur-xl"></div>
             <div className="relative z-10 flex items-center justify-between gap-3">
@@ -851,15 +871,21 @@ const BookingTrack = () => {
           </div>
         )}
 
-        {/* Professional Arrived Notification */}
-        {booking?.status?.toLowerCase() === 'visited' && !(booking.arrivalOTP || booking.visitOtp) && (
+        {/* Professional Arrived / Service Started Notification */}
+        {['visited', 'arrived', 'service_started', 'in_progress'].includes(booking?.status?.toLowerCase()) && !(booking.arrivalOTP || booking.visitOtp) && (
           <div className="mb-4 relative overflow-hidden rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-700 p-4 shadow-lg flex items-center gap-4">
             <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 shrink-0">
               <FiCheckCircle className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider">Professional Arrived</h3>
-              <p className="text-[10px] text-teal-50">Expert is starting the work now.</p>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                {booking?.status?.toLowerCase() === 'arrived' ? 'Professional Arrived' : 'Service in Progress'}
+              </h3>
+              <p className="text-[10px] text-teal-50">
+                {booking?.status?.toLowerCase() === 'arrived'
+                  ? 'Please share the start OTP with your expert.'
+                  : 'Expert is working on your service.'}
+              </p>
             </div>
           </div>
         )}
@@ -901,7 +927,7 @@ const BookingTrack = () => {
         )}
 
         {/* Waiting for Vendor to initiate Payment */}
-        {!booking?.customerConfirmationOTP && booking?.status?.toLowerCase() === 'work_done' && !booking?.cashCollected && (
+        {!booking?.customerConfirmationOTP && !booking?.paymentOtp && !(Number(booking?.finalAmount) > 0) && booking?.paymentStatus !== 'success' && ['work_done', 'completed_pending_payment'].includes(booking?.status?.toLowerCase()) && !booking?.cashCollected && (
           <div className="bg-white rounded-2xl p-4 shadow-lg border border-teal-100 mb-4 flex items-center gap-4 relative overflow-hidden">
             <div className="absolute top-0 right-0 w-20 h-20 bg-teal-50 rounded-full -translate-y-10 translate-x-10 blur-2xl"></div>
             <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center shrink-0 border border-teal-100">
@@ -914,8 +940,8 @@ const BookingTrack = () => {
           </div>
         )}
 
-        {/* Final Payment Card - Show when work is done AND bill is finalized (OTP exists) */}
-        {(booking?.customerConfirmationOTP || booking?.paymentStatus === 'success') && booking?.status?.toLowerCase() === 'work_done' && !booking?.cashCollected && (
+        {/* Final Payment Card - Show when work is done AND bill is finalized or OTP exists */}
+        {(booking?.customerConfirmationOTP || booking?.paymentOtp || booking?.paymentStatus === 'success' || Number(booking?.finalAmount) > 0) && ['work_done', 'completed_pending_payment'].includes(booking?.status?.toLowerCase()) && !booking?.cashCollected && (
           <div
             onClick={() => setShowPaymentModal(true)}
             className={`mb-4 relative overflow-hidden rounded-2xl p-5 shadow-lg cursor-pointer active:scale-[0.98] transition-all ${booking?.paymentStatus === 'success'
