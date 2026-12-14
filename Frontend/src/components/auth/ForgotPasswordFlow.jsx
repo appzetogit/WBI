@@ -5,13 +5,22 @@ import { toast } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { sharedAuthService } from '../../services/authService';
 
-const ForgotPasswordFlow = ({ role = 'user', loginRoute = '/user', isInline = false }) => {
+const ForgotPasswordFlow = ({
+  role = 'user',
+  loginRoute = `/${role}/login`,
+  isInline = false,
+  identifier: initialIdentifier = '',
+  onBack,
+  onSuccess
+}) => {
   const navigate = useNavigate();
+  // A login page that shows this flow in place passes its own way back
+  const goToLogin = (done) => (done ? done() : navigate(loginRoute));
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   
   // State
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(initialIdentifier);
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -230,7 +239,7 @@ const ForgotPasswordFlow = ({ role = 'user', loginRoute = '/user', isInline = fa
                 </form>
 
                 <div className="mt-6 text-center">
-                  <button onClick={() => navigate(loginRoute)} className="text-sm font-medium text-blue-600 hover:text-blue-500">
+                  <button onClick={() => goToLogin(onBack)} className="text-sm font-medium text-blue-600 hover:text-blue-500">
                     Back to Login
                   </button>
                 </div>
@@ -364,7 +373,7 @@ const ForgotPasswordFlow = ({ role = 'user', loginRoute = '/user', isInline = fa
                 <h2 className="text-2xl font-bold text-gray-900 mb-4">Password Reset!</h2>
                 <p className="text-gray-500 mb-8">Your password has been successfully reset. Click below to log in magically.</p>
                 <button
-                  onClick={() => navigate(loginRoute)}
+                  onClick={() => goToLogin(onSuccess)}
                   className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all"
                 >
                   Continue to Login
