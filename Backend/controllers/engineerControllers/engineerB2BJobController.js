@@ -32,6 +32,9 @@ const openOfferFilter = (engineerId) => ({
   status: { $in: ['pending', 'searching_engineer'] }
 });
 
+// The dashboard lists offers too and must follow the same rule.
+exports.openOfferFilter = openOfferFilter;
+
 const { advanceEngineerJob: advanceFieldJob } = require('../../services/jobAssignment.service');
 
 const SPARE_PARTS_REASONS = ['Spare Parts', 'Spare Parts Required', 'Parts Unavailable'];

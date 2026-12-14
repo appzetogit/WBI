@@ -7,6 +7,7 @@ const VendorOpsJob = require('../../models/VendorOpsJob');
 const B2BJob = require('../../models/B2BJob');
 const Transaction = require('../../models/Transaction');
 const { BOOKING_STATUS } = require('../../utils/constants');
+const { openOfferFilter } = require('./engineerB2BJobController');
 
 // A job document exists in one of these statuses while it's actively being
 // worked (accepted through completion submission) — mirrors the real
@@ -131,12 +132,10 @@ const getDashboardStats = async (req, res) => {
         assignedTo: engineer._id,
         status: 'completed'
       }),
-      // Both jobs already assigned to this engineer AND jobs merely offered
-      // to them (notifiedEngineers, awaiting accept/reject) — a B2B/freelancer
-      // job offer must show up here the same way a fresh booking or ops job
-      // offer does, not only after acceptance.
+      // Jobs assigned to this engineer and offers still open to them. An offer
+      // someone else has taken must drop off, or opening it says "Job not found".
       B2BJob.find({
-        $or: [{ assignedTo: engineer._id }, { notifiedEngineers: engineer._id }]
+        $or: [{ assignedTo: engineer._id }, openOfferFilter(engineer._id)]
       })
         .sort({ createdAt: -1 })
         .limit(5)

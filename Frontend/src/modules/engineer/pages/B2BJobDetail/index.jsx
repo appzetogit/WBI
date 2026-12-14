@@ -86,7 +86,7 @@ const B2BJobDetail = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
 
   // Fetch B2B Job Detail
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, error: loadError, refetch } = useQuery({
     queryKey: ['engineerB2BJobDetail', jobId],
     queryFn: () => engineerService.getB2BJobById(jobId),
     staleTime: 1000 * 10,
@@ -366,6 +366,20 @@ const B2BJobDetail = () => {
     return (
       <div className="min-h-screen flex justify-center items-center bg-[#F8FCFC]">
         <LogoLoader />
+      </div>
+    );
+  }
+
+  // Only a 404 means the job is gone or not yours; anything else can be retried.
+  if (!job && loadError && loadError.response?.status !== 404) {
+    return (
+      <div className="min-h-screen p-4 flex flex-col items-center justify-center bg-[#F8FCFC] text-center space-y-4">
+        <FiAlertTriangle className="w-12 h-12 text-amber-500" />
+        <h2 className="text-lg font-bold text-gray-900">Couldn't load this job</h2>
+        <p className="text-xs text-gray-500 max-w-xs">{getUserFacingError(loadError, 'Check your connection and try again.')}</p>
+        <button onClick={() => refetch()} className="px-4 py-2 bg-[#10AFA5] text-white font-bold text-xs rounded-xl">
+          Try again
+        </button>
       </div>
     );
   }
