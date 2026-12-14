@@ -7,6 +7,7 @@ import ProtectedRoute from '../../../components/auth/ProtectedRoute';
 import PublicRoute from '../../../components/auth/PublicRoute';
 import LogoLoader from '../../../components/common/LogoLoader';
 import GlobalWorkerJobAlert from '../components/common/GlobalWorkerJobAlert';
+import ScrollManager from '../../../components/common/ScrollManager';
 
 const Login = lazy(() => import('../pages/login'));
 const ForgotPassword = lazy(() => import('../pages/ForgotPassword'));
@@ -87,6 +88,8 @@ const EngineerRoutes = () => {
 
   return (
     <ErrorBoundary>
+      {/* Each page opens at the top; going back returns to where you were. */}
+      <ScrollManager />
       {/* Main content area - leaves space for bottom nav when needed */}
       <div className={`min-h-screen bg-[#F8FCFC] ${shouldShowBottomNav ? "pb-20" : ""}`}>
             <Routes>

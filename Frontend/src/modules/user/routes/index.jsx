@@ -7,7 +7,7 @@ import CartBar from '../components/common/CartBar';
 import { useBookingCarts } from '../services/bookingCart';
 import Footer from '../components/layout/Footer';
 import ErrorBoundary from '../components/common/ErrorBoundary';
-import ScrollManager from '../components/common/ScrollManager';
+import ScrollManager from '../../../components/common/ScrollManager';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute';
 import PublicRoute from '../../../components/auth/PublicRoute';
 import useAppNotifications from '../../../hooks/useAppNotifications.jsx';

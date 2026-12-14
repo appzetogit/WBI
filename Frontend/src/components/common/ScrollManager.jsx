@@ -7,7 +7,7 @@ const MAX_WAIT_MS = 8000;
 const SETTLE_MS = 600;
 
 /**
- * All user pages share the window scroll, so without this a new page opens
+ * Pages share the window scroll, so without this a new page opens
  * wherever the previous one was. New pages start at the top; going back or
  * forward returns to where that page was left.
  */
