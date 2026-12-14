@@ -398,12 +398,10 @@ const BookingDetails = () => {
   const handleCancelBooking = async () => {
     // Check if journey has started to determine if a fee applies
     const journeyStarted = ['journey_started', 'visited', 'in_progress'].includes(booking.status?.toLowerCase());
-    const cancellationFee = booking.visitingCharges || 49;
-
     const modalTitle = journeyStarted ? 'Cancellation Fee Applies' : 'Cancel Booking';
     const modalMessage = journeyStarted
-      ? `The service agent has already started their journey. Cancelling now will incur a fee of ₹${cancellationFee}, which will be deducted from your wallet or refund amount. Do you want to proceed?`
-      : 'Are you sure you want to cancel this booking? You will receive a full refund if applicable. This action cannot be undone.';
+      ? 'The professional is already on the way, so a cancellation fee applies. It is deducted from your refund, or added to your next booking if you have not paid.'
+      : 'Are you sure you want to cancel this booking? Anything you have paid goes back the way you paid it. This action cannot be undone.';
 
     setConfirmDialog({
       isOpen: true,
@@ -414,13 +412,13 @@ const BookingDetails = () => {
         try {
           const response = await bookingService.cancel(booking._id || booking.id, 'Cancelled by user');
           if (response.success) {
-            toast.success('Booking cancelled successfully');
+            toast.success(response.message || 'Booking cancelled');
             loadBooking();
           } else {
             toast.error(response.message || 'Failed to cancel booking');
           }
         } catch (error) {
-          toast.error('Failed to cancel booking. Please try again.');
+          toast.error(error.response?.data?.message || 'Failed to cancel booking. Please try again.');
         }
       }
     });

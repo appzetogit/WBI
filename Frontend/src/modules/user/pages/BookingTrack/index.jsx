@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { GoogleMap, useJsApiLoader, DirectionsRenderer, OverlayView, PolylineF } from '@react-google-maps/api';
 import { FiArrowLeft, FiNavigation, FiMapPin, FiCrosshair, FiPhone, FiUser, FiStar, FiShield, FiKey, FiCheckCircle, FiLoader, FiDollarSign, FiMaximize, FiMinimize, FiClock } from 'react-icons/fi';
 import { bookingService } from '../../../../services/bookingService';
+import { walletService } from '../../../../services/walletService';
 import { paymentService } from '../../../../services/paymentService';
 import { toast } from 'react-hot-toast';
 import { useAppNotifications } from '../../../../hooks/useAppNotifications';
@@ -61,6 +62,28 @@ const BookingTrack = () => {
   const [isNavigationMode, setIsNavigationMode] = useState(false);
 
   const [paying, setPaying] = useState(false);
+  const [walletBalance, setWalletBalance] = useState(0);
+
+  useEffect(() => {
+    walletService.getBalance()
+      .then((res) => { if (res.success) setWalletBalance(res.data.balance || 0); })
+      .catch(() => { /* wallet button stays hidden */ });
+  }, []);
+
+  const handleWalletPayment = async () => {
+    if (paying) return;
+    setPaying(true);
+    try {
+      const response = await paymentService.processWalletPayment(booking._id || booking.id);
+      if (!response.success) throw new Error(response.message);
+      toast.success('Paid from your wallet');
+      navigate(`/user/booking/${booking._id || booking.id}`);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || 'Wallet payment failed');
+    } finally {
+      setPaying(false);
+    }
+  };
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
 
@@ -76,7 +99,7 @@ const BookingTrack = () => {
         amount: Math.round((booking.finalAmount || 0) * 100),
         currency: 'INR',
         order_id: booking.razorpayOrderId,
-        name: 'Appzeto',
+        name: 'WBI',
         description: `Payment for ${booking.serviceName}`,
         handler: async function (response) {
           toast.loading('Verifying payment...');
@@ -127,7 +150,7 @@ const BookingTrack = () => {
         amount: orderResponse.data.amount * 100,
         currency: orderResponse.data.currency || 'INR',
         order_id: orderResponse.data.orderId,
-        name: 'Appzeto',
+        name: 'WBI',
         description: `Payment for ${booking.serviceName}`,
         handler: async function (response) {
           toast.loading('Verifying payment...');
@@ -977,6 +1000,16 @@ const BookingTrack = () => {
                     <FiDollarSign className="w-4 h-4" />
                     Pay Online Now
                   </button>
+
+                  {booking?.finalAmount > 0 && walletBalance >= booking.finalAmount && (
+                    <button
+                      onClick={handleWalletPayment}
+                      disabled={paying}
+                      className="w-full mt-3 py-3 rounded-xl border border-white/40 text-white font-bold text-sm active:scale-95 transition-all disabled:opacity-60"
+                    >
+                      Pay from wallet (₹{walletBalance.toLocaleString('en-IN')})
+                    </button>
+                  )}
 
                   {/* Only when a real OTP exists — never a placeholder the professional could be told */}
                   {(booking?.customerConfirmationOTP || booking?.paymentOtp) && (

@@ -12,6 +12,7 @@ const { validationResult } = require('express-validator');
 const { BOOKING_STATUS, PAYMENT_STATUS } = require('../../utils/constants');
 const { createNotification } = require('../notificationControllers/notificationController');
 const { sendNotificationToUser, sendNotificationToVendor, sendNotificationToWorker } = require('../../services/firebaseAdmin');
+const { refundBooking } = require('../../services/bookingRefund.service');
 
 /**
  * Create a new booking
@@ -530,9 +531,7 @@ const cancelBooking = async (req, res) => {
     }
 
     // --- REFUND & CANCELLATION FEE LOGIC ---
-    let refundAmount = 0;
     let cancellationFee = 0;
-    let refundMessage = '';
 
     // Fetch dynamic cancellation penalty from Settings
     const Settings = require('../../models/Settings');
@@ -546,88 +545,74 @@ const cancelBooking = async (req, res) => {
       console.error('Error fetching settings for cancellation penalty:', err);
     }
 
+    // Free until the professional sets off; a fee after that
     const hasStartedJourney = !!booking.journeyStartedAt;
-    const isPaid = booking.paymentStatus === PAYMENT_STATUS.SUCCESS;
-    const isWalletOrOnline = ['wallet', 'razorpay', 'upi', 'card'].includes(booking.paymentMethod);
-    const isCash = booking.paymentMethod === 'cash';
-
+    const hasReached = !!booking.visitedAt || booking.status === 'visited';
     if (hasStartedJourney) {
-      // SCENARIO: Worker/Vendor already started journey
+      cancellationFee = hasReached ? (booking.visitingCharges || 49) : settingsPenalty;
+    }
 
-      const hasReached = !!booking.visitedAt || booking.status === 'visited';
+    // Claim the cancellation first, so two taps cannot refund twice
+    const previousStatus = booking.status;
+    const claimed = await Booking.findOneAndUpdate(
+      { _id: booking._id, status: { $nin: [BOOKING_STATUS.CANCELLED, BOOKING_STATUS.COMPLETED] } },
+      { $set: { status: BOOKING_STATUS.CANCELLED } }
+    );
+    if (!claimed) {
+      return res.status(400).json({ success: false, message: 'Booking is already cancelled' });
+    }
 
-      if (hasReached) {
-        // Professional Reached -> Full Visiting Charges
-        cancellationFee = booking.visitingCharges || 49;
-      } else {
-        // Before Arrival (Journey Started) -> Dynamic Penalty
-        cancellationFee = settingsPenalty;
-      }
+    const isPaid = booking.paymentStatus === PAYMENT_STATUS.SUCCESS;
+    // Cash handed to the professional cannot be sent back from here
+    const paidToPlatform = isPaid && !booking.cashCollected
+      && !['cash', 'pay_at_home', 'plan_benefit'].includes(booking.paymentMethod);
+    // An older due that this bill included stays paid
+    const carriedDue = Number(booking.penalty) || 0;
 
-      if (isPaid && isWalletOrOnline) {
-        // User paid upfront -> Refund (Total - Fee)
-        refundAmount = Math.max(0, booking.finalAmount - cancellationFee);
-        refundMessage = `Booking cancelled after ${hasReached ? 'professional arrival' : 'journey start'}. Refund of ₹${refundAmount} initiated (Cancellation Fee: ₹${cancellationFee} deducted).`;
-      } else {
-        // User hasn't paid (e.g. COD or pending) -> Add Penalty to Wallet for Next Booking
-        refundAmount = 0;
-        refundMessage = `Booking cancelled after ${hasReached ? 'professional arrival' : 'journey start'}. A cancellation fee of ₹${cancellationFee} has been added to your account and will be charged on your next booking.`;
+    let refund = null;
+    if (paidToPlatform) {
+      const refundAmount = Math.round(Math.max(0,
+        Number(booking.finalAmount || 0) - cancellationFee - carriedDue - Number(booking.refundedAmount || 0)
+      ) * 100) / 100;
 
-        // We will add this to user.wallet.penalty below
-      }
-    } else {
-      // SCENARIO: Cancelled before journey start
-      // Policy: Full Refund
-      cancellationFee = 0;
-
-      if (isPaid && isWalletOrOnline) {
-        refundAmount = booking.finalAmount;
-        refundMessage = `Booking cancelled successfully. Full refund of ₹${refundAmount} initiated to your wallet.`;
-      } else {
-        refundAmount = 0;
-        refundMessage = 'Booking cancelled successfully.';
+      if (refundAmount > 0) {
+        try {
+          // Back to the way they paid: Razorpay for online, wallet for wallet
+          ({ refund } = await refundBooking({
+            bookingId: booking._id,
+            amount: refundAmount,
+            reason: 'Booking cancelled by customer',
+            toWallet: booking.paymentMethod === 'wallet'
+          }));
+        } catch (refundError) {
+          // Nothing is lost: the booking stays as it was and can be retried
+          console.error('[CancelBooking] Refund failed:', refundError.message);
+          await Booking.updateOne({ _id: booking._id }, { $set: { status: previousStatus } });
+          return res.status(502).json({
+            success: false,
+            message: 'We could not start your refund, so the booking was not cancelled. Please try again or contact support.'
+          });
+        }
       }
     }
 
-    // Update User Wallet
-    if (refundAmount > 0 || (cancellationFee > 0 && !isPaid)) {
+    let refundMessage = 'Booking cancelled successfully.';
+    if (refund) {
+      refundMessage = refund.method === 'razorpay'
+        ? `Booking cancelled. ₹${refund.amount} will reach your original payment method in 5-7 working days.`
+        : `Booking cancelled. ₹${refund.amount} has been returned to your wallet.`;
+    }
+    if (cancellationFee > 0) {
+      refundMessage += isPaid
+        ? ` A cancellation fee of ₹${cancellationFee} was deducted.`
+        : ` A cancellation fee of ₹${cancellationFee} will be charged on your next booking.`;
+    }
+
+    // Unpaid: carry the fee, and any older due on this bill, to the next booking
+    const stillDue = isPaid ? 0 : cancellationFee + carriedDue;
+    if (stillDue > 0) {
       const User = require('../../models/User');
-      const Transaction = require('../../models/Transaction');
-
-      const user = await User.findById(userId);
-
-      // 1. Process Refund
-      if (refundAmount > 0) {
-        user.wallet.balance = (user.wallet.balance || 0) + refundAmount;
-
-        await Transaction.create({
-          userId: user._id,
-          type: 'refund',
-          amount: refundAmount,
-          status: 'completed',
-          paymentMethod: 'wallet',
-          description: `Refund for booking #${booking.bookingNumber}`,
-          bookingId: booking._id,
-          balanceAfter: user.wallet.balance
-        });
-
-        booking.paymentStatus = PAYMENT_STATUS.REFUNDED;
-      }
-
-      // 2. Process Cancellation Fee (Add to Penalty Bucket if Unpaid)
-      if (cancellationFee > 0 && !isPaid) {
-        // Use wallet.penalty bucket
-        user.wallet.penalty = (user.wallet.penalty || 0) + cancellationFee;
-        // Do NOT create a 'debit' transaction yet, as money hasn't left. 
-        // Or create a 'penalty_added' transaction?
-        // User didn't ask for transaction record logic, just functionality.
-        // We will skip transaction for penalty addition to keep it simple, 
-        // as the actual CHARGE happens on next booking creation.
-
-        console.log(`[CancelBooking] Added penalty of ₹${cancellationFee} to user ${userId}. Total Penalty: ${user.wallet.penalty}`);
-      }
-
-      await user.save();
+      await User.updateOne({ _id: userId }, { $inc: { 'wallet.penalty': stillDue } });
     }
 
     // Update booking status

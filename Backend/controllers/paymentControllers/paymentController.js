@@ -4,7 +4,7 @@ const Settings = require('../../models/Settings');
 const Plan = require('../../models/Plan');
 const { validationResult } = require('express-validator');
 const { PAYMENT_STATUS, BOOKING_STATUS } = require('../../utils/constants');
-const { createOrder, verifyPayment, refundPayment } = require('../../services/razorpayService');
+const { createOrder, verifyPayment } = require('../../services/razorpayService');
 const { createNotification } = require('../notificationControllers/notificationController');
 const { recordBookingEarning } = require('../../services/earningTrackerService');
 
@@ -371,6 +371,21 @@ const processWalletPayment = async (req, res) => {
       });
     }
 
+    // Claim the booking first, so two taps cannot debit twice
+    const before = { paymentStatus: booking.paymentStatus };
+    const claimed = await Booking.findOneAndUpdate(
+      {
+        _id: bookingId,
+        userId,
+        paymentStatus: { $ne: PAYMENT_STATUS.SUCCESS },
+        status: { $nin: [BOOKING_STATUS.CANCELLED, BOOKING_STATUS.REJECTED] }
+      },
+      { $set: { paymentStatus: PAYMENT_STATUS.SUCCESS } }
+    );
+    if (!claimed) {
+      return res.status(400).json({ success: false, message: 'This booking can no longer be paid' });
+    }
+
     // Atomic debit — prevents parallel overdraft
     const updatedUser = await User.findOneAndUpdate(
       {
@@ -382,6 +397,7 @@ const processWalletPayment = async (req, res) => {
     );
 
     if (!updatedUser) {
+      await Booking.updateOne({ _id: bookingId }, { $set: { paymentStatus: before.paymentStatus } });
       return res.status(400).json({
         success: false,
         message: 'Insufficient wallet balance'
@@ -555,107 +571,6 @@ const processWalletPayment = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Failed to process payment. Please try again.'
-    });
-  }
-};
-
-/**
- * Process refund
- */
-const processRefund = async (req, res) => {
-  try {
-    const errors = validationResult(req);
-    if (!errors.isEmpty()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Validation failed',
-        errors: errors.array()
-      });
-    }
-
-    const { bookingId } = req.body;
-    const { amount } = req.body; // Optional: partial refund
-    const userId = req.user?.id || req.userId;
-
-    // Get booking
-    const booking = await Booking.findById(bookingId);
-
-    if (!booking) {
-      return res.status(404).json({
-        success: false,
-        message: 'Booking not found'
-      });
-    }
-
-    // Ownership: only the booking owner may request a refund via user API
-    if (!userId || booking.userId?.toString() !== String(userId)) {
-      return res.status(403).json({
-        success: false,
-        message: 'Unauthorized. You can only refund your own bookings.'
-      });
-    }
-
-    // Check if payment was successful
-    if (booking.paymentStatus !== PAYMENT_STATUS.SUCCESS) {
-      return res.status(400).json({
-        success: false,
-        message: 'Payment not completed for this booking'
-      });
-    }
-
-    // Process refund based on payment method
-    if (booking.paymentMethod === 'razorpay' && booking.razorpayPaymentId) {
-      // Razorpay refund
-      const refundResult = await refundPayment(
-        booking.razorpayPaymentId,
-        amount || booking.finalAmount,
-        {
-          bookingId: booking._id.toString(),
-          reason: 'Booking cancellation'
-        }
-      );
-
-      if (!refundResult.success) {
-        return res.status(500).json({
-          success: false,
-          message: 'Failed to process refund'
-        });
-      }
-
-      // Update booking payment status
-      booking.paymentStatus = PAYMENT_STATUS.REFUNDED;
-    } else if (booking.paymentMethod === 'wallet') {
-      // Wallet refund - add back to user wallet
-      const user = await User.findById(booking.userId);
-      if (user) {
-        user.wallet.balance += (amount || booking.finalAmount);
-        await user.save();
-      }
-
-      // Update booking payment status
-      booking.paymentStatus = PAYMENT_STATUS.REFUNDED;
-    } else {
-      return res.status(400).json({
-        success: false,
-        message: 'Refund not supported for this payment method'
-      });
-    }
-
-    await booking.save();
-
-    res.status(200).json({
-      success: true,
-      message: 'Refund processed successfully',
-      data: {
-        bookingId: booking._id,
-        refundAmount: amount || booking.finalAmount
-      }
-    });
-  } catch (error) {
-    console.error('Process refund error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Failed to process refund. Please try again.'
     });
   }
 };
@@ -897,7 +812,6 @@ module.exports = {
   createPaymentOrder,
   verifyPaymentWebhook,
   processWalletPayment,
-  processRefund,
   getPaymentHistory,
   confirmPayAtHome,
   createPlanOrder,
