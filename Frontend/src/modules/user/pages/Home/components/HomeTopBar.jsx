@@ -38,11 +38,11 @@ const HomeTopBar = ({ location, onLocationClick, onSearchClick }) => {
         <Header location={location} onLocationClick={onLocationClick} />
       </div>
       <div
-        className={`relative z-0 bg-[#F8FCFC]/95 backdrop-blur-md border-b border-[#E2E8F0]/70 rounded-b-[24px] sm:rounded-b-[32px] shadow-[0_8px_20px_rgba(15,23,42,0.04)] transition-all duration-300 ${
+        className={`relative z-0 bg-white/95 backdrop-blur-md border-b border-[#E2E8F0]/70 rounded-b-[24px] sm:rounded-b-[32px] shadow-[0_8px_20px_rgba(15,23,42,0.04)] transition-all duration-300 ${
           searchHidden ? '-translate-y-full opacity-0 invisible' : 'translate-y-0 pointer-events-auto'
         }`}
       >
-        <div className="max-w-lg lg:max-w-2xl mx-auto w-full pb-2">
+        <div className="max-w-lg lg:max-w-2xl mx-auto w-full pt-0.5 pb-2.5">
           <SearchBar onInputClick={onSearchClick} />
         </div>
       </div>

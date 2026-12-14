@@ -22,8 +22,8 @@ const Header = ({ location, onLocationClick }) => {
   }, []);
 
   return (
-    <header className="sticky top-0 z-50 pt-2 pb-1 bg-white/90 backdrop-blur-md">
-      <div className="px-4 flex items-center justify-between mt-1 mb-1">
+    <header className="sticky top-0 z-50 pt-2 bg-white/90 backdrop-blur-md">
+      <div className="px-4 flex items-center justify-between mt-1">
         {/* Left: Logo */}
         <Link to="/user/account" className="cursor-pointer shrink-0 flex items-center">
           <img fetchPriority="low" loading="lazy" 
