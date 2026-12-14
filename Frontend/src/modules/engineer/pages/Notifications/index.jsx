@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useLayoutEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiBell, FiCheck, FiBriefcase, FiChevronRight, FiTrash2, FiX } from 'react-icons/fi';
 import { workerTheme as themeColors } from '../../../../theme';
-import Header from '../../components/layout/Header';
+import PageHeader from '../../components/common/PageHeader';
+import TabStrip from '../../components/common/TabStrip';
 import engineerService from '../../../../services/engineerService';
 import { toast } from 'react-hot-toast';
 
@@ -12,23 +13,6 @@ const Notifications = () => {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-
-  useLayoutEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    const root = document.getElementById('root');
-    const bgStyle = themeColors.backgroundGradient;
-
-    if (html) html.style.background = bgStyle;
-    if (body) body.style.background = bgStyle;
-    if (root) root.style.background = bgStyle;
-
-    return () => {
-      if (html) html.style.background = '';
-      if (body) body.style.background = '';
-      if (root) root.style.background = '';
-    };
-  }, []);
 
   const fetchNotifications = async () => {
     try {
@@ -149,43 +133,20 @@ const Notifications = () => {
   };
 
   return (
-    <div className="min-h-screen " style={{ background: themeColors.backgroundGradient }}>
-      <Header title="Notifications" />
+    <div className="min-h-screen bg-[#F8FCFC]">
+      <div className="sticky top-0 z-30">
+        <PageHeader title="Notifications" onBack={() => navigate(-1)} />
+        <TabStrip
+          tabs={[{ id: 'all', label: 'All' }, { id: 'job', label: 'Jobs' }, { id: 'payment', label: 'Payments' }]}
+          active={filter}
+          onChange={setFilter}
+        />
+      </div>
 
-      <main className="px-4 py-6">
-        {/* Filter Buttons */}
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
-          {[
-            { id: 'all', label: 'All' },
-            { id: 'job', label: 'Jobs' },
-            { id: 'payment', label: 'Payments' },
-          ].map((filterOption) => (
-            <button
-              key={filterOption.id}
-              onClick={() => setFilter(filterOption.id)}
-              className={`px-4 py-2 rounded-full font-semibold text-sm whitespace-nowrap transition-all ${filter === filterOption.id
-                ? 'text-white'
-                : 'bg-white text-gray-600'
-                }`}
-              style={
-                filter === filterOption.id
-                  ? {
-                    background: themeColors.button,
-                    boxShadow: `0 2px 8px ${themeColors.button}40`,
-                  }
-                  : {
-                    boxShadow: '0 2px 4px rgba(0, 0, 0, 0.05)',
-                  }
-              }
-            >
-              {filterOption.label}
-            </button>
-          ))}
-        </div>
-
+      <main className="px-4 py-3">
         {/* Action Buttons */}
         {notifications.length > 0 && (
-          <div className="flex justify-end gap-3 mb-4">
+          <div className="flex justify-end gap-4 mb-2">
             {notifications.some(n => !n.isRead) && (
               <button
                 onClick={handleMarkAllRead}
@@ -204,7 +165,7 @@ const Notifications = () => {
         )}
 
         {loading ? (
-          <div className="space-y-4">
+          <div className="space-y-2">
             {[1, 2, 3, 4].map((i) => (
               <div key={i} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-50 animate-pulse">
                 <div className="flex items-start gap-4">
@@ -232,7 +193,7 @@ const Notifications = () => {
             <p className="text-gray-500 text-sm max-w-xs">You'll see notifications here when you receive job assignments or payments.</p>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-2">
             {filteredNotifications.map((notif) => {
               const iconColor = getNotificationColor(notif.type);
               const isUnread = !notif.isRead;
@@ -240,80 +201,51 @@ const Notifications = () => {
               return (
                 <div
                   key={notif._id}
-                  className={`relative overflow-hidden bg-white rounded-2xl transition-all duration-300 group ${isUnread ? 'shadow-md border-b-2' : 'shadow-sm opacity-90'}`}
-                  style={{
-                    borderColor: isUnread ? iconColor + '40' : '#F3F4F6',
-                    transform: isUnread ? 'scale(1.01)' : 'scale(1)',
-                  }}
+                  className={`bg-white rounded-2xl border shadow-sm p-3 flex items-start gap-3 ${isUnread ? 'border-teal-200' : 'border-gray-100'}`}
                 >
-                  {/* Unread Indicator Bar */}
-                  {isUnread && (
-                    <div
-                      className="absolute left-0 top-0 bottom-0 w-1.5"
-                      style={{ background: iconColor }}
-                    />
-                  )}
-
-                  <div className={`p-4 ${isUnread ? 'pl-5' : 'pl-4'}`}>
-                    <div className="flex items-start gap-4">
-                      <div
-                        className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm"
-                        style={{
-                          background: isUnread ? iconColor : '#F3F4F6',
-                          color: isUnread ? '#FFFFFF' : '#9CA3AF'
-                        }}
-                      >
-                        {getNotificationIcon(notif.type)}
-                      </div>
-                      <div className="flex-1 min-w-0 pr-6">
-                        <div className="flex justify-between items-start mb-1">
-                          <h4 className={`text-base ${isUnread ? 'font-bold text-gray-900' : 'font-semibold text-gray-700'}`}>
-                            {notif.title}
-                          </h4>
-                          <span className="text-xs text-gray-400 whitespace-nowrap font-medium">
-                            {formatTime(notif.createdAt)}
-                          </span>
-                        </div>
-                        <p className={`text-sm leading-relaxed mb-3 ${isUnread ? 'text-gray-600' : 'text-gray-500'}`}>
-                          {notif.message}
-                        </p>
-
-                        <div className="flex items-center justify-between mt-2">
-                          {(notif.relatedId && notif.relatedType === 'booking') ? (
-                            <button
-                              onClick={() => navigate(`/engineer/job/${notif.relatedId}`)}
-                              className="text-xs font-bold uppercase tracking-wide flex items-center gap-1 transition-colors hover:opacity-80"
-                              style={{ color: iconColor }}
-                            >
-                              View Job <FiChevronRight className="w-3 h-3" />
-                            </button>
-                          ) : <div></div>}
-                        </div>
-                      </div>
+                  <div
+                    className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                    style={{
+                      background: isUnread ? iconColor : '#F3F4F6',
+                      color: isUnread ? '#FFFFFF' : '#9CA3AF'
+                    }}
+                  >
+                    {getNotificationIcon(notif.type)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className={`text-body leading-snug ${isUnread ? 'font-bold text-gray-900' : 'font-semibold text-gray-600'}`}>
+                      {notif.title}
+                    </h4>
+                    <p className="text-body text-gray-500 leading-snug">{notif.message}</p>
+                    <div className="mt-1 flex items-center gap-3">
+                      <span className="text-caption text-gray-400">{formatTime(notif.createdAt)}</span>
+                      {notif.relatedId && notif.relatedType === 'booking' && (
+                        <button
+                          onClick={() => navigate(`/engineer/job/${notif.relatedId}`)}
+                          className="text-caption font-bold text-teal-600 flex items-center gap-0.5"
+                        >
+                          View Job <FiChevronRight className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
                   </div>
-
-                  {/* Actions: Mark Read & Delete - Positioned absolute top-right */}
-                  <div className="absolute top-3 right-3 flex gap-2">
+                  <div className="flex flex-col gap-1 shrink-0">
+                    <button
+                      onClick={(e) => handleDelete(e, notif._id)}
+                      className="p-1.5 rounded-full bg-gray-50 text-gray-400"
+                      aria-label="Delete"
+                    >
+                      <FiX className="w-3.5 h-3.5" />
+                    </button>
                     {isUnread && (
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleMarkAsRead(notif._id);
-                        }}
-                        className="p-1 rounded-full bg-gray-50 hover:bg-gray-100 text-green-600 transition-colors shadow-sm"
-                        title="Mark as read"
+                        onClick={() => handleMarkAsRead(notif._id)}
+                        className="p-1.5 rounded-full bg-teal-50 text-teal-600"
+                        aria-label="Mark as read"
                       >
                         <FiCheck className="w-3.5 h-3.5" />
                       </button>
                     )}
-                    <button
-                      onClick={(e) => handleDelete(e, notif._id)}
-                      className="p-1 rounded-full bg-gray-50 hover:bg-red-50 text-gray-400 hover:text-red-500 transition-colors shadow-sm"
-                      title="Delete"
-                    >
-                      <FiX className="w-3.5 h-3.5" />
-                    </button>
                   </div>
                 </div>
               );

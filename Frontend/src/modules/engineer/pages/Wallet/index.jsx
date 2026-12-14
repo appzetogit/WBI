@@ -13,6 +13,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import api from '../../../../services/api';
 import { Skeleton } from '../../../../components/common/Skeleton';
 import { ErrorAlert } from '../../../../components/common/ErrorAlert';
+import PageHeader from '../../components/common/PageHeader';
+import TabStrip from '../../components/common/TabStrip';
 
 const Wallet = () => {
   const [activeTab, setActiveTab] = useState('All');
@@ -195,10 +197,10 @@ const Wallet = () => {
 
     if (filtered.length === 0) {
       return (
-        <div className="bg-white rounded-2xl p-10 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100">
-          <FiFileText className="w-10 h-10 text-gray-300 mb-3" />
-          <h4 className="font-bold text-gray-800 mb-1">No earnings found</h4>
-          <p className="text-sm text-gray-500">Your completed jobs and approved payments will appear here.</p>
+        <div className="bg-white rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100">
+          <FiFileText className="w-8 h-8 text-gray-300 mb-2" />
+          <h4 className="font-bold text-gray-800 text-card mb-1">No earnings found</h4>
+          <p className="text-body text-gray-500">Your completed jobs and approved payments will appear here.</p>
         </div>
       );
     }
@@ -284,58 +286,60 @@ const Wallet = () => {
   return (
     <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A] pb-20">
       {/* Header */}
-      <div className="sticky top-0 z-40 bg-[#F8FCFC] border-b border-gray-100">
-        <div className="px-4 py-4 flex items-center justify-between">
-          <div className="w-10">
-             <svg className="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-          </div>
-          <h1 className="text-lg font-bold">Wallet</h1>
-          <button 
-            onClick={() => refetch()}
-            className="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-700 transition-all"
-          >
-            <FiRefreshCw className="w-5 h-5" />
-          </button>
-        </div>
+      <div className="sticky top-0 z-40">
+        <PageHeader
+          title="Wallet"
+          action={
+            <button
+              aria-label="Refresh"
+              onClick={() => refetch()}
+              className="p-2 -mr-2 rounded-full text-gray-600 hover:bg-gray-100"
+            >
+              <FiRefreshCw className="w-5 h-5" />
+            </button>
+          }
+        />
       </div>
 
-      <div className="px-4 py-6 space-y-6">
-        
+      <div className="px-4 py-3 space-y-3">
+
         {/* Top Wallet Card */}
-        <div className="bg-[#0F172A] rounded-2xl p-6 text-white shadow-lg relative overflow-hidden">
-          <div className="absolute top-[-20px] right-[-20px] w-32 h-32 bg-teal-500 opacity-20 rounded-full blur-2xl"></div>
-          
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <p className="text-gray-400 text-sm mb-1">Available Balance</p>
-              <h2 className="text-4xl font-black text-white">₹{wallet.availableBalance?.toLocaleString() || 0}</h2>
+        <div className="bg-[#0F172A] rounded-2xl p-4 text-white shadow-md">
+          <div className="flex justify-between items-start">
+            <div className="min-w-0">
+              <p className="text-gray-400 text-caption">Available balance</p>
+              <h2 className="text-2xl font-extrabold text-white leading-tight truncate">₹{wallet.availableBalance?.toLocaleString() || 0}</h2>
             </div>
-            <div className="bg-white/10 p-2.5 rounded-xl backdrop-blur-md">
-              <FiDollarSign className="w-6 h-6 text-teal-400" />
+            <div className="w-9 h-9 rounded-full bg-teal-500/20 flex items-center justify-center shrink-0">
+              <FiDollarSign className="w-4 h-4 text-teal-400" />
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4 mb-6 pt-4 border-t border-gray-700/50">
-            <div>
-              <p className="text-xs text-gray-400 mb-1">Withdrawal processing</p>
-              <p className="font-bold text-orange-400">₹{wallet.pendingWithdrawal?.toLocaleString?.() ?? wallet.pendingBalance?.toLocaleString?.() ?? 0}</p>
+          <div className="grid grid-cols-3 divide-x divide-gray-700 border-t border-gray-700 mt-3 pt-3 text-center">
+            <div className="px-1">
+              <p className="text-card font-bold text-orange-400 truncate">₹{wallet.pendingWithdrawal?.toLocaleString?.() ?? wallet.pendingBalance?.toLocaleString?.() ?? 0}</p>
+              <p className="text-caption text-gray-400">Processing</p>
             </div>
-            <div>
-              <p className="text-xs text-gray-400 mb-1">Total earned (lifetime)</p>
-              <p className="font-bold text-teal-300">₹{wallet.totalEarned?.toLocaleString() || 0}</p>
+            <div className="px-1">
+              <p className="text-card font-bold text-white truncate">₹{wallet.withdrawnBalance?.toLocaleString() || 0}</p>
+              <p className="text-caption text-gray-400">Withdrawn</p>
+            </div>
+            <div className="px-1">
+              <p className="text-card font-bold text-teal-300 truncate">₹{wallet.totalEarned?.toLocaleString() || 0}</p>
+              <p className="text-caption text-gray-400">Total earned</p>
             </div>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex gap-2 mt-3">
             <button 
               onClick={() => setWithdrawOpen(true)}
-              className="flex-1 bg-white text-[#0F172A] font-bold py-3 rounded-xl hover:bg-gray-50 transition-colors flex justify-center items-center gap-2"
+              className="flex-1 bg-white text-[#0F172A] text-body font-bold py-2.5 rounded-xl flex justify-center items-center gap-1.5"
             >
               <FiArrowUp className="w-4 h-4" /> Withdraw
             </button>
             <button 
               onClick={() => setBankModalOpen(true)}
-              className="flex-1 bg-gray-800 text-white font-bold py-3 rounded-xl hover:bg-gray-700 transition-colors"
+              className="flex-1 bg-gray-800 text-white text-body font-bold py-2.5 rounded-xl"
             >
               Bank Details
             </button>
@@ -344,41 +348,21 @@ const Wallet = () => {
 
         {/* Engineer Service Context Card (Dynamic) */}
         {context && (
-          <div className="bg-white rounded-2xl p-5 border border-teal-100 shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-teal-50 rounded-bl-full -z-0"></div>
-            <div className="relative z-10 flex items-start gap-4">
-              <div className="w-12 h-12 bg-teal-100 text-teal-600 rounded-xl flex items-center justify-center flex-shrink-0">
-                <FiBriefcase className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-teal-600 mb-1 block">Assigned Service</span>
-                <h3 className="font-bold text-[#0F172A] text-lg leading-tight mb-1">{context.categoryName || 'Service Category'}</h3>
-                <p className="text-xs text-gray-500 mb-2">Vendor: {context.vendorName || 'Assigned Vendor'}</p>
-                
-                <div className="flex gap-3 mt-3">
-                  <span className="text-xs font-medium bg-gray-50 border border-gray-100 px-2 py-1 rounded text-gray-600">
-                    {context.activeJobsCount || 0} Active Jobs
-                  </span>
-                  <span className="text-xs font-medium bg-gray-50 border border-gray-100 px-2 py-1 rounded text-gray-600">
-                    {context.paymentMode || 'Milestone-based'}
-                  </span>
-                </div>
-              </div>
+          <div className="bg-white rounded-xl px-3 py-2.5 border border-gray-100 shadow-sm flex items-center gap-3">
+            <div className="w-9 h-9 bg-teal-50 text-teal-600 rounded-lg flex items-center justify-center shrink-0">
+              <FiBriefcase className="w-4 h-4" />
             </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-bold text-[#0F172A] text-body truncate">{context.categoryName || 'Service Category'}</h3>
+              <p className="text-caption text-gray-500 leading-snug">
+                Vendor: {context.vendorName || 'Assigned Vendor'} · {context.paymentMode || 'Milestone-based'}
+              </p>
+            </div>
+            <span className="text-caption font-bold text-teal-600 bg-teal-50 px-2 py-1 rounded-md shrink-0">
+              {context.activeJobsCount || 0} active
+            </span>
           </div>
         )}
-
-        {/* Earnings Summary Cards */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-            <p className="text-xs text-gray-500 mb-1">Total Earned</p>
-            <p className="font-bold text-lg text-[#0F172A]">₹{wallet.totalEarned?.toLocaleString() || 0}</p>
-          </div>
-          <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-            <p className="text-xs text-gray-500 mb-1">Withdrawn</p>
-            <p className="font-bold text-lg text-teal-600">₹{wallet.withdrawnBalance?.toLocaleString() || 0}</p>
-          </div>
-        </div>
 
         {/* Pending Releases Section */}
         {pendingReleases.length > 0 && (
@@ -404,21 +388,19 @@ const Wallet = () => {
         )}
 
         {/* Payment Tabs & List */}
-        <div className="mt-8">
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-hide mb-4">
-            {['All', 'Pending', 'Released', 'Under Review', 'Withdrawals'].map(tab => (
-              <button 
-                key={tab}
-                onClick={() => setActiveTab(tab)}
-                className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-bold transition-all ${
-                  activeTab === tab 
-                  ? 'bg-[#0F172A] text-white' 
-                  : 'bg-white text-gray-500 border border-gray-200 hover:bg-gray-50'
-                }`}
-              >
-                {tab}
-              </button>
-            ))}
+        <div>
+          <div className="-mx-4 mb-3">
+            <TabStrip
+              active={activeTab}
+              onChange={setActiveTab}
+              tabs={[
+                { id: 'All', label: 'All' },
+                { id: 'Pending', label: 'Pending' },
+                { id: 'Released', label: 'Released' },
+                { id: 'Under Review', label: 'In review' },
+                { id: 'Withdrawals', label: 'Withdrawals' }
+              ]}
+            />
           </div>
           
           {activeTab === 'Withdrawals' ? (
@@ -446,9 +428,9 @@ const Wallet = () => {
         </div>
 
         {/* Transaction History */}
-        <div className="mt-8">
-          <h3 className="font-bold text-[#0F172A] mb-4">Recent Transactions</h3>
-          <div className="space-y-3">
+        <div className="pt-2">
+          <h3 className="font-bold text-[#0F172A] text-title mb-2">Recent Transactions</h3>
+          <div className="space-y-2">
              {transactions.length === 0 && !loadingTx && <p className="text-sm text-gray-500 text-center py-4">No transactions yet</p>}
              {transactions.map((txn, index) => {
                 const isLast = index === transactions.length - 1;

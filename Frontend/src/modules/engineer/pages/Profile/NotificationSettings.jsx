@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiSave, FiBell, FiVolume2, FiSmartphone, FiBriefcase, FiTool, FiCreditCard, FiUser } from 'react-icons/fi';
+import { FiVolume2, FiSmartphone, FiBriefcase, FiTool, FiCreditCard, FiUser } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
-import Header from '../../components/layout/Header';
+import PageHeader from '../../components/common/PageHeader';
 import engineerService from '../../../../services/engineerService';
 
 const getPushService = () => import('../../../../services/pushNotificationService');
@@ -101,21 +101,22 @@ const NotificationSettings = () => {
   };
 
   const Toggle = ({ label, icon, value, onChange, description, disabled }) => (
-    <div className={`flex items-center justify-between p-4 bg-gray-50 rounded-2xl border border-gray-100 ${disabled ? 'opacity-50' : ''}`}>
-      <div className="flex items-start gap-3">
-        <div className="mt-1 text-gray-700">{icon}</div>
-        <div>
-          <h4 className="text-sm font-bold text-gray-800">{label}</h4>
-          <p className="text-[10px] font-medium text-gray-500 mt-0.5 max-w-[220px] leading-relaxed">{description}</p>
-        </div>
+    <div className={`flex items-center gap-3 px-3 py-2.5 ${disabled ? 'opacity-50' : ''}`}>
+      <span className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">{icon}</span>
+      <div className="flex-1 min-w-0">
+        <h4 className="text-body font-bold text-gray-900">{label}</h4>
+        <p className="text-caption text-gray-500 leading-snug">{description}</p>
       </div>
       <button
         type="button"
+        role="switch"
+        aria-checked={value}
+        aria-label={label}
         disabled={disabled}
         onClick={onChange}
-        className={`w-12 h-6 rounded-full p-1 transition-colors duration-300 ease-in-out ${value ? 'bg-gray-900' : 'bg-gray-200'} disabled:cursor-not-allowed`}
+        className={`w-10 h-6 rounded-full p-0.5 flex shrink-0 transition-colors ${value ? 'bg-teal-600 justify-end' : 'bg-gray-300 justify-start'} disabled:cursor-not-allowed`}
       >
-        <div className={`w-4 h-4 bg-white rounded-full shadow-sm transform transition-transform duration-300 ease-in-out ${value ? 'translate-x-6' : 'translate-x-0'}`} />
+        <span className="w-5 h-5 rounded-full bg-white shadow" />
       </button>
     </div>
   );
@@ -123,27 +124,21 @@ const NotificationSettings = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F8FCFC] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-gray-900 border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-teal-600 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A] ">
-      <Header title="Notifications" showBack={true} onBack={() => navigate(-1)} />
+      <div className="sticky top-0 z-30">
+        <PageHeader title="Notification Settings" onBack={() => navigate(-1)} />
+      </div>
 
-      <main className="px-5 pt-6 max-w-md mx-auto space-y-6 pb-10">
-
-        <div className="bg-gray-50 border border-gray-200 p-4 rounded-2xl flex items-start gap-3">
-          <FiBell className="w-5 h-5 text-gray-700 shrink-0 mt-0.5" />
-          <p className="text-xs text-gray-700 font-medium leading-relaxed">
-            Choose what you want to hear about — new jobs, work progress, wallet &amp; payouts, and account updates.
-          </p>
-        </div>
-
-        <div className="bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 space-y-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-1">General</p>
-
+      <main className="px-4 py-3 space-y-3">
+        <section>
+          <p className="text-caption font-bold uppercase tracking-wider text-gray-400 px-1 mb-1.5">General</p>
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100">
           <Toggle
             label="Push notifications"
             description="Master switch for alerts on this device (jobs, work, payments)."
@@ -159,11 +154,12 @@ const NotificationSettings = () => {
             value={formData.soundAlerts}
             onChange={() => setFormData({ ...formData, soundAlerts: !formData.soundAlerts })}
           />
-        </div>
+          </div>
+        </section>
 
-        <div className="bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 space-y-3">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-1">Categories</p>
-
+        <section>
+          <p className="text-caption font-bold uppercase tracking-wider text-gray-400 px-1 mb-1.5">Categories</p>
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100">
           <Toggle
             label="Jobs & assignments"
             description="Vendor ops jobs, freelancer pool projects, and B2B offers."
@@ -199,20 +195,19 @@ const NotificationSettings = () => {
             disabled={!masterOn}
             onChange={() => setPref('account', !formData.notificationPreferences.account)}
           />
-        </div>
+          </div>
+        </section>
 
         <button
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="w-full bg-gray-900 hover:bg-black text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-[0_4px_20px_rgba(0,0,0,0.15)] disabled:opacity-70 disabled:active:scale-100"
+          className="w-full bg-teal-600 text-white text-card font-bold py-3 rounded-xl flex items-center justify-center disabled:opacity-70"
         >
           {saving ? (
             <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
           ) : (
-            <>
-              <FiSave className="w-5 h-5" /> Save preferences
-            </>
+            'Save preferences'
           )}
         </button>
       </main>

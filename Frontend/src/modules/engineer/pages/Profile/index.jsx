@@ -14,12 +14,12 @@ import {
   FiInfo,
   FiLogOut
 } from 'react-icons/fi';
-import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import { engineerAuthService } from '../../../../services/authService';
 import engineerService from '../../../../services/engineerService';
 import LogoLoader from '../../../../components/common/LogoLoader';
+import PageHeader from '../../components/common/PageHeader';
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -109,120 +109,92 @@ const Profile = () => {
   if (profileLoading && !profile) return <LogoLoader />;
   if (!profile) return null;
 
-  return (
-    <div className="flex flex-col font-sans text-[#0F172A] bg-[#F8FCFC] min-h-screen">
-      {/* Header */}
-      <div className="sticky top-0 z-40 bg-[#F8FCFC] border-b border-gray-100 px-4 py-4 flex items-center justify-between">
-        <div className="w-10">
-           <svg className="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path>
-           </svg>
-        </div>
-        <h1 className="text-lg font-bold">Profile</h1>
-        <button 
-          onClick={() => navigate(`${basePath}/profile/edit`)}
-          className="w-10 h-10 flex items-center justify-center rounded-xl bg-gray-50 text-gray-700 active:scale-95 transition-all"
+  const rawId = profile.id || profile._id;
+  const shortId = rawId ? rawId.substring(rawId.length - 6).toUpperCase() : 'N/A';
+
+  const renderGroup = (items) => (
+    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden divide-y divide-gray-100">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          onClick={() => navigate(item.route)}
+          className="w-full h-12 px-3 flex items-center gap-3 text-left active:bg-gray-50"
         >
-          <FiEdit className="w-5 h-5" />
+          <span className="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+            {React.cloneElement(item.icon, { className: 'w-4 h-4' })}
+          </span>
+          <span className="flex-1 min-w-0 truncate text-card font-semibold text-gray-900">{item.title}</span>
+          <FiChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
         </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="font-sans text-[#0F172A] bg-[#F8FCFC] min-h-screen">
+      <div className="sticky top-0 z-40">
+        <PageHeader
+          title="Profile"
+          action={
+            <button
+              aria-label="Edit profile"
+              onClick={() => navigate(`${basePath}/profile/edit`)}
+              className="p-2 -mr-2 text-gray-600 shrink-0"
+            >
+              <FiEdit className="w-5 h-5" />
+            </button>
+          }
+        />
       </div>
 
-      <main className="flex flex-col px-4 pt-6 pb-4">
+      <main className="px-4 py-3 space-y-3">
         {/* Profile Card */}
-        <div className="bg-white rounded-3xl p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-50 mb-6 flex items-center gap-5 relative overflow-hidden">
-          <div className="w-20 h-20 rounded-full bg-gray-100 border-4 border-gray-200 flex items-center justify-center overflow-hidden flex-shrink-0">
+        <div className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 flex items-center gap-3">
+          <div className="w-14 h-14 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center overflow-hidden shrink-0">
             {profile.profilePhoto ? (
               <img fetchPriority="low" loading="lazy" src={profile.profilePhoto} alt={profile.name} className="w-full h-full object-cover" />
             ) : (
-              <FiUser className="w-8 h-8 text-gray-900" />
+              <FiUser className="w-6 h-6" />
             )}
           </div>
-          <div className="flex-1">
-            <h2 className="text-xl font-bold text-gray-900 mb-1">{profile.name || 'Engineer'}</h2>
-            <div className="flex items-center gap-1.5 mb-2 text-sm text-gray-600 font-medium">
-              <FiShield className="w-4 h-4 text-gray-900" />
-              <span>ID: {profile.id ? profile.id.substring(profile.id.length - 6).toUpperCase() : profile._id ? profile._id.substring(profile._id.length - 6).toUpperCase() : 'N/A'}</span>
-            </div>
-            <div className="flex items-center gap-1 bg-gray-100 text-gray-900 px-2.5 py-1 rounded-lg w-max font-bold text-sm cursor-pointer hover:bg-gray-200 transition-colors" onClick={() => navigate('/engineer/profile/ratings')}>
-              <FiStar className="text-gray-900" />
-              <span>{profile.rating?.toFixed(1) || '0.0'}</span>
-              <span className="text-gray-600 ml-1 font-semibold text-xs">({profile.totalReviews || 0} reviews)</span>
-            </div>
+          <div className="flex-1 min-w-0">
+            <h2 className="text-title font-bold text-gray-900 leading-tight truncate">{profile.name || 'Engineer'}</h2>
+            <p className="text-caption text-gray-500 font-medium mt-0.5">ID: {shortId}</p>
           </div>
+          <button
+            type="button"
+            onClick={() => navigate('/engineer/profile/ratings')}
+            className="shrink-0 flex flex-col items-end"
+          >
+            <span className="flex items-center gap-1 text-card font-bold text-gray-900">
+              <FiStar className="w-3.5 h-3.5 text-orange-500" />
+              {profile.rating?.toFixed(1) || '0.0'}
+            </span>
+            <span className="text-caption text-gray-500 font-medium">{profile.totalReviews || 0} reviews</span>
+          </button>
         </div>
 
         {/* Completion Progress */}
-        <div className="mb-6">
-          <div className="flex justify-between items-end mb-3">
-            <h3 className="font-bold text-gray-900 text-[15px]">Profile Completion</h3>
-            <span className="font-black text-gray-900 text-lg">{completion}%</span>
+        <div className="bg-white rounded-xl px-3 py-2.5 border border-gray-100 shadow-sm">
+          <div className="flex items-center justify-between text-body font-bold">
+            <h3 className="text-body font-bold text-gray-900">Profile completion</h3>
+            <span className="text-teal-600">{completion}%</span>
           </div>
-          <div className="h-2.5 w-full bg-gray-200 rounded-full overflow-hidden">
-            <motion.div 
-              initial={{ width: 0 }}
-              animate={{ width: `${completion}%` }}
-              transition={{ duration: 1, ease: "easeOut" }}
-              className="h-full bg-gray-900 rounded-full"
-            />
+          <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-full bg-teal-600 rounded-full" style={{ width: `${completion}%` }} />
           </div>
         </div>
 
-        {/* Account Details Group */}
-        <div className="bg-white rounded-[2rem] shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50 mb-6 py-2">
-          {accountMenuItems.map((item, index) => (
-            <React.Fragment key={item.id}>
-              <button
-                onClick={() => navigate(item.route)}
-                className="w-full px-5 py-4 flex items-center justify-between bg-white hover:bg-gray-50 active:bg-gray-100 transition-colors"
-              >
-                <div className="flex items-center gap-5">
-                  <div className="w-12 h-12 rounded-2xl flex items-center justify-center bg-gray-50 text-gray-800">
-                    {React.cloneElement(item.icon, { className: 'w-5 h-5' })}
-                  </div>
-                  <span className="font-bold text-[#0F172A] text-[15px]">{item.title}</span>
-                </div>
-                <FiChevronRight className="w-5 h-5 text-gray-400" />
-              </button>
-              {index < accountMenuItems.length - 1 && (
-                <div className="mx-6 h-[1px] bg-gray-50/80" />
-              )}
-            </React.Fragment>
-          ))}
-        </div>
+        {renderGroup(accountMenuItems)}
+        {renderGroup(policyMenuItems)}
 
-        {/* Support & Legal Policies Section (Exact screenshot UI) */}
-        <div className="space-y-3.5 mb-6">
-          {policyMenuItems.map((policy) => (
-            <button
-              key={policy.id}
-              onClick={() => navigate(policy.route)}
-              className="w-full bg-white rounded-2xl p-4 flex items-center justify-between shadow-[0_2px_15px_rgb(0,0,0,0.03)] border border-gray-100/90 hover:border-[#00a6a6]/40 transition-all active:scale-[0.98]"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-[#EBF7F6] text-[#00a6a6] flex items-center justify-center font-bold shrink-0">
-                  {React.cloneElement(policy.icon, { className: 'w-5.5 h-5.5' })}
-                </div>
-                <span className="font-bold text-[#0F172A] text-[15.5px] tracking-tight">{policy.title}</span>
-              </div>
-              <FiChevronRight className="w-5 h-5 text-gray-300" />
-            </button>
-          ))}
-        </div>
-
-        {/* Logout */}
-        <div className="pt-2">
-          <button
-            onClick={handleLogout}
-            className="w-full bg-white rounded-2xl p-4 flex items-center justify-between shadow-[0_2px_10px_rgb(0,0,0,0.02)] border border-gray-50 active:scale-[0.98] transition-transform"
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center text-red-500">
-                <FiLogOut />
-              </div>
-              <span className="font-bold text-red-500">Logout</span>
-            </div>
-          </button>
-        </div>
+        <button
+          onClick={handleLogout}
+          className="w-full h-11 bg-white rounded-2xl border border-red-100 shadow-sm flex items-center justify-center gap-2 text-card font-bold text-red-500 active:bg-red-50"
+        >
+          <FiLogOut className="w-4 h-4" />
+          Logout
+        </button>
       </main>
     </div>
   );

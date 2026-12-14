@@ -233,7 +233,7 @@ const Dashboard = () => {
         <button aria-label="Search jobs" className="p-1.5 text-gray-600" onClick={() => navigate('/engineer/jobs')}>
           <FiSearch className="w-5 h-5" />
         </button>
-        <button aria-label="Notifications" className="relative p-1.5 text-gray-600" onClick={() => navigate('/engineer/profile/notifications')}>
+        <button aria-label="Notifications" className="relative p-1.5 text-gray-600" onClick={() => navigate('/engineer/notifications')}>
           <FiBell className="w-5 h-5" />
           {(stats?.pendingJobs > 0) && (
             <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 border-2 border-[#F8FCFC] rounded-full"></span>

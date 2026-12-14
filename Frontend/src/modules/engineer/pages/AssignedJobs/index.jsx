@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiChevronRight, FiFilter } from 'react-icons/fi';
+import { FiBriefcase, FiChevronRight, FiTool } from 'react-icons/fi';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import engineerService from '../../../../services/engineerService';
 import { SkeletonList } from '../../../../components/common/SkeletonLoaders';
 import optimizeCloudinaryUrl from '../../../../utils/cloudinaryOptimize';
+import PageHeader from '../../components/common/PageHeader';
+import TabStrip from '../../components/common/TabStrip';
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -55,7 +57,7 @@ const AssignedJobs = () => {
 
   const rowVirtualizer = useWindowVirtualizer({
     count: shouldVirtualize ? jobs.length : 0,
-    estimateSize: () => 136,
+    estimateSize: () => 104,
     overscan: 8,
   });
 
@@ -145,53 +147,43 @@ const AssignedJobs = () => {
           if (job.isB2BJob || job.jobType === 'b2b') return navigate('/engineer/b2b-jobs');
           return navigate(`/engineer/job/${job._id}`);
         }}
-        className="bg-white rounded-[1.25rem] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-slate-100 cursor-pointer active:scale-[0.98] transition-transform"
+        className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 cursor-pointer active:scale-[0.99] transition-transform"
       >
-        <div className="flex gap-4">
-          <div className="w-14 h-14 bg-[#F0FDFA] rounded-2xl flex items-center justify-center shrink-0 border border-teal-50">
+        <div className="flex gap-3">
+          <div className="w-10 h-10 bg-teal-50 rounded-xl flex items-center justify-center shrink-0">
             {serviceIcon ? (
               <img
                 fetchPriority="low"
                 loading="lazy"
                 src={optimizeCloudinaryUrl(serviceIcon, { width: 400 })}
                 alt="service"
-                className="w-7 h-7 object-contain opacity-90"
+                className="w-6 h-6 object-contain"
               />
             ) : (
-              <div className="w-7 h-7 flex items-center justify-center rounded-lg text-[#0D9488]">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M16 7A4 4 0 118 7a4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
+              <FiTool className="w-4 h-4 text-teal-600" />
             )}
           </div>
 
-          <div className="flex-1 min-w-0 flex flex-col justify-between ml-1">
-            <div className="flex justify-between items-start gap-2 mb-0.5">
-              <h3 className="font-bold text-[#0F172A] text-[15px] leading-tight line-clamp-1">
+          <div className="flex-1 min-w-0">
+            <div className="flex justify-between items-start gap-2">
+              <h3 className="font-bold text-gray-900 text-card leading-tight truncate">
                 {job.serviceName || job.serviceId?.title || (job.isOpsJob ? 'Vendor project job' : 'Service Task')}
               </h3>
-              <span className={`${statusConfig.bg} ${statusConfig.text} text-[10px] font-bold px-2 py-0.5 rounded tracking-wide shrink-0`}>
+              <span className={`${statusConfig.bg} ${statusConfig.text} text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0`}>
                 {statusConfig.label}
               </span>
             </div>
 
-            <div className="flex justify-between items-center mb-2">
-              <p className="text-[#64748B] text-xs font-medium truncate">
-                {job.address?.city
-                  ? `${job.address.addressLine1 ? `${job.address.addressLine1}, ` : ''}${job.address.city}`
-                  : job.city || 'Location unavailable'}
-              </p>
-              <FiChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-            </div>
+            <p className="text-gray-500 text-xs font-medium truncate mt-0.5">
+              {job.address?.city
+                ? `${job.address.addressLine1 ? `${job.address.addressLine1}, ` : ''}${job.address.city}`
+                : job.city || 'Location unavailable'}
+            </p>
 
-            <div className="flex justify-between items-center mt-1">
-              <div className="font-extrabold text-[#0F172A] text-sm">
-                Rs. {job.finalAmount || job.basePrice || 0}
-              </div>
-              <div className="text-[#64748B] text-[11px] font-medium">
-                {formatTime(job.scheduledDate)}
-              </div>
+            <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-50">
+              <span className="font-bold text-gray-900 text-body">₹{Number(job.finalAmount || job.basePrice || 0).toLocaleString()}</span>
+              <span className="flex-1 text-right text-gray-500 text-caption font-medium">{formatTime(job.scheduledDate)}</span>
+              <FiChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
             </div>
           </div>
         </div>
@@ -209,7 +201,7 @@ const AssignedJobs = () => {
           key={job._id}
           data-index={virtualRow.index}
           ref={rowVirtualizer.measureElement}
-          className="absolute left-0 top-0 w-full pb-4"
+          className="absolute left-0 top-0 w-full pb-3"
           style={{ transform: `translateY(${virtualRow.start}px)` }}
         >
           {renderJobCard(job)}
@@ -219,69 +211,43 @@ const AssignedJobs = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans">
-      <header className="sticky top-0 z-40 bg-white shadow-sm px-4 h-14 flex items-center justify-between">
-        <button
-          onClick={() => navigate('/engineer/dashboard')}
-          className="p-2 -ml-2 text-slate-800 hover:bg-slate-100 rounded-full transition-colors"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M3 12H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M3 6H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <path d="M3 18H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h1 className="text-lg font-bold text-slate-900 tracking-tight">My Jobs</h1>
-        <button className="p-2 -mr-2 text-slate-700 hover:bg-slate-100 rounded-full transition-colors">
-          <FiFilter className="w-5 h-5" />
-        </button>
-      </header>
-
-      <div className="bg-white border-b border-slate-200 sticky top-14 z-30">
-        <div className="flex overflow-x-auto scrollbar-hide px-2">
-          {FILTERS.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setFilter(tab.id)}
-              className={`flex-shrink-0 px-4 py-3.5 text-sm font-semibold relative transition-colors ${
-                filter === tab.id ? 'text-[#0D9488]' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              {tab.label} ({counts?.[tab.id] || (tab.id === 'in_progress' ? counts?.inProgress : 0) || 0})
-              {filter === tab.id && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#0D9488] rounded-t-full" />
-              )}
-            </button>
-          ))}
-        </div>
+    <div className="min-h-screen bg-[#F8FCFC] font-sans pb-4">
+      <div className="sticky top-0 z-40">
+        <PageHeader title="My Jobs" />
+        <TabStrip
+          tabs={FILTERS.map((tab) => ({
+            ...tab,
+            count: counts?.[tab.id] || (tab.id === 'in_progress' ? counts?.inProgress : 0) || 0,
+          }))}
+          active={filter}
+          onChange={setFilter}
+        />
       </div>
 
-      <main className="px-4 py-4">
+      <main className="px-4 py-3">
         {loading ? (
-          <SkeletonList count={5} cardHeight="120px" />
+          <SkeletonList count={5} cardHeight="96px" />
         ) : error ? (
-          <div className="text-center py-12 text-red-500 bg-white rounded-2xl border border-red-100 shadow-sm">
-            <p className="font-semibold">{error?.message || 'Failed to load jobs'}</p>
+          <div className="text-center py-8 text-red-500 bg-white rounded-2xl border border-red-100 shadow-sm">
+            <p className="text-body font-semibold">{error?.message || 'Failed to load jobs'}</p>
             <button
               onClick={() => queryClient.invalidateQueries({ queryKey: ['engineerAssignedJobs'] })}
-              className="mt-3 text-sm font-bold text-teal-600 hover:text-teal-700"
+              className="mt-2 text-body font-bold text-teal-600"
             >
               Try Again
             </button>
           </div>
         ) : jobs.length === 0 ? (
-          <div className="text-center py-16 bg-white rounded-3xl border border-slate-100 shadow-sm">
-            <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke="#CBD5E1" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+          <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col items-center text-center">
+            <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mb-2">
+              <FiBriefcase className="w-5 h-5 text-gray-300" />
             </div>
-            <h3 className="text-slate-900 font-bold mb-1">No jobs found</h3>
-            <p className="text-slate-500 text-sm">You have no {filter !== 'all' ? filter.replace('_', ' ') : ''} jobs.</p>
+            <h3 className="text-gray-900 font-bold text-card">No jobs found</h3>
+            <p className="text-gray-500 text-body">You have no {filter !== 'all' ? `${filter.replace('_', ' ')} ` : ''}jobs.</p>
           </div>
         ) : (
           <div
-            className={shouldVirtualize ? 'relative' : 'space-y-4'}
+            className={shouldVirtualize ? 'relative' : 'space-y-3'}
             style={shouldVirtualize ? { height: `${rowVirtualizer.getTotalSize()}px` } : undefined}
           >
             {renderJobs()}
