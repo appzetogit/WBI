@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiPlus, FiTrash2, FiEdit2 } from 'react-icons/fi';
+
+const EMPTY_ISSUE = { title: '', brandIds: [], recommendedServices: [], allowMultiple: true, isActive: true };
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
 import Select from '../../components/common/Select';
@@ -81,10 +83,15 @@ const IssuesTab = ({ serviceId }) => {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ title: '', brandIds: [], allowMultiple: true, isActive: true });
+  const [formData, setFormData] = useState(EMPTY_ISSUE);
+  const [editingId, setEditingId] = useState(null);
+  const [serviceNames, setServiceNames] = useState([]);
 
   useEffect(() => { 
     fetchIssues(); 
+    api.get(`/admin/one-time-services/${serviceId}/service-items`)
+      .then(r => setServiceNames(r.data.data || []))
+      .catch(() => toast.error('Failed to fetch services'));
     api.get(`/admin/one-time-services/${serviceId}/brands`).then(r => setBrands(r.data.data || []));
   }, [serviceId]);
 
@@ -96,15 +103,39 @@ const IssuesTab = ({ serviceId }) => {
     } catch (e) { toast.error('Failed to fetch issues'); } finally { setLoading(false); }
   };
 
+  const openModal = (issue) => {
+    setEditingId(issue?._id || null);
+    setFormData(issue ? {
+      title: issue.title,
+      brandIds: issue.brandIds.map(b => b._id),
+      recommendedServices: issue.recommendedServices || [],
+      allowMultiple: issue.allowMultiple,
+      isActive: issue.isActive
+    } : EMPTY_ISSUE);
+    setIsModalOpen(true);
+  };
+
+  const toggleRecommended = (name) => {
+    setFormData(prev => ({
+      ...prev,
+      recommendedServices: prev.recommendedServices.includes(name)
+        ? prev.recommendedServices.filter(n => n !== name)
+        : [...prev.recommendedServices, name]
+    }));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await api.post(`/admin/one-time-services/${serviceId}/issues`, { ...formData, serviceId });
-      toast.success('Issue added');
+      if (editingId) {
+        await api.put(`/admin/one-time-services/issues/${editingId}`, formData);
+      } else {
+        await api.post(`/admin/one-time-services/${serviceId}/issues`, { ...formData, serviceId });
+      }
+      toast.success(editingId ? 'Issue updated' : 'Issue added');
       setIsModalOpen(false);
-      setFormData({ title: '', brandIds: [], allowMultiple: true, isActive: true });
       fetchIssues();
-    } catch (e) { toast.error('Error adding issue'); }
+    } catch (e) { toast.error('Error saving issue'); }
   };
 
   const handleDelete = async (id) => {
@@ -121,7 +152,7 @@ const IssuesTab = ({ serviceId }) => {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-bold">Manage Issues</h2>
-        <button onClick={() => setIsModalOpen(true)} className="bg-[#10AFA5] text-white px-3 py-1.5 rounded flex items-center gap-1 text-sm"><FiPlus /> Add Issue</button>
+        <button onClick={() => openModal(null)} className="bg-[#10AFA5] text-white px-3 py-1.5 rounded flex items-center gap-1 text-sm"><FiPlus /> Add Issue</button>
       </div>
       <div className="space-y-2">
         {issues.map(i => (
@@ -129,8 +160,12 @@ const IssuesTab = ({ serviceId }) => {
             <div>
               <p className="font-semibold text-sm">{i.title}</p>
               <p className="text-xs text-gray-500">Brands: {i.brandIds.length > 0 ? i.brandIds.map(b=>b.brandName).join(', ') : 'All Brands'}</p>
+              <p className="text-xs text-gray-500">Recommends: {i.recommendedServices?.length ? i.recommendedServices.join(', ') : 'Nothing (usual defaults)'}</p>
             </div>
-            <button onClick={() => handleDelete(i._id)} className="text-red-500"><FiTrash2 /></button>
+            <div className="flex gap-3">
+              <button onClick={() => openModal(i)} className="text-gray-500" aria-label="Edit issue"><FiEdit2 /></button>
+              <button onClick={() => handleDelete(i._id)} className="text-red-500" aria-label="Delete issue"><FiTrash2 /></button>
+            </div>
           </div>
         ))}
       </div>
@@ -138,7 +173,7 @@ const IssuesTab = ({ serviceId }) => {
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl w-96 space-y-4">
-            <h3 className="font-bold text-lg">Add Issue</h3>
+            <h3 className="font-bold text-lg">{editingId ? 'Edit Issue' : 'Add Issue'}</h3>
             <div><label className="block text-sm">Issue Title</label><input required className="border w-full p-2 rounded" value={formData.title} onChange={e=>setFormData({...formData, title: e.target.value})} /></div>
             <div>
               <label className="block text-sm">Target Brands (pick one or more)</label>
@@ -149,6 +184,20 @@ const IssuesTab = ({ serviceId }) => {
                 {brands.map(b => <option key={b._id} value={b._id}>{b.brandName}</option>)}
               </Select>
               <p className="text-[10px] text-gray-400 mt-1">Leave empty to apply to ALL brands</p>
+            </div>
+            <div>
+              <p className="text-sm">Recommended Services</p>
+              <div className="border rounded p-2 max-h-40 overflow-y-auto space-y-1">
+                {/* Saved names that no longer exist stay listed so they can be unticked */}
+                {[...new Set([...serviceNames, ...formData.recommendedServices])].map(name => (
+                  <label key={name} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={formData.recommendedServices.includes(name)} onChange={() => toggleRecommended(name)} />
+                    <span>{name}{!serviceNames.includes(name) && <span className="text-red-500"> (no longer offered)</span>}</span>
+                  </label>
+                ))}
+                {serviceNames.length === 0 && <p className="text-xs text-gray-400">This service has no services or packages yet.</p>}
+              </div>
+              <p className="text-[10px] text-gray-400 mt-1">Preselected for the customer when they pick this issue</p>
             </div>
             <label className="flex items-center gap-2"><input type="checkbox" checked={formData.allowMultiple} onChange={e=>setFormData({...formData, allowMultiple: e.target.checked})} /> <span className="text-sm">Allow Multiple Selection</span></label>
             <div className="flex justify-end gap-2 pt-4">

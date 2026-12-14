@@ -17,6 +17,7 @@ const AdminSettings = () => {
 
   const [financialSettings, setFinancialSettings] = useState({
     visitedCharges: 0,
+    oneTimePlatformFee: 30,
     serviceGstPercentage: 18,
     partsGstPercentage: 18,
     servicePayoutPercentage: 90,
@@ -131,6 +132,7 @@ const AdminSettings = () => {
         if (res.success && res.settings) {
           setFinancialSettings({
             visitedCharges: res.settings.visitedCharges || 0,
+            oneTimePlatformFee: res.settings.oneTimePlatformFee ?? 30,
             serviceGstPercentage: res.settings.serviceGstPercentage ?? 18,
             partsGstPercentage: res.settings.partsGstPercentage ?? 18,
             servicePayoutPercentage: res.settings.servicePayoutPercentage ?? 90,
@@ -630,6 +632,12 @@ const AdminSettings = () => {
                     <div>
                       <label className="block text-xs font-semibold text-gray-500 uppercase mb-1.5">Visit Charges (₹)</label>
                       <input type="number" name="visitedCharges" value={financialSettings.visitedCharges} onChange={handleFinancialChange}
+                        className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 transition-all" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-500 uppercase mb-1.5">One-Time Platform Fee (₹)</label>
+                      <input type="number" name="oneTimePlatformFee" value={financialSettings.oneTimePlatformFee} onChange={handleFinancialChange}
+                        min="0"
                         className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg outline-none focus:border-green-500 transition-all" />
                     </div>
                     <div>

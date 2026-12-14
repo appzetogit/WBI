@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiChevronLeft, FiHeart, FiClock, FiCheck, FiX, FiSearch, FiAlertCircle } from 'react-icons/fi';
+import { FiChevronLeft, FiChevronDown, FiHeart, FiClock, FiCheck, FiX, FiSearch, FiAlertCircle } from 'react-icons/fi';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
+import SectionHeading from '../Home/components/SectionHeading';
 
 // Loading Skeleton
 const DetailSkeleton = () => (
@@ -36,38 +37,6 @@ const DetailSkeleton = () => (
   </div>
 );
 
-// Brand Chip component supporting image shimmers and fallback text
-const BrandChip = ({ brand, isSelected, onClick }) => {
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [imgError, setImgError] = useState(false);
-
-  return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-2 px-4 py-2.5 rounded-full border transition-all shrink-0 snap-start snap-always ${
-        isSelected
-          ? 'border-[#10AFA5] bg-[#F0FDFA] text-[#10AFA5] font-bold shadow-xs'
-          : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
-      }`}
-      style={{ height: '42px' }}
-    >
-      {brand.logo && !imgError && (
-        <div className="relative h-5 w-5 flex items-center justify-center shrink-0">
-          {!imgLoaded && <div className="absolute inset-0 bg-gray-100 rounded-full animate-pulse" />}
-          <img
-            src={brand.logo}
-            alt={brand.brandName}
-            onLoad={() => setImgLoaded(true)}
-            onError={() => setImgError(true)}
-            className={`h-full w-full object-contain ${imgLoaded ? 'block' : 'hidden'}`}
-          />
-        </div>
-      )}
-      <span className="text-[12px] font-bold tracking-tight">{brand.brandName}</span>
-    </button>
-  );
-};
-
 // Issues Radio/Checkbox Chip
 const IssueChip = ({ issue, isSelected, onClick }) => {
   return (
@@ -79,12 +48,12 @@ const IssueChip = ({ issue, isSelected, onClick }) => {
           : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
       }`}
     >
-      <span className="text-[12px] tracking-tight">{issue.title || issue.issueLabel}</span>
+      <span className="text-body tracking-tight">{issue.title || issue.issueLabel}</span>
       <div className={`h-4 w-4 rounded-full flex items-center justify-center shrink-0 border ${
         isSelected ? 'bg-white border-white text-[#10AFA5]' : 'border-gray-300'
       }`}>
         {isSelected ? (
-          <span className="text-[9px] font-black leading-none">✓</span>
+          <span className="text-caption font-bold leading-none">✓</span>
         ) : (
           <div className="w-1.5 h-1.5 bg-transparent rounded-full" />
         )}
@@ -308,10 +277,18 @@ const OneTimeServiceDetail = () => {
   );
 
   // Validate state to toggle Continue
+  const needsBrand = Boolean(service?.requiresBrand && brands.length > 0 && !selectedBrand);
   const isContinueEnabled = 
-    (!(service?.requiresBrand && brands?.length > 0) || selectedBrand) && 
+    !needsBrand && 
     (!service?.requiresProblem || selectedIssues.length > 0) &&
     (!selectedIssues.includes('other') || customText.trim().length > 0);
+
+  // The button names whatever is still missing
+  const actionLabel = needsBrand
+    ? 'Select brand'
+    : isContinueEnabled
+      ? 'Continue'
+      : selectedIssues.includes('other') ? 'Describe issue' : 'Select issue';
 
   if (loading) return <DetailSkeleton />;
 
@@ -322,12 +299,12 @@ const OneTimeServiceDetail = () => {
           <FiAlertCircle size={32} />
         </div>
         <div>
-          <h3 className="text-lg font-black text-gray-800">Service Not Available</h3>
-          <p className="text-xs text-gray-400 font-bold mt-1">This service details could not be loaded or is invalid.</p>
+          <h3 className="text-title font-bold text-gray-800">Service Not Available</h3>
+          <p className="text-body text-gray-400 font-bold mt-1">This service details could not be loaded or is invalid.</p>
         </div>
         <button
           onClick={() => navigate('/user/services')}
-          className="px-6 py-3 bg-gray-900 hover:bg-black text-white font-bold text-xs rounded-2xl transition-all"
+          className="px-6 py-3 bg-gray-900 hover:bg-black text-white font-bold text-body rounded-2xl transition-all"
         >
           Browse all services
         </button>
@@ -338,40 +315,29 @@ const OneTimeServiceDetail = () => {
   return (
     <div className="bg-white min-h-screen pb-28 relative">
       {/* Header Bar */}
-      <header className="px-4 py-4 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur-md z-10">
+      <header className="px-4 py-2.5 flex items-center gap-3 sticky top-0 bg-white/95 backdrop-blur-md z-10">
         <button 
           onClick={() => navigate(-1)}
-          className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-xs border border-gray-100 active:scale-95 transition-all"
+          aria-label="Back"
+          className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0 shadow-xs border border-gray-100 active:scale-95 transition-all"
         >
           <FiChevronLeft className="w-5 h-5 text-gray-800" />
         </button>
+        <h1 className="flex-1 min-w-0 truncate text-center text-title font-bold text-[#0F172A]">{service.name}</h1>
         <button 
           onClick={toggleWishlist}
-          className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-xs border border-gray-100 active:scale-95 transition-all"
+          aria-label="Save to favorites"
+          className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0 shadow-xs border border-gray-100 active:scale-95 transition-all"
         >
           <FiHeart className={`w-5 h-5 transition-colors ${isWishlisted ? 'fill-[#10AFA5] text-[#10AFA5]' : 'text-gray-800'}`} />
         </button>
       </header>
 
       {/* Main Container */}
-      <div className="px-5 space-y-6">
-        {/* Service Hero Card */}
-        <div className="flex justify-between items-start pt-2 gap-4">
-          <div className="flex-1 space-y-2">
-            <h1 className="text-2xl font-black text-gray-900 tracking-tight leading-tight">{service.name}</h1>
-            <p className="text-[12px] text-gray-400 font-bold leading-normal">
-              {service.description || 'Professional home troubleshooting & fix.'}
-            </p>
-            <div className="flex items-center gap-1 bg-[#F0FDFA] w-max px-2.5 py-1 rounded-lg border border-[#10AFA5]/10">
-              <span className="text-[#10AFA5] text-xs">★</span>
-              <span className="text-xs font-black text-[#10AFA5]">{service.rating || '4.8'}</span>
-              <span className="text-[10px] font-bold text-[#10AFA5]/70">
-                ({service.reviewCount > 1000 ? `${(service.reviewCount / 1000).toFixed(0)}K+` : service.reviewCount} reviews)
-              </span>
-            </div>
-          </div>
-          {/* Floating style Hero Image */}
-          <div className="w-[110px] h-[85px] rounded-2xl overflow-hidden shrink-0 shadow-sm border border-gray-100 bg-gray-50 flex items-center justify-center">
+      <div className="px-5 space-y-5">
+        {/* Service summary */}
+        <div className="flex items-center gap-3">
+          <div className="w-16 h-16 rounded-2xl overflow-hidden shrink-0 border border-gray-100 bg-gray-50 flex items-center justify-center">
             {service.imageUrl || service.iconUrl ? (
               <img 
                 src={service.imageUrl || service.iconUrl} 
@@ -383,80 +349,63 @@ const OneTimeServiceDetail = () => {
                 }} 
               />
             ) : (
-              <div className="text-teal-600 text-[10px] font-bold p-2 text-center flex flex-col items-center justify-center">
-                <span className="text-2xl">🛠️</span>
-                <span className="truncate w-full">{service.name}</span>
-              </div>
+              <span className="text-title">🛠️</span>
             )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1">
+              <span className="text-[#10AFA5] text-body">★</span>
+              <span className="text-body font-bold text-[#0F172A]">{service.rating || '4.8'}</span>
+              {Number(service.reviewCount) > 0 && (
+                <span className="text-caption font-medium text-slate-500">
+                  ({service.reviewCount > 1000 ? `${(service.reviewCount / 1000).toFixed(0)}K+` : service.reviewCount} reviews)
+                </span>
+              )}
+            </div>
+            <p className="text-body text-slate-500 font-medium leading-snug mt-1 line-clamp-2">
+              {service.description || 'Professional home troubleshooting & fix.'}
+            </p>
           </div>
         </div>
 
-        {/* Section 1 — Select Brand */}
+        {/* Brand dropdown */}
         {service.requiresBrand && brands.length > 0 && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[14px] font-black text-gray-800">1. Select Brand</h2>
-              {brands.length > 5 && (
-                <button 
-                  onClick={() => setShowAllBrands(true)}
-                  className="text-xs font-bold text-[#10AFA5] hover:text-[#0E9B92]"
-                >
-                  View all
-                </button>
-              )}
-            </div>
-
+          <div>
+            <SectionHeading title="Brand" />
             {errorStates.brands ? (
-              <div className="p-4 bg-gray-50 rounded-2xl text-center border border-gray-100 flex items-center justify-between">
-                <span className="text-xs text-gray-400 font-bold">Failed to load brands list</span>
-                <button onClick={fetchData} className="text-xs font-black text-[#10AFA5]">Retry</button>
+              <div className="p-4 bg-gray-50 rounded-2xl border border-gray-100 flex items-center justify-between">
+                <span className="text-body text-slate-500 font-medium">Failed to load brands list</span>
+                <button onClick={fetchData} className="text-body font-bold text-[#10AFA5]">Retry</button>
               </div>
             ) : (
-              /* Horizontally scrollable 2-row brand grid showing brand logo + name chips */
-              <div 
-                className="grid grid-rows-2 grid-flow-col gap-3 overflow-x-auto pb-2 scrollbar-none snap-x snap-mandatory -mx-5 px-5" 
-                style={{ height: '100px', gridAutoColumns: 'max-content', scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+              <button
+                type="button"
+                onClick={() => setShowAllBrands(true)}
+                aria-haspopup="dialog"
+                className={`w-full h-12 px-4 rounded-2xl border flex items-center justify-between gap-3 text-left active:scale-[0.99] transition-all ${
+                  selectedBrand ? 'border-[#10AFA5] bg-[#F0FDFA]' : 'border-gray-200 bg-white'
+                }`}
               >
-                {brands.map(brand => (
-                  <BrandChip
-                    key={brand._id}
-                    brand={brand}
-                    isSelected={selectedBrand?._id === brand._id}
-                    onClick={() => handleBrandSelect(brand)}
-                  />
-                ))}
-                
-                {/* Others Chip option */}
-                <button
-                  onClick={() => handleBrandSelect({ _id: 'other', brandName: 'Others' })}
-                  className={`flex items-center justify-center px-6 py-2.5 rounded-full border transition-all shrink-0 snap-start snap-always ${
-                    selectedBrand?._id === 'other'
-                      ? 'border-[#10AFA5] bg-[#F0FDFA] text-[#10AFA5] font-bold shadow-xs'
-                      : 'border-gray-200 bg-white text-gray-600 hover:border-gray-200'
-                  }`}
-                  style={{ height: '42px' }}
-                >
-                  <span className="text-[12px] font-bold">Others</span>
-                </button>
-              </div>
+                <span className="flex items-center gap-2 min-w-0">
+                  {selectedBrand?.logo && <img src={selectedBrand.logo} alt="" className="h-5 w-5 object-contain" />}
+                  <span className={`truncate text-card ${selectedBrand ? 'font-bold text-[#0F172A]' : 'font-medium text-slate-500'}`}>
+                    {selectedBrand ? selectedBrand.brandName : 'Select your brand'}
+                  </span>
+                </span>
+                <FiChevronDown className="w-5 h-5 shrink-0 text-slate-500" />
+              </button>
             )}
           </div>
         )}
 
         {/* Section 2 — What's the issue? */}
         {service.requiresProblem && (
-          <div className="space-y-3">
-            <div>
-              <h2 className="text-[14px] font-black text-gray-800">
-                {(service.requiresBrand && brands.length > 0) ? "2. What's the issue?" : "1. What's the issue?"}
-              </h2>
-              <p className="text-[10px] text-gray-400 font-bold mt-0.5">Select one or more problems</p>
-            </div>
-
+          <div>
+            <SectionHeading title="What's the issue?" />
             {errorStates.issues ? (
               <div className="p-4 bg-gray-50 rounded-2xl text-center border border-gray-100 flex items-center justify-between">
-                <span className="text-xs text-gray-400 font-bold">Failed to load issues list</span>
-                <button onClick={fetchData} className="text-xs font-black text-[#10AFA5]">Retry</button>
+                <span className="text-body text-gray-400 font-bold">Failed to load issues list</span>
+                <button onClick={fetchData} className="text-body font-bold text-[#10AFA5]">Retry</button>
               </div>
             ) : (!(service.requiresBrand && brands.length > 0) || selectedBrand) ? (
               <div className="space-y-4">
@@ -481,12 +430,12 @@ const OneTimeServiceDetail = () => {
                           : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
                       }`}
                     >
-                      <span className="text-[12px] tracking-tight">Others (specify)</span>
+                      <span className="text-body tracking-tight">Others (specify)</span>
                       <div className={`h-4 w-4 rounded-full flex items-center justify-center shrink-0 border ${
                         selectedIssues.includes('other') ? 'bg-white border-white text-[#10AFA5]' : 'border-gray-300'
                       }`}>
                         {selectedIssues.includes('other') ? (
-                          <span className="text-[9px] font-black leading-none">✓</span>
+                          <span className="text-caption font-bold leading-none">✓</span>
                         ) : (
                           <div className="w-1.5 h-1.5 bg-transparent rounded-full" />
                         )}
@@ -512,9 +461,9 @@ const OneTimeServiceDetail = () => {
                         value={customText}
                         onChange={(e) => setCustomText(e.target.value)}
                         placeholder="Describe your issue in detail..."
-                        className="w-full p-3.5 border border-[#10AFA5]/30 focus:border-[#10AFA5] bg-[#F0FDFA]/30 rounded-2xl text-xs font-semibold outline-none transition-all resize-none min-h-[80px]"
+                        className="w-full p-3.5 border border-[#10AFA5]/30 focus:border-[#10AFA5] bg-[#F0FDFA]/30 rounded-2xl text-body font-semibold outline-none transition-all resize-none min-h-[80px]"
                       />
-                      <div className="flex justify-between items-center text-[9px] text-gray-400 font-extrabold px-1 uppercase tracking-wider">
+                      <div className="flex justify-between items-center text-caption text-gray-400 font-bold px-1 uppercase tracking-wider">
                         <span>Provide details of issue</span>
                         <span>{customText.length}/200</span>
                       </div>
@@ -523,41 +472,35 @@ const OneTimeServiceDetail = () => {
                 </AnimatePresence>
               </div>
             ) : (
-              <div className="bg-gray-50 rounded-2xl py-8 px-4 text-center border border-gray-100">
-                <p className="text-gray-400 text-xs font-bold">Please select a brand above to view issues.</p>
-              </div>
+              <p className="text-body text-slate-500 font-medium">Choose a brand to see issues</p>
             )}
           </div>
         )}
       </div>
 
       {/* Sticky Bottom Pricing & Action Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] px-4 pt-3 pb-6 z-20 max-w-[480px] mx-auto space-y-3">
-        <div className="flex items-center justify-between bg-[#F8FCFC] p-3 rounded-2xl border border-[#E6F4F2]">
-          <div className="flex items-center gap-2">
-            <FiClock className="text-gray-400 w-4 h-4" />
-            <div>
-              <p className="text-[9px] text-gray-400 uppercase font-black tracking-wider">Estimated Time</p>
-              <p className="text-[12px] font-extrabold text-gray-800">{estimate.estimatedTime}</p>
-            </div>
-          </div>
-          <div className="text-right">
-            <p className="text-[9px] text-gray-400 uppercase font-black tracking-wider">Starts from</p>
-            <p className="text-[15px] font-black text-gray-800">₹{estimate.startingPrice}</p>
-          </div>
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] px-5 pt-3 pb-5 z-20 max-w-[480px] mx-auto flex items-center gap-4">
+        <div className="shrink-0">
+          <p className="text-title leading-tight font-bold text-[#0F172A]">
+            ₹{estimate.startingPrice} <span className="text-caption font-medium text-slate-500">onwards</span>
+          </p>
+          <p className="flex items-center gap-1 text-caption font-medium text-slate-500 mt-0.5">
+            <FiClock className="w-3 h-3" />
+            {estimate.estimatedTime}
+          </p>
         </div>
-        
+
         <button
-          onClick={handleContinue}
-          disabled={!isContinueEnabled}
-          className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 ${
-            isContinueEnabled
+          onClick={needsBrand ? () => setShowAllBrands(true) : handleContinue}
+          disabled={!needsBrand && !isContinueEnabled}
+          className={`flex-1 h-12 rounded-2xl font-bold text-body transition-all flex items-center justify-center gap-2 ${
+            needsBrand || isContinueEnabled
               ? 'bg-[#10AFA5] text-white shadow-md shadow-[#10AFA5]/15 active:scale-[0.98]'
-              : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+              : 'bg-gray-100 text-slate-500 cursor-not-allowed'
           }`}
         >
-          <span>Continue</span>
-          <span>→</span>
+          <span>{actionLabel}</span>
+          {isContinueEnabled && <span>→</span>}
         </button>
       </div>
 
@@ -582,12 +525,10 @@ const OneTimeServiceDetail = () => {
               className="relative bg-white rounded-t-3xl w-full max-w-[480px] h-[70vh] flex flex-col shadow-2xl z-10"
             >
               <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                <div>
-                  <h3 className="text-sm font-black text-gray-800">Select Brand</h3>
-                  <p className="text-[10px] text-gray-400 font-bold mt-0.5">Choose manufacturer to load issues</p>
-                </div>
+                <h3 className="text-title font-bold text-[#0F172A]">Select brand</h3>
                 <button 
                   onClick={() => setShowAllBrands(false)} 
+                  aria-label="Close"
                   className="p-2 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-50 transition-colors"
                 >
                   <FiX size={18} />
@@ -602,15 +543,15 @@ const OneTimeServiceDetail = () => {
                     placeholder="Search brands..."
                     value={brandSearch}
                     onChange={(e) => setBrandSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-100 focus:border-[#10AFA5] rounded-xl text-xs font-semibold outline-none transition-all"
+                    className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-100 focus:border-[#10AFA5] rounded-xl text-body font-semibold outline-none transition-all"
                   />
                   <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
                 </div>
               </div>
 
-              {/* Scrollable Brands Grid */}
-              <div className="flex-1 overflow-y-auto p-5 grid grid-cols-3 gap-3">
-                {filteredBrands.map(br => {
+              {/* Brand list, with Others always last */}
+              <div className="flex-1 overflow-y-auto px-3 py-2">
+                {[...filteredBrands, { _id: 'other', brandName: 'Others' }].map(br => {
                   const isSelected = selectedBrand?._id === br._id;
                   return (
                     <button
@@ -618,34 +559,20 @@ const OneTimeServiceDetail = () => {
                       onClick={() => {
                         handleBrandSelect(br);
                         setShowAllBrands(false);
+                        setBrandSearch('');
                       }}
-                      className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all ${
-                        isSelected 
-                          ? 'border-[#10AFA5] bg-[#F0FDFA] ring-1 ring-[#10AFA5]/10 shadow-xs' 
-                          : 'border-gray-100 bg-white hover:border-gray-200'
+                      className={`w-full h-12 px-3 rounded-xl flex items-center gap-3 text-left transition-colors ${
+                        isSelected ? 'bg-[#F0FDFA]' : 'hover:bg-gray-50'
                       }`}
-                      style={{ height: '78px' }}
                     >
-                      {br.logo ? (
-                        <img src={br.logo} alt={br.brandName} className="h-6 object-contain mb-1.5" />
-                      ) : null}
-                      <span className="text-[11px] font-bold text-gray-700 text-center leading-tight truncate w-full">{br.brandName}</span>
+                      {br.logo && <img src={br.logo} alt="" className="h-5 w-5 object-contain" />}
+                      <span className={`flex-1 truncate text-card ${isSelected ? 'font-bold text-[#10AFA5]' : 'font-medium text-[#0F172A]'}`}>
+                        {br.brandName}
+                      </span>
+                      {isSelected && <FiCheck className="w-4 h-4 text-[#10AFA5]" />}
                     </button>
                   );
                 })}
-                {/* Others */}
-                <button
-                  onClick={() => {
-                    handleBrandSelect({ _id: 'other', brandName: 'Others' });
-                    setShowAllBrands(false);
-                  }}
-                  className={`flex flex-col items-center justify-center p-3 rounded-2xl border transition-all ${
-                    selectedBrand?._id === 'other' ? 'border-[#10AFA5] bg-[#F0FDFA]' : 'border-gray-100 bg-white hover:border-gray-200'
-                  }`}
-                  style={{ height: '78px' }}
-                >
-                  <span className="text-[11px] font-bold text-gray-700">Others</span>
-                </button>
               </div>
             </motion.div>
           </div>

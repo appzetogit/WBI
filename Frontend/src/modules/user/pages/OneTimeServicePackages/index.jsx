@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { FiChevronLeft, FiX, FiInfo, FiCheck, FiAlertTriangle } from 'react-icons/fi';
 import api from '../../../../services/api';
+import { calculateCharges } from './charges';
 import toast from 'react-hot-toast';
 import { recentBannerId } from '../../../../utils/bannerTap';
 
@@ -50,6 +51,7 @@ const OneTimeServicePackages = () => {
   // API States
   const [loading, setLoading] = useState(true);
   const [service, setService] = useState(null);
+  const [pricing, setPricing] = useState(null);
   const [brand, setBrand] = useState(null);
   const [subServices, setSubServices] = useState([]);
   
@@ -61,7 +63,7 @@ const OneTimeServicePackages = () => {
 
   useEffect(() => {
     fetchData();
-  }, [slug, brandId, linkedItem]);
+  }, [slug, brandId, issueIds, linkedItem]);
 
   useEffect(() => {
     if (!loading && linkedItem) {
@@ -81,6 +83,11 @@ const OneTimeServicePackages = () => {
       const srv = svcRes.data.data;
       setService(srv);
       
+      // Admin-set charges (GST, visit, platform fee). The list still works without them.
+      api.get(`/one-time-services/${slug}/detail`)
+        .then(res => setPricing(res.data.pricing || null))
+        .catch(() => setPricing(null));
+
       // 2. Fetch Brand Details if brandId is present
       if (brandId && brandId !== 'other') {
         const brandsRes = await api.get(`/users/one-time-services/${srv._id}/brands`);
@@ -93,15 +100,18 @@ const OneTimeServicePackages = () => {
       }
 
       // 3. Fetch sub-services for this service + brand
-      const brandParam = brandId ? `?brandId=${brandId}` : '';
-      const subRes = await api.get(`/services/${srv._id}/sub-services${brandParam}`);
+      const subRes = await api.get(`/services/${srv._id}/sub-services`, {
+        params: { brandId: brandId || undefined, issueIds: issueIds || undefined }
+      });
       if (subRes.data.success) {
         const fetchedSubServices = subRes.data.data;
         setSubServices(fetchedSubServices);
 
-        // Pre-check items with isDefault: true
-        const defaultCheckedIds = fetchedSubServices
-          .filter(sub => sub.isDefault)
+        // Pre-check what suits the reported issues, else the usual defaults
+        const recommended = fetchedSubServices.filter(sub => sub.isRecommended);
+        const defaultCheckedIds = (recommended.length > 0
+          ? recommended
+          : fetchedSubServices.filter(sub => sub.isDefault))
           .map(sub => sub.subServiceId);
         if (linkedItem) {
           if (!fetchedSubServices.some(sub => sub.subServiceId === linkedItem)) {
@@ -137,6 +147,8 @@ const OneTimeServicePackages = () => {
   const selectedItems = subServices.filter(sub => checkedSubServices.includes(sub.subServiceId));
   const totalPrice = selectedItems.reduce((sum, item) => sum + (item.price || 0), 0);
   const itemCount = selectedItems.length;
+  const charges = pricing && itemCount > 0 ? calculateCharges(totalPrice, pricing) : null;
+  const rupees = (n) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
   const handleContinue = async () => {
     if (subServices.length > 0 && checkedSubServices.length === 0) {
@@ -201,12 +213,12 @@ const OneTimeServicePackages = () => {
           <FiAlertTriangle size={32} />
         </div>
         <div>
-          <h3 className="text-lg font-black text-gray-800">Connection Failed</h3>
-          <p className="text-xs text-gray-400 font-bold mt-1">Couldn't load sub-services list. Tap below to retry.</p>
+          <h3 className="text-title font-bold text-gray-800">Connection Failed</h3>
+          <p className="text-body text-gray-400 font-bold mt-1">Couldn't load sub-services list. Tap below to retry.</p>
         </div>
         <button
           onClick={fetchData}
-          className="px-6 py-3 bg-[#10AFA5] hover:bg-[#0E9D94] text-white font-bold text-xs rounded-2xl transition-all"
+          className="px-6 py-3 bg-[#10AFA5] hover:bg-[#0E9D94] text-white font-bold text-body rounded-2xl transition-all"
         >
           Retry Load
         </button>
@@ -215,7 +227,7 @@ const OneTimeServicePackages = () => {
   }
 
   return (
-    <div className="bg-[#F8FCFC] min-h-screen pb-56">
+    <div className="bg-[#F8FCFC] min-h-screen pb-40">
       {/* Header Bar */}
       <header className="px-4 py-4 flex items-center gap-3 sticky top-0 bg-[#F8FCFC]/90 backdrop-blur-md z-10 border-b border-gray-150/40">
         <button 
@@ -231,12 +243,12 @@ const OneTimeServicePackages = () => {
               {brand.logo ? (
                 <img src={brand.logo} alt={brand.brandName} className="h-5 w-5 object-contain" />
               ) : (
-                <div className="text-[10px] font-black text-gray-400">{brand.brandName.substring(0, 2)}</div>
+                <div className="text-caption font-bold text-gray-400">{brand.brandName.substring(0, 2)}</div>
               )}
             </div>
             <div className="flex flex-col justify-center">
-              <span className="text-[9px] text-gray-400 font-extrabold uppercase tracking-wider leading-none">Selected Brand</span>
-              <span className="text-xs font-black text-gray-850 leading-tight">{brand.brandName}</span>
+              <span className="text-caption text-gray-400 font-bold uppercase tracking-wider leading-none">Selected Brand</span>
+              <span className="text-body font-bold text-gray-850 leading-tight">{brand.brandName}</span>
             </div>
           </div>
         )}
@@ -244,14 +256,14 @@ const OneTimeServicePackages = () => {
 
       {/* Main Form Area */}
       <div className="px-5 pt-4">
-        <h2 className="text-[18px] font-black text-gray-850 tracking-tight mb-1">3. Add Services (Optional)</h2>
-        <p className="text-[11px] text-gray-400 font-semibold mb-6">Add additional services if required</p>
+        <h2 className="text-title font-bold text-gray-850 tracking-tight mb-1">Choose your services</h2>
+        <p className="text-caption text-gray-400 font-semibold mb-6">Select at least one to continue</p>
 
         {/* Warning Banner when all options unchecked */}
         {checkedSubServices.length === 0 && (
           <div className="bg-amber-50 border border-amber-250/20 rounded-2xl p-4 mb-6 flex gap-3 items-center">
             <FiInfo className="w-5 h-5 text-amber-500 shrink-0" />
-            <span className="text-xs font-bold text-amber-600">Please select at least one service to continue</span>
+            <span className="text-body font-bold text-amber-600">Please select at least one service to continue</span>
           </div>
         )}
 
@@ -259,10 +271,10 @@ const OneTimeServicePackages = () => {
         <div className="flex flex-col gap-3">
           {subServices.length === 0 ? (
             <div className="bg-white p-8 rounded-2xl text-center border border-gray-100 space-y-4">
-              <p className="text-gray-400 text-xs font-bold">No additional services available for this brand</p>
+              <p className="text-gray-400 text-body font-bold">No additional services available for this brand</p>
               <button
                 onClick={handleContinue}
-                className="px-6 py-2.5 bg-[#10AFA5] text-white text-[11px] font-black rounded-xl uppercase tracking-wider active:scale-95 transition-all"
+                className="px-6 py-2.5 bg-[#10AFA5] text-white text-caption font-bold rounded-xl uppercase tracking-wider active:scale-95 transition-all"
               >
                 Continue with Basic Service
               </button>
@@ -291,15 +303,20 @@ const OneTimeServicePackages = () => {
                   
                   {/* Content Details */}
                   <div className="flex-1 min-w-0 pr-2">
-                    <h3 className="text-xs font-black text-gray-850 leading-tight">{sub.name}</h3>
-                    <p className="text-[10px] text-gray-400 font-semibold leading-normal mt-0.5 line-clamp-2">
+                    <h3 className="text-body font-bold text-gray-850 leading-tight">{sub.name}</h3>
+                    {sub.isRecommended && (
+                      <span className="inline-block mt-1 px-1.5 py-0.5 rounded-md bg-[#F0FDFA] text-[#10AFA5] text-caption font-bold uppercase tracking-wider">
+                        Recommended
+                      </span>
+                    )}
+                    <p className="text-caption text-gray-400 font-semibold leading-normal mt-0.5 line-clamp-2">
                       {sub.description || 'Standard sub-service inspection'}
                     </p>
                   </div>
 
                   {/* Price */}
                   <div className="shrink-0 text-right">
-                    <p className="text-sm font-black text-gray-900">₹{sub.price}</p>
+                    <p className="text-card font-bold text-gray-900">₹{sub.price}</p>
                   </div>
                 </div>
               );
@@ -310,30 +327,32 @@ const OneTimeServicePackages = () => {
 
       {/* Sticky Price Summary Footer */}
       {subServices.length > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 shadow-[0_-10px_40px_rgba(0,0,0,0.06)] rounded-t-3xl z-20 max-w-[480px] mx-auto p-5 pb-8 space-y-4">
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 shadow-[0_-10px_40px_rgba(0,0,0,0.06)] rounded-t-3xl z-20 max-w-[480px] mx-auto px-5 pt-4 pb-5 space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h4 className="text-xs font-black text-gray-800 uppercase tracking-wide">Price Summary</h4>
-              <p className="text-[10px] text-gray-400 font-bold mt-0.5">{itemCount} items selected</p>
+              <h4 className="text-body font-bold text-gray-800 uppercase tracking-wide">Price Summary</h4>
+              <div className="flex items-center gap-2 mt-0.5">
+                <p className="text-caption text-gray-400 font-bold">{itemCount} {itemCount === 1 ? 'item' : 'items'} selected</p>
+                <button 
+                  onClick={() => setShowDetails(true)}
+                  className="text-body font-bold text-[#10AFA5] hover:text-[#0E9B92] active:scale-95 transition-all"
+                >
+                  View Details
+                </button>
+              </div>
             </div>
             <div className="text-right">
-              <p className="text-lg font-black text-gray-900">₹{totalPrice}</p>
+              <p className="text-title font-bold text-gray-900">{rupees(charges ? charges.total : totalPrice)}</p>
+              {itemCount > 0 && (
+                <p className="text-caption font-medium text-gray-400">{charges ? 'incl. GST and fees' : '+ GST and fees'}</p>
+              )}
             </div>
-          </div>
-          
-          <div className="flex justify-start">
-            <button 
-              onClick={() => setShowDetails(true)}
-              className="text-xs font-bold text-[#10AFA5] hover:text-[#0E9B92] active:scale-95 transition-all"
-            >
-              View Details
-            </button>
           </div>
           
           <button
             onClick={handleContinue}
             disabled={itemCount === 0 || isSubmitting}
-            className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2 ${
+            className={`w-full py-3.5 rounded-2xl font-bold text-body uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2 ${
               itemCount === 0 || isSubmitting
                 ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                 : 'bg-[#10AFA5] shadow-md shadow-[#10AFA5]/15 active:scale-[0.98]'
@@ -353,8 +372,8 @@ const OneTimeServicePackages = () => {
 
       {/* View Details Animated Modal Bottom Sheet */}
       {showDetails && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-xs p-4 pb-8">
-          <div className="bg-white w-full max-w-[440px] rounded-t-3xl p-6 shadow-2xl relative animate-slideUp">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-xs">
+          <div className="bg-white w-full max-w-[480px] rounded-t-3xl p-5 pb-6 shadow-2xl relative animate-slideUp">
             <button 
               onClick={() => setShowDetails(false)}
               className="absolute top-4 right-4 w-8 h-8 bg-gray-50 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-gray-600 transition-colors"
@@ -362,25 +381,49 @@ const OneTimeServicePackages = () => {
               <FiX className="w-4 h-4" />
             </button>
             
-            <h3 className="text-sm font-black text-gray-800 mb-6">Payment Summary</h3>
+            <h3 className="text-card font-bold text-gray-800 mb-6">Payment Summary</h3>
             
             <div className="space-y-4 mb-6 max-h-[40vh] overflow-y-auto pr-1">
               {selectedItems.map(sub => (
-                <div key={sub.subServiceId} className="flex justify-between text-xs font-bold text-gray-500">
+                <div key={sub.subServiceId} className="flex justify-between text-body font-bold text-gray-500">
                   <span>{sub.name}</span>
                   <span>₹{sub.price}</span>
                 </div>
               ))}
             </div>
             
-            <div className="flex justify-between text-sm font-black border-t border-gray-100 pt-4 mb-6">
-              <span className="text-gray-800">Subtotal</span>
-              <span className="text-[#10AFA5]">₹{totalPrice}</span>
-            </div>
+            {charges ? (
+              <div className="border-t border-gray-100 pt-4 mb-6 space-y-3">
+                {[
+                  ['Services total', rupees(totalPrice)],
+                  charges.visitCharge > 0 && ['Visit charge', rupees(charges.visitCharge)],
+                  charges.platformFee > 0 && ['Platform fee', rupees(charges.platformFee)],
+                  [`GST (${charges.gstPercent}%)`, rupees(charges.gst)],
+                  charges.discount > 0 && ['Discount', `- ${rupees(charges.discount)}`]
+                ].filter(Boolean).map(([label, value]) => (
+                  <div key={label} className="flex justify-between text-body font-medium text-gray-500">
+                    <span>{label}</span>
+                    <span>{value}</span>
+                  </div>
+                ))}
+                <div className="flex justify-between text-card font-bold border-t border-gray-100 pt-3">
+                  <span className="text-gray-800">Total payable</span>
+                  <span className="text-[#10AFA5]">{rupees(charges.total)}</span>
+                </div>
+              </div>
+            ) : (
+              <div className="border-t border-gray-100 pt-4 mb-6">
+                <div className="flex justify-between text-card font-bold">
+                  <span className="text-gray-800">Subtotal</span>
+                  <span className="text-[#10AFA5]">{rupees(totalPrice)}</span>
+                </div>
+                <p className="text-caption text-gray-400 mt-1">GST and fees are added at checkout.</p>
+              </div>
+            )}
 
             <button
               onClick={() => setShowDetails(false)}
-              className="w-full py-4 rounded-2xl font-black text-xs uppercase tracking-wider bg-[#10AFA5] text-white shadow-md shadow-[#10AFA5]/15 active:scale-[0.98] transition-all"
+              className="w-full py-4 rounded-2xl font-bold text-body uppercase tracking-wider bg-[#10AFA5] text-white shadow-md shadow-[#10AFA5]/15 active:scale-[0.98] transition-all"
             >
               Close
             </button>

@@ -20,6 +20,12 @@ const serviceIssueSchema = new mongoose.Schema({
     type: String,
     default: null
   },
+  // Names of the services to preselect when the customer picks this issue.
+  // Names, not ids, so one choice also covers brand-specific copies.
+  recommendedServices: [{
+    type: String,
+    trim: true
+  }],
   allowMultiple: {
     type: Boolean,
     default: true

@@ -1,6 +1,7 @@
 const OneTimeService = require('../../models/OneTimeService');
 const ServiceBrand = require('../../models/ServiceBrand');
 const ServiceIssue = require('../../models/ServiceIssue');
+const { markRecommended } = require('../../utils/recommendedServices');
 const ServicePackage = require('../../models/ServicePackage');
 const ServicePricingRule = require('../../models/ServicePricingRule');
 const mongoose = require('mongoose');
@@ -383,6 +384,16 @@ exports.getServiceSubServices = async (req, res) => {
         isDefault: true, // Default check basic service package
         sortOrder: pkg.sortOrder
       }));
+    }
+
+    const issueIds = String(req.query.issueIds || '')
+      .split(',')
+      .filter((id) => require('mongoose').Types.ObjectId.isValid(id));
+    if (issueIds.length > 0) {
+      const issues = await ServiceIssue.find({ _id: { $in: issueIds }, serviceId })
+        .select('recommendedServices')
+        .lean();
+      data = markRecommended(data, issues);
     }
 
     res.status(200).json({ success: true, data });

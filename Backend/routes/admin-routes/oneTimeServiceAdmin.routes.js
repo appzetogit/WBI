@@ -13,6 +13,7 @@ const {
   getIssuesByService,
   updateIssue,
   deleteIssue,
+  getServiceItemNames,
   createPackage,
   getPackagesByService,
   updatePackage,
@@ -56,6 +57,8 @@ router.route('/brands/:id')
 router.route('/:serviceId/issues')
   .get(getIssuesByService)
   .post(createIssue);
+
+router.get('/:serviceId/service-items', getServiceItemNames);
 
 router.route('/issues/:id')
   .put(updateIssue)

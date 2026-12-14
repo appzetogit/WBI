@@ -13,6 +13,7 @@ const { sendNotificationToUser, sendNotificationToWorker } = require('../../serv
 const { getRedis, isRedisConnected } = require('../../services/redisService');
 const Razorpay = require('razorpay');
 const razorpayService = require('../../services/razorpayService');
+const { resolveOneTimePricing } = require('../../services/oneTimePricing.service');
 
 function getRazorpayClient() {
   const key_id = process.env.RAZORPAY_KEY_ID;
@@ -115,13 +116,12 @@ exports.createBooking = async (req, res) => {
     // Category configurations
     const categoryId = service.categoryId;
     const category = categoryId ? await Category.findById(categoryId) : null;
-    const visitCharge = category?.visitCharge || 49;
-    const platformFee = 29;
+    const { visitCharge, platformFee, gstPercent, discount } = await resolveOneTimePricing(service._id);
 
-    // Pricing breakdowns
+    // Pricing breakdowns (same calculation as the one-time review screen)
     const taxableAmount = subTotal + visitCharge + platformFee;
-    const gst = Math.round(taxableAmount * 0.18 * 100) / 100;
-    const totalAmount = taxableAmount + gst;
+    const gst = Math.round(taxableAmount * gstPercent) / 100;
+    const totalAmount = Math.max(0, Math.round((taxableAmount + gst - discount) * 100) / 100);
 
     // Worker payout split calculations
     const commissionPercent = category?.commissionPercent || 20; // 18-25%
@@ -164,6 +164,7 @@ exports.createBooking = async (req, res) => {
       paymentMethod: 'razorpay',
       subTotal,
       platformFee,
+      discount,
       workerPayout,
       platformEarning,
       workerCommissionRate: commissionPercent,

@@ -2,6 +2,7 @@ const OneTimeService = require('../../models/OneTimeService');
 const ServiceBrand = require('../../models/ServiceBrand');
 const ServiceIssue = require('../../models/ServiceIssue');
 const ServicePackage = require('../../models/ServicePackage');
+const OneTimeSubService = require('../../models/OneTimeSubService');
 const ServicePricingRule = require('../../models/ServicePricingRule');
 const { delCache } = require('../../services/redisService');
 
@@ -139,6 +140,18 @@ exports.getIssuesByService = async (req, res) => {
   try {
     const issues = await ServiceIssue.find({ serviceId: req.params.serviceId }).populate('brandIds', 'brandName').sort({ sortOrder: 1, title: 1 });
     res.status(200).json({ success: true, count: issues.length, data: issues });
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+};
+
+// Every service name a customer can be offered, for picking recommendations
+exports.getServiceItemNames = async (req, res) => {
+  try {
+    const query = { serviceId: req.params.serviceId, isActive: true };
+    let names = await OneTimeSubService.distinct('name', query);
+    if (names.length === 0) names = await ServicePackage.distinct('name', query);
+    res.status(200).json({ success: true, data: names.sort() });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });
   }
