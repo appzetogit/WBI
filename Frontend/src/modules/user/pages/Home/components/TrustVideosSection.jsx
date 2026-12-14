@@ -6,36 +6,17 @@ import { MdStar } from 'react-icons/md';
 import api from '../../../../../services/api';
 import { apiCache } from '../../../../../utils/apiCache';
 
-// Realistic fallbacks
-import intenseBathroom2Image from '../../../../../assets/images/pages/Home/MostBookedServices/intense-bathroom-2.jpg';
-import automaticTopLoadImage from '../../../../../assets/images/pages/Home/MostBookedServices/automatic-top-load-machine.webp';
-import tapRepairImage from '../../../../../assets/images/pages/Home/MostBookedServices/tap-repai.jpg';
+import SectionHeading from './SectionHeading';
 
-const SAMPLE_VIDEOS = [
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
-  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
-];
+// Only videos the admin actually uploaded; placeholder links are left out
+const realVideos = (list = []) => list.filter(v => v.videoUrl && !v.videoUrl.includes('w3schools.com'));
 
 const TrustVideoModal = ({ video, onClose }) => {
   const videoRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [progress, setProgress] = useState(0);
-  const [currentSrc, setCurrentSrc] = useState(() => {
-    let src = video.videoUrl;
-    if (!src || src.includes('w3schools.com')) {
-      src = SAMPLE_VIDEOS[0];
-    }
-    return src;
-  });
-
-  const handleVideoError = () => {
-    console.warn("Video failed to load from src:", currentSrc, "falling back to sample CDN...");
-    if (currentSrc !== SAMPLE_VIDEOS[0]) {
-      setCurrentSrc(SAMPLE_VIDEOS[0]);
-    }
-  };
+  const currentSrc = video.videoUrl;
 
   const attemptPlay = () => {
     const v = videoRef.current;
@@ -130,7 +111,6 @@ const TrustVideoModal = ({ video, onClose }) => {
               loop
               preload="auto"
               muted={isMuted}
-              onError={handleVideoError}
               onCanPlay={attemptPlay}
               onLoadedData={attemptPlay}
               onTimeUpdate={handleTimeUpdate}
@@ -146,7 +126,7 @@ const TrustVideoModal = ({ video, onClose }) => {
           <div className="absolute top-0 left-0 right-0 p-4 flex justify-between items-center z-20 bg-gradient-to-b from-black/80 via-black/40 to-transparent pointer-events-auto">
             <div className="flex items-center bg-black/50 backdrop-blur-md rounded-full px-3 py-1.5 border border-white/15 shadow-md">
               <FiCheckCircle className="text-emerald-400 mr-1.5 w-4 h-4" />
-              <span className="text-white text-xs font-semibold tracking-wide">Real Experience</span>
+              <span className="text-white text-body font-semibold tracking-wide">Real Experience</span>
             </div>
 
             <div className="flex items-center gap-2">
@@ -190,24 +170,24 @@ const TrustVideoModal = ({ video, onClose }) => {
           <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-black/95 via-black/65 to-transparent pt-14 z-20 pointer-events-auto">
             {/* Top row: Title + Rating */}
             <div className="flex items-start justify-between gap-3 mb-2">
-              <h3 className="text-white font-bold text-lg leading-snug flex-1 drop-shadow-md">
+              <h3 className="text-white font-bold text-title leading-snug flex-1 drop-shadow-md">
                 {video.title}
               </h3>
               <div className="flex items-center gap-1 bg-amber-500/20 border border-amber-500/30 backdrop-blur-md px-2.5 py-1 rounded-full shrink-0">
                 <MdStar className="text-amber-400" size={16} />
-                <span className="text-white text-xs font-extrabold">{video.rating || '4.8'}</span>
+                <span className="text-white text-body font-bold">{video.rating || '4.8'}</span>
               </div>
             </div>
 
             {/* Description / Customer Quote */}
             {video.description && (
-              <p className="text-gray-200 text-xs leading-relaxed mb-3.5 line-clamp-3 font-medium drop-shadow-sm">
+              <p className="text-gray-200 text-body leading-relaxed mb-3.5 line-clamp-3 font-medium drop-shadow-sm">
                 "{video.description}"
               </p>
             )}
 
             {/* Category / Tag */}
-            <div className="flex items-center gap-2 text-xs text-gray-300 font-semibold mb-3">
+            <div className="flex items-center gap-2 text-body text-gray-300 font-semibold mb-3">
               <span className="text-emerald-400 font-bold">Service:</span>
               <span>{video.serviceCategory || video.title?.split(' ')[0] || 'Home Service'}</span>
             </div>
@@ -240,92 +220,18 @@ const TrustVideosSection = () => {
       try {
         const cacheKey = '/public/trust-videos';
         const cached = apiCache.get(cacheKey);
-        if (cached && cached.videos?.length > 0) {
-          const sanitizedCached = cached.videos.map((v, idx) => ({
-            ...v,
-            videoUrl: (!v.videoUrl || v.videoUrl.includes('w3schools.com'))
-              ? SAMPLE_VIDEOS[idx % SAMPLE_VIDEOS.length]
-              : v.videoUrl
-          }));
-          setVideos(sanitizedCached);
-          setLoading(false);
+        if (cached) {
+          setVideos(realVideos(cached.videos));
           return;
         }
 
         const response = await api.get(cacheKey);
-        if (response.data?.success && response.data?.videos?.length > 0) {
-          const sanitizedVideos = response.data.videos.map((v, idx) => ({
-            ...v,
-            videoUrl: (!v.videoUrl || v.videoUrl.includes('w3schools.com'))
-              ? SAMPLE_VIDEOS[idx % SAMPLE_VIDEOS.length]
-              : v.videoUrl
-          }));
-          setVideos(sanitizedVideos);
+        if (response.data?.success) {
+          setVideos(realVideos(response.data.videos));
           apiCache.set(cacheKey, response.data, 300);
-        } else {
-          // Fallback to high-performance CDN videos if DB is empty
-          setVideos([
-            {
-              _id: 'v1',
-              title: 'AC Repair Done in 45 Minutes',
-              rating: '4.8',
-              duration: '0:45',
-              thumbnail: intenseBathroom2Image,
-              videoType: 'url',
-              videoUrl: SAMPLE_VIDEOS[0]
-            },
-            {
-              _id: 'v2',
-              title: 'Washing Machine Service Experience',
-              rating: '4.7',
-              duration: '0:32',
-              thumbnail: automaticTopLoadImage,
-              videoType: 'url',
-              videoUrl: SAMPLE_VIDEOS[1]
-            },
-            {
-              _id: 'v3',
-              title: 'Geyser Repair at Home',
-              rating: '4.8',
-              duration: '0:40',
-              thumbnail: tapRepairImage,
-              videoType: 'url',
-              videoUrl: SAMPLE_VIDEOS[2]
-            }
-          ]);
         }
       } catch (error) {
         console.error('Error fetching trust videos:', error);
-        // Fallback to high-performance CDN videos if error
-        setVideos([
-          {
-            _id: 'v1',
-            title: 'AC Repair Done in 45 Minutes',
-            rating: '4.8',
-            duration: '0:45',
-            thumbnail: intenseBathroom2Image,
-            videoType: 'url',
-            videoUrl: SAMPLE_VIDEOS[0]
-          },
-          {
-            _id: 'v2',
-            title: 'Washing Machine Service Experience',
-            rating: '4.7',
-            duration: '0:32',
-            thumbnail: automaticTopLoadImage,
-            videoType: 'url',
-            videoUrl: SAMPLE_VIDEOS[1]
-          },
-          {
-            _id: 'v3',
-            title: 'Geyser Repair at Home',
-            rating: '4.8',
-            duration: '0:40',
-            thumbnail: tapRepairImage,
-            videoType: 'url',
-            videoUrl: SAMPLE_VIDEOS[2]
-          }
-        ]);
       } finally {
         setLoading(false);
       }
@@ -357,19 +263,15 @@ const TrustVideosSection = () => {
     slider.scrollLeft = slider.scrollLeftInit - walk;
   };
 
-  if (loading) return null;
+  if (loading || videos.length === 0) return null;
 
   return (
-    <div className="mb-6 px-4 mt-8">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-black">
-          Real service experiences
-        </h2>
-      </div>
+    <div className="px-4">
+      <SectionHeading title="Real service experiences" />
 
       <div 
         ref={scrollRef}
-        className="flex overflow-x-auto scrollbar-hide gap-3.5 pb-4 -mx-4 px-4 snap-x snap-mandatory custom-scrollbar"
+        className="flex overflow-x-auto scrollbar-hide gap-3.5 pb-1 -mx-4 px-4 snap-x snap-mandatory custom-scrollbar"
         onMouseDown={handleDragStart}
         onMouseLeave={handleDragEnd}
         onMouseUp={handleDragEnd}
@@ -402,22 +304,22 @@ const TrustVideosSection = () => {
               </div>
 
               {/* Duration Badge */}
-              <div className="absolute bottom-1.5 right-1.5 bg-black/80 text-white text-[10px] font-bold px-1.5 py-[1px] rounded-[4px]">
+              <div className="absolute bottom-1.5 right-1.5 bg-black/80 text-white text-caption font-bold px-1.5 py-[1px] rounded-[4px]">
                 {video.duration || '0:45'}
               </div>
             </div>
 
             {/* Content info below image */}
             <div className="pr-2">
-              <h3 className="text-[#0F172A] font-bold text-[13px] leading-[1.3] mb-1 line-clamp-2">
+              <h3 className="text-[#0F172A] font-bold text-body leading-[1.3] mb-1 line-clamp-2">
                 {video.title}
               </h3>
               {video.description && (
-                <p className="text-[#475569] text-[11px] leading-[1.4] mb-1.5 line-clamp-2 italic">
+                <p className="text-[#475569] text-caption leading-[1.4] mb-1.5 line-clamp-1">
                   "{video.description}"
                 </p>
               )}
-              <div className="flex items-center gap-1 text-[11px] font-bold text-[#64748B]">
+              <div className="flex items-center gap-1 text-caption font-bold text-[#64748B]">
                 <MdStar className="text-[#F59E0B] w-3.5 h-3.5" /> 
                 <span className="mt-[1px]">{video.rating || '4.8'}</span>
               </div>

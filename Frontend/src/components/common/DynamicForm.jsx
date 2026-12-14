@@ -97,12 +97,12 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-4">
       {config.stepTitle && (
         <h3 className="text-xl font-bold text-gray-800 mb-4">{config.stepTitle}</h3>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {config.fields.map((field) => {
           if (field.visible === false) return null;
           const key = fieldKey(field);
@@ -123,7 +123,7 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
                   placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}`}
                   min={field.type === 'number' && field.validation?.min != null ? field.validation.min : undefined}
                   max={field.type === 'number' && field.validation?.max != null ? field.validation.max : undefined}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm"
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5] transition-all text-sm"
                 />
               )}
 
@@ -133,7 +133,7 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
                   value={formData[key] || ''}
                   onChange={(e) => handleChange(e, field)}
                   disabled={field.editable === false}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm"
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5] transition-all text-sm"
                 />
               )}
 
@@ -144,7 +144,7 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
                   disabled={field.editable === false}
                   placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}`}
                   rows={4}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm resize-y"
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5] transition-all text-sm resize-y"
                 />
               )}
 
@@ -153,7 +153,7 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
                   value={formData[key] || ''}
                   onChange={(e) => handleChange(e, field)}
                   disabled={field.editable === false}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm appearance-none"
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5] transition-all text-sm appearance-none"
                 >
                   <option value="">Select {field.label}</option>
                   {opts.map((opt) => (
@@ -174,7 +174,7 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
                         checked={formData[key] === opt.value}
                         onChange={() => setFormData((prev) => ({ ...prev, [key]: opt.value }))}
                         disabled={field.editable === false}
-                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                        className="w-4 h-4 text-[#10AFA5] border-gray-300 focus:ring-[#10AFA5]"
                       />
                       <span className="text-sm text-gray-700">{opt.label}</span>
                     </label>
@@ -191,7 +191,7 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
                         checked={(formData[key] || []).includes(opt.value)}
                         onChange={(e) => handleCheckboxChange(e, field, opt.value)}
                         disabled={field.editable === false}
-                        className="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+                        className="w-4 h-4 text-[#10AFA5] rounded border-gray-300 focus:ring-[#10AFA5]"
                       />
                       <span className="text-sm text-gray-700">{opt.label}</span>
                     </label>
@@ -205,7 +205,7 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
                     type="file"
                     onChange={(e) => handleChange(e, field)}
                     disabled={field.editable === false}
-                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition-all"
+                    className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-[#10AFA5]/10 file:text-[#0A8D84] transition-all"
                   />
                   {formData[key] && String(formData[key]).startsWith('data:image') && (
                     <img fetchPriority="low" loading="lazy" src={formData[key]} alt="Preview" className="mt-2 h-20 rounded-lg object-cover" />

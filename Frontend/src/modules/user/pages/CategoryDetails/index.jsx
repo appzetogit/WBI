@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiChevronLeft, FiHeart, FiShare2, FiArrowRight, FiHeadphones, FiCheckCircle, FiClock, FiMapPin, FiMessageCircle, FiAlertCircle, FiCode, FiSmartphone, FiPenTool, FiSpeaker, FiMonitor, FiServer, FiArchive, FiPrinter, FiDollarSign, FiCreditCard, FiWifi, FiShield, FiSettings, FiVideo, FiLock, FiUserCheck, FiBell, FiFileText, FiZap, FiBattery, FiBatteryCharging, FiActivity, FiCpu, FiCheckSquare, FiTool, FiHome, FiGrid, FiLink, FiAlertTriangle, FiCrosshair, FiMap, FiUsers } from 'react-icons/fi';
+import { FiChevronLeft, FiShare2, FiChevronRight, FiHeadphones, FiCheckCircle, FiClock, FiMapPin, FiAlertCircle, FiCode, FiSmartphone, FiPenTool, FiSpeaker, FiMonitor, FiServer, FiArchive, FiPrinter, FiDollarSign, FiCreditCard, FiWifi, FiShield, FiSettings, FiVideo, FiLock, FiUserCheck, FiBell, FiFileText, FiZap, FiBattery, FiBatteryCharging, FiActivity, FiCpu, FiCheckSquare, FiTool, FiHome, FiGrid, FiLink, FiAlertTriangle, FiCrosshair, FiMap, FiUsers } from 'react-icons/fi';
 import { publicCatalogService } from '../../../../services/catalogService';
 import { toast } from 'react-hot-toast';
 
@@ -11,7 +10,6 @@ const CategoryDetails = () => {
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState(null);
   const [services, setServices] = useState([]);
-  const [isWishlisted, setIsWishlisted] = useState(false);
 
   useEffect(() => {
     fetchCategoryDetails();
@@ -53,10 +51,8 @@ const CategoryDetails = () => {
                 name: row.subCategoryName || row.name || row.title,
                 title: row.subCategoryName || row.title || row.name,
                 iconName: row.iconName || row.icon || 'FiCheckCircle',
-                basePrice: row.basePrice || row.startingPrice || 999,
-                startingPrice: row.basePrice || row.startingPrice || 999,
-                rating: row.rating || 4.8,
-                reviews: row.reviewCount || row.reviews || 48,
+                basePrice: row.basePrice || row.startingPrice,
+                startingPrice: row.basePrice || row.startingPrice,
                 description: row.description || `${row.subCategoryName || row.name} — book a verified engineer`
               }))
             );
@@ -253,13 +249,8 @@ const CategoryDetails = () => {
     }
   };
 
-  const toggleWishlist = () => {
-    setIsWishlisted(!isWishlisted);
-    toast.success(isWishlisted ? 'Removed from wishlist' : 'Added to wishlist');
-  };
-
   const handleContactSupport = () => {
-    window.open('https://wa.me/911234567890?text=Hi, I need help choosing a service.', '_blank');
+    navigate('/user/help-support');
   };
 
   const handleServiceClick = (svc) => {
@@ -374,186 +365,83 @@ const CategoryDetails = () => {
 
   return (
     <div className="bg-[#F8FCFC] relative overflow-x-hidden min-h-screen pb-[80px]">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#F8FCFC]/90 backdrop-blur-md px-4 py-4 flex items-center justify-between">
-        <button 
-          onClick={() => navigate(-1)}
-          className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 active:scale-95 transition-transform"
-        >
-          <FiChevronLeft className="w-5 h-5 text-gray-800" />
+      <header className="sticky top-0 z-50 bg-[#FAFAFA] h-14 px-4 flex items-center gap-2">
+        <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="p-2 -ml-2 text-[#0F172A]">
+          <FiChevronLeft className="w-5 h-5" />
         </button>
-        <h1 className="text-[17px] font-bold text-[#0F172A] truncate px-2">{category?.title}</h1>
-        <div className="flex items-center gap-2">
-          <button 
-            onClick={toggleWishlist}
-            className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 active:scale-95 transition-transform"
-          >
-            <FiHeart className={`w-4 h-4 ${isWishlisted ? 'fill-[#10AFA5] text-[#10AFA5]' : 'text-gray-600'}`} />
-          </button>
-          <button 
-            onClick={handleShare}
-            className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 active:scale-95 transition-transform"
-          >
-            <FiShare2 className="w-4 h-4 text-gray-600" />
-          </button>
-        </div>
+        <h1 className="flex-1 text-title font-bold text-[#0F172A] truncate">{category?.title}</h1>
+        <button type="button" onClick={handleShare} aria-label="Share" className="p-2 -mr-2 text-slate-600">
+          <FiShare2 className="w-5 h-5" />
+        </button>
       </header>
 
-      <div className="px-4 mt-2">
-        {/* HERO BANNER CARD */}
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-[#E8F8F7] to-[#F1FAF9] rounded-3xl p-5 mb-8 relative overflow-hidden"
-        >
-          <div className="relative z-10 w-[60%]">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#10AFA5] shadow-sm">
-                {renderIcon(category?.iconName || "FiMonitor", "w-4 h-4")}
-              </div>
-              <h2 className="text-[16px] font-bold text-[#0F172A]">{category?.title}</h2>
-            </div>
-            
-            <p className="text-[11px] text-[#64748B] leading-relaxed mb-4">
-              {category?.description}
-            </p>
-
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {category?.tags?.map((tag, idx) => (
-                <div key={idx} className="flex items-center gap-1">
-                  {idx === 0 && <FiCheckCircle className="text-[#10AFA5] w-3.5 h-3.5" />}
-                  {idx === 1 && <FiClock className="text-[#10AFA5] w-3.5 h-3.5" />}
-                  {idx === 2 && <FiShield className="text-[#10AFA5] w-3.5 h-3.5" />}
-                  <span className="text-[10px] font-medium text-gray-700">{tag}</span>
-                </div>
-              ))}
-            </div>
+      <div className="px-4">
+        {category?.description && (
+          <p className="text-body text-slate-500">{category.description}</p>
+        )}
+        {category?.tags?.length > 0 && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
+            {category.tags.map((tag) => (
+              <span key={tag} className="flex items-center gap-1 text-caption font-bold text-slate-600">
+                <FiCheckCircle className="text-[#10AFA5] w-3.5 h-3.5" /> {tag}
+              </span>
+            ))}
           </div>
-          
-          {/* Banner Graphic - Abstract digital representation */}
-          <div className="absolute right-0 bottom-4 w-[40%] h-[120px] flex items-end justify-end pr-2">
-            <div className="relative w-full h-full">
-              <div className="absolute right-6 bottom-4 w-24 h-16 bg-[#10AFA5] rounded-md border-[3px] border-[#10AFA5] flex items-center justify-center overflow-hidden">
-                 <div className="w-full h-full bg-[#E8F8F7] flex flex-col pt-1">
-                   <div className="w-full h-2 bg-[#10AFA5]/10 flex gap-1 px-1 mb-1">
-                     <div className="w-1 h-1 rounded-full bg-gray-300"></div>
-                     <div className="w-1 h-1 rounded-full bg-gray-300"></div>
-                   </div>
-                   <div className="flex-1 flex items-center justify-center">
-                     <FiCode className="w-6 h-6 text-[#10AFA5]" />
-                   </div>
-                 </div>
-              </div>
-              <div className="absolute right-14 bottom-2 w-8 h-2 bg-[#0C8F87] rounded-sm"></div>
-              <div className="absolute right-2 bottom-0 w-10 h-16 bg-white rounded-lg border-2 border-[#10AFA5] shadow-md flex items-center justify-center">
-                <div className="w-full h-full flex flex-col">
-                  <div className="w-full h-2 flex justify-center pt-1"><div className="w-3 h-[2px] bg-gray-200 rounded-full"></div></div>
-                  <div className="flex-1 flex items-center justify-center">
-                    <div className="w-5 h-5 rounded bg-[#E8F8F7]"></div>
-                  </div>
-                </div>
-              </div>
-              <div className="absolute top-2 right-12 text-[#10AFA5]/30"><FiSettings className="w-6 h-6" /></div>
-            </div>
-          </div>
-        </motion.div>
+        )}
 
-        {/* Services List */}
-        <div className="mb-6">
-          <h3 className="text-[20px] font-bold text-[#0F172A] mb-4">Our Services</h3>
-          
-          <div className="flex flex-col">
-            <AnimatePresence>
-              {services.length === 0 ? (
-                <motion.div 
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                  className="bg-white rounded-[24px] p-8 flex flex-col items-center justify-center text-center border border-gray-100 shadow-sm"
+        <div className="mt-5 space-y-2.5">
+          {services.length === 0 ? (
+            <div className="bg-white rounded-2xl p-8 flex flex-col items-center text-center border border-slate-100">
+              <FiAlertCircle className="w-8 h-8 text-slate-300 mb-2" />
+              <p className="text-card font-bold text-[#0F172A]">No services yet</p>
+              <p className="text-body text-slate-500">We are adding services to this category soon.</p>
+            </div>
+          ) : (
+            services.map((svc, index) => {
+              const name = svc.name || svc.title || svc.subCategoryName;
+              const price = Number(svc.startingPrice || svc.basePrice) || 0;
+              // A description that only repeats the name adds nothing
+              const description = (svc.description || '').trim();
+              const repeatsName = description.toLowerCase().replace(/ (request|service)$/, '') === String(name).toLowerCase();
+              return (
+                <button
+                  type="button"
+                  key={svc._id || index}
+                  onClick={() => handleServiceClick(svc)}
+                  className="w-full bg-white rounded-2xl p-3 flex items-center gap-3 text-left border border-slate-100 shadow-sm active:scale-[0.99] transition-transform"
                 >
-                  <FiAlertCircle className="w-10 h-10 text-gray-300 mb-3" />
-                  <p className="text-[14px] font-bold text-gray-800 mb-1">No Services Available</p>
-                  <p className="text-[12px] text-gray-500">We are adding services to this category soon.</p>
-                </motion.div>
-              ) : (
-                services.map((svc, index) => (
-                  <motion.div 
-                    key={svc._id || index}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.05 }}
-                    onClick={() => handleServiceClick(svc)}
-                    className="bg-white rounded-[24px] p-4 mb-3 flex items-center gap-4 shadow-sm border border-gray-100 cursor-pointer active:scale-[0.98] transition-transform"
-                  >
-                    {/* Icon Container */}
-                    <div className="w-14 h-14 rounded-2xl bg-[#F8FCFC] border border-gray-100 flex items-center justify-center text-[#10AFA5] shrink-0">
-                      {renderIcon(svc.icon || svc.iconName || 'FiCheckCircle', 'w-6 h-6')}
-                    </div>
-                    
-                    <div className="flex-1 min-w-0">
-                      <h4 className="text-[15px] font-bold text-[#0F172A] mb-1 leading-tight truncate">{svc.name || svc.title || svc.subCategoryName}</h4>
-                      <p className="text-[11px] text-[#64748B] leading-[1.4] mb-2 line-clamp-2 pr-2">
-                        {svc.description}
-                      </p>
-                      
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1">
-                          <span className="text-[13px]">⭐</span>
-                          <span className="text-[12px] font-bold text-[#0F172A]">{svc.rating || 4.8}</span>
-                          <span className="text-[11px] text-[#64748B]">({svc.reviewCount || svc.reviews || 128})</span>
-                        </div>
-                        <span className="text-gray-300">|</span>
-                        <span className="text-[11px] text-[#64748B]">
-                          From <span className="font-bold text-[#0F172A]">₹{(svc.startingPrice || svc.basePrice || 4999).toLocaleString('en-IN')}</span>
-                        </span>
-                      </div>
-                    </div>
-                    
-                    {/* Right Arrow Button */}
-                    <button className="w-8 h-8 rounded-full bg-[#10AFA5] flex items-center justify-center text-white shrink-0 shadow-md">
-                      <FiArrowRight className="w-4 h-4" />
-                    </button>
-                  </motion.div>
-                ))
-              )}
-            </AnimatePresence>
-          </div>
+                  <span className="w-11 h-11 rounded-xl bg-[#10AFA5]/10 flex items-center justify-center text-[#10AFA5] shrink-0">
+                    {renderIcon(svc.icon || svc.iconName || 'FiCheckCircle', 'w-5 h-5')}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-card font-bold text-[#0F172A] line-clamp-2">{name}</span>
+                    {description && !repeatsName && (
+                      <span className="block text-caption text-slate-500 line-clamp-1">{description}</span>
+                    )}
+                    <span className="block text-body text-slate-500 mt-0.5">
+                      {price > 0 && <>From <span className="font-bold text-[#0F172A]">₹{price.toLocaleString('en-IN')}</span></>}
+                      {/* Only real review data */}
+                      {Number(svc.reviewCount) > 0 && Number(svc.rating) > 0 && (
+                        <span className="ml-2">★ {svc.rating} ({svc.reviewCount})</span>
+                      )}
+                    </span>
+                  </span>
+                  <FiChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                </button>
+              );
+            })
+          )}
         </div>
 
-        {/* Support Banner */}
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="bg-gradient-to-br from-[#E8F8F7] to-[#F1FAF9] rounded-2xl p-5 relative overflow-hidden border border-[#10AFA5]/10 shadow-sm mb-4"
+        <button
+          type="button"
+          onClick={handleContactSupport}
+          className="w-full mt-5 bg-white rounded-2xl p-3 flex items-center gap-3 text-left border border-slate-100"
         >
-          <div className="flex items-center justify-between relative z-10">
-            <div className="flex items-center gap-3 w-[60%]">
-              <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-[#10AFA5] shrink-0 shadow-sm">
-                <FiHeadphones className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-[14px] font-bold text-[#0F172A] mb-0.5 leading-tight">Need Help Choosing a Service?</h3>
-                <p className="text-[10px] text-[#64748B] leading-tight">
-                  Talk to our experts and get the<br/>best solution for your business.
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex flex-col items-end gap-2 shrink-0">
-              <button 
-                onClick={handleContactSupport}
-                className="px-4 py-2 bg-[#10AFA5] text-white text-[11px] font-bold rounded-lg flex items-center gap-1.5 active:scale-95 transition-transform"
-              >
-                <FiMessageCircle className="w-3.5 h-3.5" />
-                Contact Support
-              </button>
-              <div className="flex items-center gap-1 text-[10px] font-medium text-[#10AFA5]">
-                <FiHeadphones className="w-3 h-3" />
-                <span>Call Us: +91 12345 67890</span>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
+          <FiHeadphones className="w-5 h-5 text-[#10AFA5] shrink-0" />
+          <span className="flex-1 text-card font-bold text-[#0F172A]">Need help choosing a service?</span>
+          <FiChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
       </div>
     </div>
   );
