@@ -191,7 +191,10 @@ const OurServicesSection = () => {
             )}
             {activeServices.length > 0 && (
               <div
-                onClick={() => navigate('/user/services')}
+                onClick={() => {
+                  const category = categories.find(c => c.id === activeTabToUse);
+                  navigate(category?.slug ? `/user/categories/${category.slug}` : '/user/services');
+                }}
                 className="bg-gray-50 rounded-[16px] p-2.5 shadow-sm border border-gray-100 flex flex-col items-center justify-center min-w-[100px] max-w-[100px] snap-center flex-shrink-0 cursor-pointer active:scale-[0.98] transition-transform hover:bg-gray-100"
               >
                 <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center mb-2 text-[#10AFA5] group-hover:scale-110 transition-transform">
