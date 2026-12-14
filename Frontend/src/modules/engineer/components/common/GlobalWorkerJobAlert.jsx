@@ -222,13 +222,19 @@ export default function GlobalWorkerJobAlert() {
 
   const handleReject = async (id, isAutoReject = false) => {
     const alert = activeAlerts.find((b) => String(b.id || b._id) === String(id));
+    let failure = null;
     try {
-      if (alert?.isOpsJob) {
+      if (alert?.isB2BJob) {
+        // Declining an offer cannot be undone, so only the button does it; a
+        // timed-out popup leaves the offer in the list.
+        if (!isAutoReject) await engineerService.rejectB2BJob(id, { rejectionReason: 'Unavailable' });
+      } else if (alert?.isOpsJob) {
         await api.post(`/engineers/ops-jobs/${id}/reject`, { reason: isAutoReject ? 'Timed out' : 'Unavailable' });
       } else {
         await engineerService.respondToJob(id, 'REJECTED');
       }
     } catch (error) {
+      failure = error;
       console.error("Failed to reject on backend", error);
     } finally {
       const pendingJobs = JSON.parse(localStorage.getItem('workerPendingJobs') || '[]');
@@ -241,7 +247,11 @@ export default function GlobalWorkerJobAlert() {
         return np;
       });
 
-      if (!isAutoReject) toast.success('Job Rejected');
+      if (!isAutoReject) {
+        if (failure) toast.error(failure.response?.data?.message || 'Failed to reject job');
+        else toast.success('Job Rejected');
+      }
+      window.dispatchEvent(new Event('engineerJobsUpdated'));
       window.dispatchEvent(new Event('workerJobsUpdated'));
       window.dispatchEvent(new Event('ops:job_assigned'));
     }
