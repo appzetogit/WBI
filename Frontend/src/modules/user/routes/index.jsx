@@ -5,6 +5,7 @@ import AnimatedPage from '../../../components/common/AnimatedPage';
 import BottomNav from '../components/layout/BottomNav';
 import Footer from '../components/layout/Footer';
 import ErrorBoundary from '../components/common/ErrorBoundary';
+import ScrollManager from '../components/common/ScrollManager';
 import ProtectedRoute from '../../../components/auth/ProtectedRoute';
 import PublicRoute from '../../../components/auth/PublicRoute';
 import useAppNotifications from '../../../hooks/useAppNotifications.jsx';
@@ -76,7 +77,6 @@ const Account = lazyLoad(() => import('../pages/Account'));
 const ForgotPassword = lazyLoad(() => import('../pages/ForgotPassword'));
 
 // Lazy load minor/non-critical pages for code splitting with error handling
-const Rewards = lazyLoad(() => import('../pages/Rewards'));
 const Native = lazyLoad(() => import('../pages/Native'));
 const CategoryDetails = lazyLoad(() => import('../pages/CategoryDetails'));
 const DynamicServiceRequest = lazyLoad(() => import('../pages/DynamicServiceRequest'));
@@ -166,8 +166,9 @@ const UserRoutes = () => {
 
   return (
     <ErrorBoundary>
+      <ScrollManager />
       {/* Mobile App Container Wrapper for Desktop */}
-      <div className="mx-auto w-full max-w-[480px] bg-[#F8FCFC] min-h-screen relative shadow-[0_0_40px_rgba(0,0,0,0.08)] overflow-x-hidden flex flex-col">
+      <div className="mx-auto w-full max-w-[480px] bg-[#F8FCFC] min-h-screen relative shadow-[0_0_40px_rgba(0,0,0,0.08)] overflow-x-clip flex flex-col">
         {/* Main content area - leaves space for bottom nav when needed */}
         <div className={`flex-1 ${shouldShowBottomNav ? "pb-24" : ""}`}>
           <Suspense fallback={<LoadingFallback />}>
@@ -194,7 +195,8 @@ const UserRoutes = () => {
               <Route path="/workers/match" element={<AnimatedPage><ProtectedRoute userType="user"><WorkerSelection /></ProtectedRoute></AnimatedPage>} />
               <Route path="/native" element={<AnimatedPage><ProtectedRoute userType="user"><Native /></ProtectedRoute></AnimatedPage>} />
 
-              <Route path="/rewards" element={<AnimatedPage><ProtectedRoute userType="user"><Rewards /></ProtectedRoute></AnimatedPage>} />
+              {/* No referral program exists yet */}
+              <Route path="/rewards" element={<Navigate to="/user" replace />} />
               <Route path="/account" element={<AnimatedPage><ProtectedRoute userType="user"><Account /></ProtectedRoute></AnimatedPage>} />
               <Route path="/cart" element={<AnimatedPage><ProtectedRoute userType="user"><Cart /></ProtectedRoute></AnimatedPage>} />
               <Route path="/checkout" element={<AnimatedPage><ProtectedRoute userType="user"><Checkout /></ProtectedRoute></AnimatedPage>} />
