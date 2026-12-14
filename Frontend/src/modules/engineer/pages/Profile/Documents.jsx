@@ -2,11 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FiUploadCloud, FiCheckCircle, FiXCircle, FiClock, FiAlertTriangle, 
-  FiUser, FiFileText, FiBookOpen, FiArrowLeft, FiCamera, FiRefreshCw,
-  FiLock, FiGrid
+  FiFileText, FiBookOpen, FiCamera, FiRefreshCw, FiLock
 } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
-import Header from '../../components/layout/Header';
+import PageHeader from '../../components/common/PageHeader';
 import verificationService from '../../../../services/verificationService';
 import flutterBridge from '../../../../utils/flutterBridge';
 
@@ -181,37 +180,37 @@ const Documents = () => {
     switch (docType) {
       case 'aadhaar':
       case 'pan':
-        return <FiFileText className="text-primary-600 text-lg" />;
+        return <FiFileText className="text-teal-600 text-base" />;
       case 'selfie':
-        return <FiCamera className="text-primary-600 text-lg" />;
+        return <FiCamera className="text-teal-600 text-base" />;
       case 'bank_details':
-        return <FiLock className="text-primary-600 text-lg" />;
+        return <FiLock className="text-teal-600 text-base" />;
       default:
-        return <FiBookOpen className="text-primary-600 text-lg" />;
+        return <FiBookOpen className="text-teal-600 text-base" />;
     }
   };
 
   // Status Badge Picker
   const getDocStatusBadge = (statusObj) => {
     if (!statusObj.uploaded) {
-      return <span className="bg-slate-100 text-slate-500 px-2.5 py-0.5 rounded-full text-xs font-bold">Not Uploaded</span>;
+      return <span className="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md text-caption font-bold">Not Uploaded</span>;
     }
     switch (statusObj.status) {
       case 'verified':
-        return <span className="bg-emerald-50 text-emerald-600 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1"><FiCheckCircle /> Verified</span>;
+        return <span className="bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded-md text-caption font-bold flex items-center gap-1"><FiCheckCircle /> Verified</span>;
       case 'rejected':
-        return <span className="bg-rose-50 text-rose-600 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1"><FiXCircle /> Rejected</span>;
+        return <span className="bg-rose-50 text-rose-600 px-2 py-0.5 rounded-md text-caption font-bold flex items-center gap-1"><FiXCircle /> Rejected</span>;
       case 'under_review':
-        return <span className="bg-amber-50 text-amber-600 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1"><FiClock /> Under Review</span>;
+        return <span className="bg-amber-50 text-amber-600 px-2 py-0.5 rounded-md text-caption font-bold flex items-center gap-1"><FiClock /> Under Review</span>;
       default:
-        return <span className="bg-blue-50 text-blue-600 px-2.5 py-0.5 rounded-full text-xs font-bold flex items-center gap-1"><FiClock /> Uploaded</span>;
+        return <span className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-md text-caption font-bold flex items-center gap-1"><FiClock /> Uploaded</span>;
     }
   };
 
   if (loading && !statusData) {
     return (
       <div className="min-h-screen bg-[#F8FCFC] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-gray-900 border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -222,52 +221,52 @@ const Documents = () => {
   });
 
   return (
-    <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A]">
-      <Header title="Identity Verification" showBack={true} onBack={() => navigate(-1)} />
-      
-      <main className="px-5 py-6 max-w-md mx-auto space-y-6 pb-24">
-        
+    <div className="min-h-screen bg-[#F8FCFC]">
+      <div className="sticky top-0 z-30">
+        <PageHeader title="Documents" onBack={() => navigate(-1)} />
+      </div>
+
+      <main className="px-4 py-3 max-w-md mx-auto space-y-3">
+
         {/* Request Status Banner */}
-        <div className="bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.02)] border border-slate-50">
-          <h3 className="font-black text-base flex items-center gap-2">
-            Document Verification Status
-          </h3>
-          <p className="text-xs text-slate-400 mt-1 font-semibold">
-            Overall status: <span className="capitalize font-bold text-slate-700">{statusData?.overallStatus?.replace?.('_', ' ')}</span>
-          </p>
+        <div className="bg-white p-3 rounded-2xl border border-gray-100 shadow-sm">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-card font-bold text-gray-900">Verification status</h3>
+            <span className="text-caption font-bold capitalize text-gray-600">
+              {statusData?.overallStatus?.replace?.('_', ' ')}
+            </span>
+          </div>
           {statusData?.counts ? (
-            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-amber-50 p-2">
-                <p className="text-lg font-black text-amber-700">{statusData.counts.pending || 0}</p>
-                <p className="text-[10px] font-semibold text-amber-600">Pending</p>
-              </div>
-              <div className="rounded-xl bg-rose-50 p-2">
-                <p className="text-lg font-black text-rose-700">{statusData.counts.rejected || 0}</p>
-                <p className="text-[10px] font-semibold text-rose-600">Rejected</p>
-              </div>
-              <div className="rounded-xl bg-emerald-50 p-2">
-                <p className="text-lg font-black text-emerald-700">{statusData.counts.verified || 0}</p>
-                <p className="text-[10px] font-semibold text-emerald-600">Approved</p>
-              </div>
+            <div className="mt-2 grid grid-cols-3 divide-x divide-gray-100 text-center">
+              {[
+                { label: 'Pending', value: statusData.counts.pending, color: 'text-amber-600' },
+                { label: 'Rejected', value: statusData.counts.rejected, color: 'text-rose-600' },
+                { label: 'Approved', value: statusData.counts.verified, color: 'text-emerald-600' }
+              ].map((item) => (
+                <div key={item.label}>
+                  <p className={`text-title font-bold leading-tight ${item.color}`}>{item.value || 0}</p>
+                  <p className="text-caption text-gray-500">{item.label}</p>
+                </div>
+              ))}
             </div>
           ) : null}
-          
+
           {statusData?.overallStatus === 'verified' && (
-            <div className="mt-4 p-3 bg-emerald-50 text-emerald-700 rounded-2xl flex items-center gap-2 text-xs font-semibold">
+            <div className="mt-2 p-2 bg-emerald-50 text-emerald-700 rounded-2xl flex items-center gap-2 text-xs font-semibold">
               <FiCheckCircle className="text-lg text-emerald-600 flex-shrink-0" />
               <span>Identity verified successfully! You are fully eligible to receive bookings.</span>
             </div>
           )}
 
           {statusData?.overallStatus === 'pending_verification' && (
-            <div className="mt-4 p-3 bg-amber-50 text-amber-700 rounded-2xl flex items-center gap-2 text-xs font-semibold">
+            <div className="mt-2 p-2 bg-amber-50 text-amber-700 rounded-2xl flex items-center gap-2 text-xs font-semibold">
               <FiClock className="text-lg text-amber-600 flex-shrink-0" />
               <span>Submitted. Your request is under manual review by the administrator.</span>
             </div>
           )}
 
           {statusData?.overallStatus === 'rejected' && (
-            <div className="mt-4 p-3 bg-rose-50 text-rose-700 rounded-2xl flex items-center gap-2 text-xs font-semibold">
+            <div className="mt-2 p-2 bg-rose-50 text-rose-700 rounded-2xl flex items-center gap-2 text-xs font-semibold">
               <FiXCircle className="text-lg text-rose-600 flex-shrink-0" />
               <span>Verification rejected. Please review rejection reasons and re-upload.</span>
             </div>
@@ -275,7 +274,7 @@ const Documents = () => {
         </div>
 
         {Array.isArray(statusData?.timeline) && statusData.timeline.length > 0 ? (
-          <div className="bg-white p-5 rounded-3xl border border-slate-50 space-y-3">
+          <div className="bg-white p-3 rounded-2xl border border-gray-100 shadow-sm space-y-2">
             <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">Approval Timeline</h4>
             {statusData.timeline.slice(0, 8).map((item, idx) => (
               <div key={`${item.documentType}-${idx}`} className="flex items-start gap-3 text-xs">
@@ -290,28 +289,51 @@ const Documents = () => {
           </div>
         ) : null}
         {/* Dynamic Documents Slots */}
-        <div className="space-y-4">
-          <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider pl-1">Required Checklist</h4>
-          
+        <div className="space-y-2">
+          <h4 className="text-caption font-bold text-gray-400 uppercase tracking-wider px-1">Required checklist</h4>
+
           {statusData && Object.keys(statusData.documents).map(docType => {
             const doc = statusData.documents[docType];
             const isRequired = statusData.requiredDocuments.includes(docType);
+            const needsUpload = !doc.uploaded || doc.status === 'rejected';
+            const name = { pan: 'PAN', aadhaar: 'Aadhaar' }[docType] || docType.replace(/_/g, ' ');
 
             return (
-              <div key={docType} className="bg-white p-5 rounded-3xl border border-slate-50 shadow-[0_4px_25px_rgba(0,0,0,0.02)] space-y-4">
-                
-                {/* Header info */}
-                <div className="flex items-center justify-between border-b border-slate-50 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 bg-primary-50 rounded-xl flex items-center justify-center">
-                      {getDocIcon(docType)}
-                    </div>
-                    <div>
-                      <h5 className="font-bold capitalize text-sm">{docType.replace('_', ' ')}</h5>
-                      <span className="text-[10px] text-slate-400 font-bold">{isRequired ? 'Mandatory Requirement' : 'Optional'}</span>
+              <div key={docType} className="bg-white p-3 rounded-2xl border border-gray-100 shadow-sm space-y-2">
+
+                {/* Name, state and upload on one row */}
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 bg-teal-50 rounded-xl flex items-center justify-center shrink-0">
+                    {getDocIcon(docType)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h5 className="text-body font-bold text-gray-900 capitalize truncate">{name}</h5>
+                    <div className="flex items-center gap-2">
+                      {getDocStatusBadge(doc)}
+                      {!isRequired && <span className="text-caption text-gray-400">Optional</span>}
                     </div>
                   </div>
-                  {getDocStatusBadge(doc)}
+                  {needsUpload && (
+                    <button
+                      type="button"
+                      aria-label={`Upload ${name}`}
+                      disabled={uploadingDoc === docType}
+                      onClick={() => flutterBridge.isFlutter ? handleUpload(docType) : document.getElementById(`file-${docType}`).click()}
+                      className="shrink-0 flex items-center gap-1.5 border border-teal-600 text-teal-600 text-body font-bold rounded-xl px-3 py-1.5"
+                    >
+                      {uploadingDoc === docType ? <FiRefreshCw className="animate-spin" /> : <FiUploadCloud />}
+                      Upload
+                    </button>
+                  )}
+                  {needsUpload && !flutterBridge.isFlutter && (
+                    <input
+                      type="file"
+                      id={`file-${docType}`}
+                      className="hidden"
+                      accept="image/*,application/pdf"
+                      onChange={(e) => handleUpload(docType, e)}
+                    />
+                  )}
                 </div>
 
                 {/* Show rejection reason / re-upload instructions */}
@@ -322,39 +344,9 @@ const Documents = () => {
                   </div>
                 )}
 
-                {/* Secure File Uploader Input */}
-                {(!doc.uploaded || doc.status === 'rejected') && (
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-2.5">
-                      <div 
-                        onClick={() => flutterBridge.isFlutter ? handleUpload(docType) : document.getElementById(`file-${docType}`).click()}
-                        className="flex-1 border-2 border-dashed border-slate-200 hover:border-slate-300 hover:bg-slate-50 py-5 rounded-2xl cursor-pointer flex flex-col items-center justify-center transition-all"
-                      >
-                        {uploadingDoc === docType ? (
-                          <FiRefreshCw className="animate-spin text-primary-600 text-xl" />
-                        ) : (
-                          <>
-                            <FiUploadCloud className="text-slate-400 text-xl mb-1.5" />
-                            <span className="text-xs font-bold text-slate-500">Tap to upload file</span>
-                          </>
-                        )}
-                        {!flutterBridge.isFlutter && (
-                          <input 
-                            type="file" 
-                            id={`file-${docType}`} 
-                            className="hidden" 
-                            accept="image/*,application/pdf" 
-                            onChange={(e) => handleUpload(docType, e)}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
                 {/* Instant Verification Forms (CGPE APIs integration) */}
                 {doc.uploaded && doc.status !== 'verified' && (
-                  <div className="bg-[#F8FAFC] p-4 rounded-2xl border border-slate-100 space-y-3">
+                  <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 space-y-2">
                     
                     {/* AADHAAR */}
                     {docType === 'aadhaar' && (
@@ -366,12 +358,12 @@ const Documents = () => {
                           onChange={(e) => setAadhaarInput(e.target.value.replace(/\D/g, ''))}
                           maxLength={12}
                           placeholder="Enter 12-digit Aadhaar number"
-                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                         <button
                           onClick={handleVerifyAadhaar}
                           disabled={validating === 'aadhaar'}
-                          className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5"
+                          className="w-full bg-teal-600 text-white font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5"
                         >
                           {validating === 'aadhaar' ? <FiRefreshCw className="animate-spin" /> : null} Verify Aadhaar Card
                         </button>
@@ -388,19 +380,19 @@ const Documents = () => {
                           onChange={(e) => setPanInput({ ...panInput, panNumber: e.target.value.toUpperCase() })}
                           maxLength={10}
                           placeholder="PAN Card Number"
-                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500/20 mb-2"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500/30 mb-2"
                         />
                         <input
                           type="text"
                           value={panInput.fullName}
                           onChange={(e) => setPanInput({ ...panInput, fullName: e.target.value })}
                           placeholder="Full Name (as per PAN)"
-                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                         <button
                           onClick={handleVerifyPan}
                           disabled={validating === 'pan'}
-                          className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 mt-2"
+                          className="w-full bg-teal-600 text-white font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 mt-2"
                         >
                           {validating === 'pan' ? <FiRefreshCw className="animate-spin" /> : null} Verify PAN Card
                         </button>
@@ -416,26 +408,26 @@ const Documents = () => {
                           value={bankInput.accountNumber}
                           onChange={(e) => setBankInput({ ...bankInput, accountNumber: e.target.value })}
                           placeholder="Bank Account Number"
-                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500/20 mb-2"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500/30 mb-2"
                         />
                         <input
                           type="text"
                           value={bankInput.ifsc}
                           onChange={(e) => setBankInput({ ...bankInput, ifsc: e.target.value.toUpperCase() })}
                           placeholder="IFSC Code"
-                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500/20 mb-2"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500/30 mb-2"
                         />
                         <input
                           type="text"
                           value={bankInput.accountHolderName}
                           onChange={(e) => setBankInput({ ...bankInput, accountHolderName: e.target.value })}
                           placeholder="Account Holder Name"
-                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+                          className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-500/30"
                         />
                         <button
                           onClick={handleVerifyBank}
                           disabled={validating === 'bank'}
-                          className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 mt-2"
+                          className="w-full bg-teal-600 text-white font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5 mt-2"
                         >
                           {validating === 'bank' ? <FiRefreshCw className="animate-spin" /> : null} Verify Bank Account
                         </button>
@@ -450,7 +442,7 @@ const Documents = () => {
                         <button
                           onClick={handleVerifySelfie}
                           disabled={validating === 'selfie'}
-                          className="w-full bg-primary-600 hover:bg-primary-700 text-white font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5"
+                          className="w-full bg-teal-600 text-white font-bold py-2 rounded-xl text-xs transition-all flex items-center justify-center gap-1.5"
                         >
                           {validating === 'selfie' ? <FiRefreshCw className="animate-spin" /> : null} Verify Selfie Biometrics
                         </button>
@@ -483,13 +475,18 @@ const Documents = () => {
 
         {/* Global Submission Action Button */}
         {statusData && statusData.overallStatus === 'not_submitted' && (
-          <button
-            onClick={handleSubmitVerification}
-            disabled={!allRequiredUploaded}
-            className="w-full bg-[#0F172A] hover:bg-[#000000] text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 disabled:opacity-50 disabled:active:scale-100"
-          >
-            Submit for Final Review
-          </button>
+          <div>
+            <button
+              onClick={handleSubmitVerification}
+              disabled={!allRequiredUploaded}
+              className="w-full bg-teal-600 text-white text-card font-bold py-3 rounded-xl disabled:bg-gray-300"
+            >
+              Submit for Final Review
+            </button>
+            {!allRequiredUploaded && (
+              <p className="text-caption text-gray-500 text-center mt-1">Upload every mandatory document to submit.</p>
+            )}
+          </div>
         )}
 
       </main>

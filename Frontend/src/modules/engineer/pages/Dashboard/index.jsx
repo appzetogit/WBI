@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiChevronRight, FiAlertCircle, FiClock, FiMapPin, FiSearch, FiBell, FiCode, FiTool, FiUser } from 'react-icons/fi';
+import { FiChevronRight, FiAlertCircle, FiClock, FiMapPin, FiBell, FiCode, FiTool, FiUser } from 'react-icons/fi';
 import { FaWallet, FaBriefcase, FaCalendarAlt, FaStar, FaFileSignature, FaBuilding, FaStore } from 'react-icons/fa';
 import { BsDisplay } from 'react-icons/bs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -57,6 +57,20 @@ const Dashboard = () => {
   });
 
   const ratings = useEngineerRatings();
+
+  const { data: unreadCount = 0, refetch: refetchUnread } = useQuery({
+    queryKey: ['engineerUnreadNotifications'],
+    queryFn: async () => (await api.get('/notifications/engineer')).data?.unreadCount || 0,
+    refetchOnMount: 'always',
+    refetchInterval: 60 * 1000,
+  });
+
+  // New notifications announce themselves; refresh the dot straight away.
+  useEffect(() => {
+    const refresh = () => refetchUnread();
+    window.addEventListener('workerNotificationsUpdated', refresh);
+    return () => window.removeEventListener('workerNotificationsUpdated', refresh);
+  }, [refetchUnread]);
 
   // Derived State
   const workerProfile = useMemo(() => {
@@ -237,12 +251,9 @@ const Dashboard = () => {
             {workerProfile?.name ? workerProfile.name.split(' ')[0] : 'Engineer'} 👋
           </h1>
         </div>
-        <button aria-label="Search jobs" className="p-1.5 text-gray-600" onClick={() => navigate('/engineer/jobs')}>
-          <FiSearch className="w-5 h-5" />
-        </button>
         <button aria-label="Notifications" className="relative p-1.5 text-gray-600" onClick={() => navigate('/engineer/notifications')}>
           <FiBell className="w-5 h-5" />
-          {(stats?.pendingJobs > 0) && (
+          {unreadCount > 0 && (
             <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 border-2 border-[#F8FCFC] rounded-full"></span>
           )}
         </button>

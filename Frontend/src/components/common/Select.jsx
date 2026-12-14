@@ -3,7 +3,7 @@ import { FiCheck, FiChevronDown } from 'react-icons/fi';
 
 // Drop-in replacement for <select>: same props and <option> children, but the
 // list is drawn by us instead of by the browser.
-const Select = ({ name, value, onChange, required, disabled, className = '', children }) => {
+const Select = ({ name, value, onChange, required, disabled, className = '', valueClassName = 'text-[#0F172A]', listClassName = 'left-0 right-0', children }) => {
   const [open, setOpen] = useState(false);
   const [upwards, setUpwards] = useState(false);
   const box = useRef(null);
@@ -51,7 +51,7 @@ const Select = ({ name, value, onChange, required, disabled, className = '', chi
         aria-expanded={open}
         className={`${className} flex items-center justify-between gap-2 text-left disabled:opacity-60`}
       >
-        <span className={`truncate ${selected ? 'text-[#0F172A]' : 'text-slate-400'}`}>
+        <span className={`truncate ${selected ? valueClassName : 'text-slate-400'}`}>
           {selected?.label || placeholder || 'Select'}
         </span>
         <FiChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -71,7 +71,7 @@ const Select = ({ name, value, onChange, required, disabled, className = '', chi
       {open && (
         <ul
           role="listbox"
-          className={`absolute left-0 right-0 z-30 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl ${upwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
+          className={`absolute ${listClassName} z-30 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl ${upwards ? 'bottom-full mb-1' : 'top-full mt-1'}`}
         >
           {options.filter((o) => o.value !== '').map((o) => (
             <li key={o.value}>

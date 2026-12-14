@@ -113,7 +113,7 @@ export default function UpiVerificationPanel({
           type="button"
           onClick={handleLookupMobile}
           disabled={lookupLoading}
-          className="text-sm font-semibold text-teal-700 flex items-center gap-2 hover:underline disabled:opacity-50"
+          className="text-sm font-semibold text-teal-700 flex items-center gap-2 text-left hover:underline disabled:opacity-50"
         >
           {lookupLoading ? <FiLoader className="animate-spin" /> : <FiSmartphone />}
           Find UPI linked to mobile {normalizeMobile10(mobile)}

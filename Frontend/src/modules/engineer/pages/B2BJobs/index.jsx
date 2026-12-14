@@ -22,6 +22,7 @@ import toast from 'react-hot-toast';
 import engineerService from '../../../../services/engineerService';
 import { getUserFacingError } from '../../../../utils/userFacingError';
 import LogoLoader from '../../../../components/common/LogoLoader';
+import Select from '../../../../components/common/Select';
 
 const REJECTION_REASONS = [
   'Unable to reach location',
@@ -177,16 +178,20 @@ const B2BJobs = () => {
                 className="w-full bg-white/10 border border-white/20 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-gray-400 focus:outline-none focus:bg-white/20"
               />
             </div>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="bg-white/10 border border-white/20 rounded-xl px-2 py-1.5 text-xs text-white focus:outline-none"
-            >
-              <option value="preferredDate" className="bg-gray-900">Schedule Date</option>
-              <option value="priority" className="bg-gray-900">Priority</option>
-              <option value="latest" className="bg-gray-900">Newest First</option>
-              <option value="route" className="bg-gray-900">Optimized Route (Nearest First)</option>
-            </select>
+            <div className="flex-1 min-w-0">
+              <Select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="w-full bg-white/10 border border-white/20 rounded-xl px-3 py-1.5 text-xs"
+                valueClassName="text-white"
+                listClassName="right-0 w-max min-w-full"
+              >
+                <option value="preferredDate">Schedule Date</option>
+                <option value="priority">Priority</option>
+                <option value="latest">Newest First</option>
+                <option value="route">Nearest First (Route)</option>
+              </Select>
+            </div>
           </div>
         </div>
       </div>
