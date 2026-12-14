@@ -1,5 +1,17 @@
 @import "tailwindcss";
 
+/* The text sizes of the customer app. Change a size here to change it everywhere. */
+@theme {
+  --text-caption: 11px;
+  --text-caption--line-height: 1.35;
+  --text-body: 13px;
+  --text-body--line-height: 1.45;
+  --text-card: 14px;
+  --text-card--line-height: 1.35;
+  --text-title: 17px;
+  --text-title--line-height: 1.35;
+}
+
 @theme {
   --color-brand: #10AFA5;
   --color-brand-light: #F0FDFA;
