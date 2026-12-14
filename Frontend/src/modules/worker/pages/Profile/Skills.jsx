@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiArrowLeft, FiCheck, FiBriefcase, FiX, FiPlus, FiAlertCircle, FiSettings, FiTool, FiCheckCircle } from 'react-icons/fi';
+import { FiCheck, FiBriefcase, FiX, FiPlus, FiAlertCircle, FiSettings, FiTool, FiCheckCircle } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import workerService from '../../../../services/workerService';
 import { workerAuthService } from '../../../../services/authService';
 import LogoLoader from '../../../../components/common/LogoLoader';
+import PageHeader from '../../../engineer/components/common/PageHeader';
 
 export default function WorkerSkills() {
   const navigate = useNavigate();
@@ -219,38 +220,37 @@ export default function WorkerSkills() {
   const availableSubServices = allSubServices.filter(s => selectedCategories.includes(s.categoryId?.toString()));
 
   return (
-    <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A] pb-24">
-      {/* Header */}
-      <div className="sticky top-0 z-40 bg-white border-b border-gray-100 px-4 py-4 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-xl hover:bg-gray-50 active:scale-95 transition-all">
-            <FiArrowLeft className="w-5 h-5 text-gray-700" />
-          </button>
-          <h1 className="text-lg font-bold">Skills & Expertise</h1>
-        </div>
-        <button 
-          onClick={handleSave}
-          disabled={isSaving}
-          className="px-5 py-2.5 bg-black text-white text-sm font-semibold rounded-xl hover:bg-gray-800 transition-colors disabled:opacity-50 shadow-sm"
-        >
-          {isSaving ? 'Saving...' : 'Save Changes'}
-        </button>
+    <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A] pb-4">
+      <div className="sticky top-0 z-40">
+        <PageHeader
+          title="Skills & Expertise"
+          onBack={() => navigate(-1)}
+          action={
+            <button
+              onClick={handleSave}
+              disabled={isSaving}
+              className="h-9 px-4 bg-[#10AFA5] text-white text-body font-bold rounded-xl disabled:opacity-50 shrink-0"
+            >
+              {isSaving ? 'Saving...' : 'Save'}
+            </button>
+          }
+        />
       </div>
 
-      <main className="px-4 pt-6 space-y-6 max-w-3xl mx-auto">
+      <main className="px-4 py-3 space-y-3 max-w-3xl mx-auto">
         {/* Category Domain */}
         {isCategoryPreExisting ? (
-          <section className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-            <h2 className="text-base font-bold mb-1">Your Registered Category</h2>
-            <p className="text-xs text-gray-500 mb-4">Your core category domain registered at WBI.</p>
+          <section className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100">
+            <h2 className="text-card font-bold mb-0.5">Your Registered Category</h2>
+            <p className="text-caption text-gray-500 mb-3">Your core category domain registered at WBI.</p>
             
               <div className="flex flex-col gap-2">
                 {selectedCategories.map(catId => {
                   const cat = categories.find(c => c._id?.toString() === catId?.toString());
                   if (!cat) return null;
                   return (
-                    <div key={cat._id} className="flex items-center p-4 rounded-2xl border border-gray-200/50 bg-gray-50/50">
-                      <div className="w-10 h-10 rounded-xl flex items-center justify-center mr-3 bg-black text-white">
+                    <div key={cat._id} className="flex items-center p-2.5 rounded-xl border border-gray-200/50 bg-gray-50/50">
+                      <div className="w-10 h-10 rounded-lg flex items-center justify-center mr-3 bg-teal-50 text-teal-600">
                         <FiBriefcase className="w-5 h-5" />
                       </div>
                       <div>
@@ -267,9 +267,9 @@ export default function WorkerSkills() {
               </div>
           </section>
         ) : (
-          <section className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-            <h2 className="text-base font-bold mb-1">Primary Domain Category</h2>
-            <p className="text-xs text-gray-500 mb-4">Select your primary service category domain.</p>
+          <section className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100">
+            <h2 className="text-card font-bold mb-0.5">Primary Domain Category</h2>
+            <p className="text-caption text-gray-500 mb-3">Select your primary service category domain.</p>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {categories.map(cat => {
@@ -278,13 +278,13 @@ export default function WorkerSkills() {
                   <button
                     key={cat._id}
                     onClick={() => handleCategorySelect(cat._id)}
-                    className={`relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 text-center transition-all ${
-                      isSelected ? 'border-black bg-black/5 shadow-md' : 'border-gray-100 hover:border-gray-200 bg-white shadow-sm'
+                    className={`relative flex flex-col items-center justify-center p-3 rounded-xl border-2 text-center transition-all ${
+                      isSelected ? 'border-[#10AFA5] bg-teal-50' : 'border-gray-100 hover:border-gray-200 bg-white shadow-sm'
                     }`}
                   >
-                    {isSelected && <FiCheckCircle className="absolute top-2.5 right-2.5 text-black w-4 h-4" />}
+                    {isSelected && <FiCheckCircle className="absolute top-2.5 right-2.5 text-teal-600 w-4 h-4" />}
                     <div className={`w-12 h-12 rounded-full flex items-center justify-center mb-2.5 transition-all ${
-                      isSelected ? 'bg-black text-white scale-110' : 'bg-gray-50 text-gray-400 group-hover:bg-gray-100'
+                      isSelected ? 'bg-[#10AFA5] text-white' : 'bg-gray-50 text-gray-400 group-hover:bg-gray-100'
                     }`}>
                       <FiBriefcase className="w-5 h-5" />
                     </div>
@@ -299,9 +299,9 @@ export default function WorkerSkills() {
         )}
 
         {/* Other / Extra Services */}
-        <section className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-          <h2 className="text-base font-bold mb-1">Other / Extra Services</h2>
-          <p className="text-xs text-gray-500 mb-4">Add any extra services or skills you provide that aren't listed above.</p>
+        <section className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100">
+          <h2 className="text-card font-bold mb-0.5">Other / Extra Services</h2>
+          <p className="text-caption text-gray-500 mb-3">Add any extra services or skills you provide that aren't listed above.</p>
           <div className="flex gap-2 mb-3">
             <input
               type="text"
@@ -314,12 +314,12 @@ export default function WorkerSkills() {
                   handleAddSecondarySkill();
                 }
               }}
-              className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-black/10 focus:border-black transition-all"
+              className="flex-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5] transition-all"
             />
             <button
               type="button"
               onClick={handleAddSecondarySkill}
-              className="px-5 py-2.5 bg-black text-white text-xs font-bold rounded-xl hover:bg-gray-800 active:scale-95 transition-all shadow-sm flex items-center gap-1.5"
+              className="px-4 py-2.5 bg-[#10AFA5] text-white text-xs font-bold rounded-xl active:scale-95 transition-all shadow-sm flex items-center gap-1.5"
             >
               <FiPlus className="w-4 h-4" />
               <span>Add</span>
@@ -345,11 +345,11 @@ export default function WorkerSkills() {
 
         {/* Specializations selection */}
         {selectedCategories.length > 0 && availableSubServices.length > 0 && (
-          <section className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
-            <h2 className="text-base font-bold mb-1">Specializations</h2>
-            <p className="text-xs text-gray-500 mb-4">Choose the sub-services you can work on.</p>
+          <section className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100">
+            <h2 className="text-card font-bold mb-0.5">Specializations</h2>
+            <p className="text-caption text-gray-500 mb-3">Choose the sub-services you can work on.</p>
 
-            <div className="flex flex-wrap gap-2.5">
+            <div className="flex flex-wrap gap-2">
               {availableSubServices.map(sub => {
                 const isSelected = selectedSubServices.some(s => 
                   (s.subServiceId && s.subServiceId.toString() === sub._id.toString()) ||
@@ -359,9 +359,9 @@ export default function WorkerSkills() {
                   <button
                     key={sub._id}
                     onClick={() => toggleSubService(sub)}
-                    className={`flex items-center px-4 py-2.5 rounded-full border transition-all text-xs font-semibold ${
+                    className={`flex items-center px-3 py-2 rounded-full border transition-all text-xs font-semibold ${
                       isSelected 
-                        ? 'border-black bg-black text-white shadow-sm' 
+                        ? 'border-[#10AFA5] bg-[#10AFA5] text-white' 
                         : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
                     }`}
                   >
@@ -373,25 +373,6 @@ export default function WorkerSkills() {
             </div>
           </section>
         )}
-
-        {/* Bottom Save Changes Bar */}
-        <div className="pt-4 pb-8">
-          <button 
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="w-full py-3.5 bg-black text-white text-sm font-bold rounded-2xl hover:bg-gray-800 active:scale-[0.99] transition-all shadow-md flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            {isSaving ? (
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-            ) : (
-              <>
-                <FiCheck className="w-4 h-4" />
-                <span>Save All Changes</span>
-              </>
-            )}
-          </button>
-        </div>
       </main>
     </div>
   );

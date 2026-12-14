@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiFilter, FiBriefcase, FiMenu, FiCamera, FiGlobe, FiTool, FiShield, FiCpu, FiTrendingUp } from 'react-icons/fi';
+import { FiBriefcase, FiMenu, FiCamera, FiGlobe, FiTool, FiShield, FiCpu, FiTrendingUp } from 'react-icons/fi';
 import api from '../../../../services/api';
 import { toast } from 'react-hot-toast';
-import { workerTheme as themeColors } from '../../../../theme';
+import PageHeader from '../../../engineer/components/common/PageHeader';
+import TabStrip from '../../../engineer/components/common/TabStrip';
 
 // Helper to render icon based on project type
 const renderProjectIcon = (type) => {
@@ -32,8 +33,8 @@ const renderProjectIcon = (type) => {
   }
 
   return (
-    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${bgClass} shrink-0 shadow-sm border border-black/5`}>
-      <Icon className="w-6 h-6" />
+    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${bgClass} shrink-0 shadow-sm border border-black/5`}>
+      <Icon className="w-5 h-5" />
     </div>
   );
 };
@@ -94,39 +95,17 @@ const Projects = () => {
 
   return (
     <div className="min-h-screen bg-[#F8FCFC]  font-sans">
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-50 bg-white shadow-sm">
-        <div className="px-4 py-4 flex items-center justify-between border-b border-gray-100">
-          <button className="p-2 -ml-2 text-gray-600 hover:bg-gray-50 rounded-full" onClick={() => navigate('/worker/dashboard')}>
-            <FiMenu className="w-6 h-6" />
-          </button>
-          <h1 className="text-xl font-bold text-[#0F172A]">My Projects</h1>
-          <button className="p-2 -mr-2 text-gray-600 hover:bg-gray-50 rounded-full">
-            <FiFilter className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Dynamic Filter Tabs */}
-        <div className="px-4 flex overflow-x-auto scrollbar-hide border-b border-gray-100 bg-white">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`flex-shrink-0 px-4 py-3 text-sm font-semibold transition-all relative ${
-                activeTab === tab ? 'text-[#10AFA5]' : 'text-gray-500'
-              }`}
-            >
-              {tab} ({counts[tab] || 0})
-              {activeTab === tab && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#10AFA5] rounded-t-full"></div>
-              )}
-            </button>
-          ))}
-        </div>
+      <div className="sticky top-0 z-40">
+        <PageHeader title="My Projects" />
+        <TabStrip
+          tabs={tabs.map((tab) => ({ id: tab, label: tab, count: counts[tab] || 0 }))}
+          active={activeTab}
+          onChange={setActiveTab}
+        />
       </div>
 
       {/* Project List */}
-      <div className="p-4 space-y-4">
+      <div className="p-4 space-y-3">
         {loading ? (
           // Skeleton Loaders
           [1, 2, 3].map((n) => (
@@ -147,36 +126,38 @@ const Projects = () => {
           ))
         ) : projects.length === 0 ? (
           // Empty State
-          <div className="text-center py-16 px-4">
-            <div className="w-20 h-20 bg-teal-50 text-[#10AFA5] rounded-full flex items-center justify-center mx-auto mb-4">
-              <FiBriefcase className="w-10 h-10" />
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm text-center px-4 py-8">
+            <div className="w-12 h-12 bg-teal-50 text-[#10AFA5] rounded-full flex items-center justify-center mx-auto mb-3">
+              <FiBriefcase className="w-5 h-5" />
             </div>
-            <h3 className="text-lg font-bold text-gray-900 mb-1">No Projects Found</h3>
-            <p className="text-gray-500 text-sm">You don't have any {activeTab.toLowerCase()} projects at the moment.</p>
+            <h3 className="text-card font-bold text-gray-900 mb-1">No projects found</h3>
+            <p className="text-gray-500 text-body">
+              {activeTab === 'All' ? "You don't have any projects yet." : `You don't have any projects ${activeTab === 'Completed' ? 'completed' : activeTab.toLowerCase()} right now.`}
+            </p>
           </div>
         ) : (
           projects.map((project) => (
             <div
               key={project.projectId}
               onClick={() => navigate(`/worker/projects/${project.projectId}`)}
-              className="bg-white p-4 rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-gray-50 cursor-pointer transition active:scale-[0.98] hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
+              className="bg-white p-3 rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-gray-50 cursor-pointer transition active:scale-[0.98] hover:shadow-[0_4px_16px_rgba(0,0,0,0.06)]"
             >
-              <div className="flex gap-4">
+              <div className="flex gap-3">
                 {renderProjectIcon(project.projectType)}
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start gap-2 mb-1">
-                    <h3 className="font-bold text-[#0F172A] text-base truncate">{project.projectName}</h3>
+                    <h3 className="font-bold text-[#0F172A] text-card truncate">{project.projectName}</h3>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${getStatusColor(project.status)}`}>
                       {project.status}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-500 truncate">{project.clientName}</p>
+                  <p className="text-body text-gray-500 truncate">{project.clientName}</p>
                 </div>
               </div>
 
               {/* Progress Bar */}
-              <div className="mt-5 mb-4">
+              <div className="mt-3 mb-3">
                 <div className="flex justify-between text-xs mb-1.5">
                   <span className="text-gray-600 font-medium">Progress</span>
                   <span className="font-bold text-[#10AFA5]">{project.progress}%</span>
@@ -190,7 +171,7 @@ const Projects = () => {
               </div>
 
               {/* Footer Info */}
-              <div className="flex justify-between items-center text-[11px] pt-3 border-t border-gray-50">
+              <div className="flex justify-between items-center gap-2 text-caption pt-2 border-t border-gray-50">
                 <div className="text-gray-600 truncate max-w-[60%]">
                   <span className="text-gray-400">Next Milestone:</span> <span className="font-medium text-gray-800">{project.nextMilestone}</span>
                 </div>

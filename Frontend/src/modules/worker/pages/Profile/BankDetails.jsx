@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiSave, FiCreditCard, FiHash, FiFileText } from 'react-icons/fi';
-import { BsBank } from 'react-icons/bs';
 import { toast } from 'react-hot-toast';
-import Header from '../../components/layout/Header';
+import PageHeader from '../../../engineer/components/common/PageHeader';
 import workerService from '../../../../services/workerService';
 
 const BankDetails = () => {
@@ -66,106 +64,53 @@ const BankDetails = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#F8FCFC] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+        <div className="w-8 h-8 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
+  const fields = [
+    { name: 'accountHolder', label: 'Account holder name', placeholder: 'Name as in your bank', extra: 'uppercase' },
+    { name: 'bankName', label: 'Bank name', placeholder: 'e.g. State Bank of India' },
+    { name: 'accountNumber', label: 'Account number', placeholder: 'Account number', inputMode: 'numeric' },
+    { name: 'ifscCode', label: 'IFSC code', placeholder: 'e.g. SBIN0001234', extra: 'uppercase', maxLength: 11 }
+  ];
+
   return (
-    <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A] ">
-      <Header title="Bank Details" showBack={true} onBack={() => navigate(-1)} />
-      
-      <main className="px-5 pt-6 max-w-md mx-auto space-y-6">
-        
-        {/* Helper Banner */}
-        <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl flex items-start gap-3">
-          <FiCreditCard className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-          <p className="text-xs text-indigo-800 font-medium leading-relaxed">
-            Please ensure your bank details are correct. Earnings from your one-time jobs will be securely transferred to this account.
-          </p>
-        </div>
+    <div className="min-h-screen bg-[#F8FCFC]">
+      <div className="sticky top-0 z-30">
+        <PageHeader title="Bank Details" onBack={() => navigate(-1)} />
+      </div>
 
-        <div className="bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgb(0,0,0,0.03)] border border-gray-50">
-          <div className="space-y-5">
-            
-            {/* Account Holder */}
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1 flex items-center gap-1.5">
-                <FiFileText className="text-slate-400 text-sm" /> Account Holder Name
-              </label>
+      <main className="px-4 py-3 space-y-3 max-w-md mx-auto">
+        <p className="text-caption text-gray-500 px-1">Earnings from your one-time jobs are sent to this account.</p>
+
+        <section className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3 space-y-3">
+          {fields.map((field) => (
+            <label key={field.name} className="block">
+              <span className="block text-caption font-bold text-gray-500 mb-1">{field.label}</span>
               <input
                 type="text"
-                name="accountHolder"
-                value={formData.accountHolder}
+                name={field.name}
+                value={formData[field.name]}
                 onChange={handleChange}
-                className="w-full bg-[#F8F9FA] rounded-2xl px-4 py-3.5 text-sm font-medium text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all uppercase border-none"
-                placeholder="KARTIK"
+                inputMode={field.inputMode}
+                maxLength={field.maxLength}
+                placeholder={field.placeholder}
+                className={`w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-card font-semibold text-gray-900 placeholder:normal-case placeholder:font-medium placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 ${field.extra || ''}`}
               />
-            </div>
-
-            {/* Bank Name */}
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1 flex items-center gap-1.5">
-                <BsBank className="text-slate-400 text-sm" /> Bank Name
-              </label>
-              <input
-                type="text"
-                name="bankName"
-                value={formData.bankName}
-                onChange={handleChange}
-                className="w-full bg-[#F8F9FA] rounded-2xl px-4 py-3.5 text-sm font-medium text-gray-800 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all border-none"
-                placeholder="e.g. State Bank of India"
-              />
-            </div>
-
-            {/* Account Number */}
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1 flex items-center gap-1.5">
-                <FiHash className="text-slate-400 text-sm" /> Account Number
-              </label>
-              <input
-                type="text"
-                name="accountNumber"
-                value={formData.accountNumber}
-                onChange={handleChange}
-                className="w-full bg-[#F8F9FA] rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-800 placeholder-gray-500 tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all border-none"
-                placeholder="0000 0000 0000"
-              />
-            </div>
-
-            {/* IFSC Code */}
-            <div>
-              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1 flex items-center gap-1.5">
-                <FiFileText className="text-slate-400 text-sm" /> IFSC Code
-              </label>
-              <input
-                type="text"
-                name="ifscCode"
-                value={formData.ifscCode}
-                onChange={handleChange}
-                className="w-full bg-[#F8F9FA] rounded-2xl px-4 py-3.5 text-sm font-bold text-gray-800 placeholder-gray-500 tracking-widest focus:outline-none focus:ring-2 focus:ring-indigo-500/20 transition-all uppercase border-none"
-                placeholder="SBIN0001234"
-                maxLength={11}
-              />
-            </div>
-
-          </div>
-        </div>
+            </label>
+          ))}
+        </section>
 
         <button
+          type="button"
           onClick={handleSave}
           disabled={saving}
-          className="w-full bg-gray-900 hover:bg-black text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-95 shadow-[0_4px_20px_rgba(0,0,0,0.15)] disabled:opacity-70 disabled:active:scale-100"
+          className="w-full bg-teal-600 text-white text-card font-bold py-3 rounded-xl disabled:opacity-70"
         >
-          {saving ? (
-            <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-          ) : (
-            <>
-              <FiSave className="w-5 h-5" /> Secure & Save Details
-            </>
-          )}
+          {saving ? 'Saving...' : 'Save details'}
         </button>
-
       </main>
     </div>
   );

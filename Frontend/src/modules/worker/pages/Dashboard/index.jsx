@@ -1,14 +1,12 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiChevronRight, FiAlertCircle, FiClock, FiMapPin } from 'react-icons/fi';
+import { FiChevronRight, FiAlertCircle, FiClock, FiMapPin, FiBell } from 'react-icons/fi';
 import { FaWallet, FaBriefcase, FaCheckCircle, FaProjectDiagram } from 'react-icons/fa';
-import Header from '../../components/layout/Header';
+import api from '../../../../services/api';
 import workerService from '../../../../services/workerService';
 const getPushService = () => import('../../../../services/pushNotificationService');
 const registerFCMToken = async (...args) => (await getPushService()).registerFCMToken(...args);
-;
 import { SkeletonProfileHeader, SkeletonDashboardStats, SkeletonList } from '../../../../components/common/SkeletonLoaders';
-import OptimizedImage from '../../../../components/common/OptimizedImage';
 import { useSocket } from '../../../../context/SocketContext';
 import WorkerJobAlertModal from '../../components/bookings/WorkerJobAlertModal';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -52,10 +50,23 @@ const Dashboard = () => {
   // Only show skeleton if we have NO cached data and are currently fetching
   const loading = (loadingProfile && !profileRes) || (loadingStats && !statsRes);
 
+  // The dot means unread notifications, not pending jobs
+  const { data: unreadCount = 0, refetch: refetchUnread } = useQuery({
+    queryKey: ['workerUnreadNotifications'],
+    queryFn: async () => (await api.get('/notifications/worker')).data?.unreadCount || 0,
+    refetchOnMount: 'always',
+    refetchInterval: 60 * 1000,
+  });
+
+  useEffect(() => {
+    const refresh = () => refetchUnread();
+    window.addEventListener('workerNotificationsUpdated', refresh);
+    return () => window.removeEventListener('workerNotificationsUpdated', refresh);
+  }, [refetchUnread]);
+
   const profile = profileRes?.worker || {};
   const workerProfile = {
-    name: profile.name || 'Engineer Name',
-    photo: profile.profilePhoto || null,
+    name: profile.name || 'Worker',
     categories: profile.serviceCategories || (profile.serviceCategory ? [profile.serviceCategory] : []),
     address: profile.address,
   };
@@ -96,16 +107,10 @@ const Dashboard = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen  bg-[#F8FCFC]">
-        <Header title="" showBack={false} />
-        <main className="px-4 py-4 space-y-6">
-          <SkeletonProfileHeader />
-          <SkeletonDashboardStats />
-          <div className="space-y-4">
-            <div className="h-6 w-32 bg-slate-200 rounded animate-pulse"></div>
-            <SkeletonList count={2} />
-          </div>
-        </main>
+      <div className="min-h-screen bg-[#F8FCFC] px-4 py-4 space-y-4">
+        <SkeletonProfileHeader />
+        <SkeletonDashboardStats />
+        <SkeletonList count={2} />
       </div>
     );
   }
@@ -120,215 +125,149 @@ const Dashboard = () => {
     return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   };
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
+  const workLinks = [
+    { title: 'One-Time Services', text: 'View your assigned jobs', icon: FaBriefcase, route: '/worker/jobs' },
+    { title: 'Long-Term Projects', text: 'Manage AMC & Maintenance', icon: FaProjectDiagram, route: '/worker/projects' }
+  ];
+
   return (
-    <div className="min-h-screen  bg-slate-50 font-sans selection:bg-teal-100">
-      <Header title="" showBack={false} showSearch={true} showNotifications={true} notificationCount={stats?.pendingJobs || 0} />
-
-      <main className="px-5 pt-2 space-y-8">
-        
-        {/* Header Section (Greeting) */}
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <p className="text-slate-500 text-sm font-medium mb-1">Good morning,</p>
-            <h2 className="text-slate-900 text-2xl font-bold tracking-tight">
-              {workerProfile?.name ? workerProfile.name.split(' ')[0] : 'Worker'}
-            </h2>
-          </div>
-          <div className="w-12 h-12 rounded-full border border-slate-200 overflow-hidden bg-white shadow-sm shrink-0" onClick={() => navigate('/worker/profile')}>
-            {workerProfile?.photo ? (
-              <OptimizedImage
-                src={workerProfile.photo}
-                alt={workerProfile?.name || 'Worker'}
-                className="w-full h-full object-cover"
-                width={48}
-                height={48}
-                priority={true}
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-teal-600 text-white font-bold text-lg">
-                {workerProfile?.name ? workerProfile.name.charAt(0) : 'W'}
-              </div>
-            )}
-          </div>
+    <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A] selection:bg-teal-100">
+      <header className="sticky top-0 z-40 bg-[#F8FCFC] px-4 pt-4 pb-3 flex items-center gap-3">
+        <button className="w-10 h-10 rounded-full overflow-hidden border border-gray-200/80 bg-white shrink-0" onClick={() => navigate('/worker/profile')}>
+          <img fetchPriority="low" loading="lazy" src="/logo/TazkYLogo_circle.png" alt="TazkY Logo" className="w-full h-full object-cover rounded-full" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <p className="text-gray-500 font-medium text-caption leading-tight">{greeting},</p>
+          <h1 className="text-title font-bold text-gray-900 leading-tight truncate">{workerProfile.name.split(' ')[0]} 👋</h1>
         </div>
+        <button aria-label="Notifications" className="relative p-1.5 text-gray-600" onClick={() => navigate('/worker/notifications')}>
+          <FiBell className="w-5 h-5" />
+          {unreadCount > 0 && (
+            <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 border-2 border-[#F8FCFC] rounded-full"></span>
+          )}
+        </button>
+      </header>
 
-        {/* Profile Incomplete Warning */}
+      <main className="px-4 pb-4 space-y-3">
         {isProfileIncomplete && (
-          <div 
+          <div
             onClick={() => navigate('/worker/profile')}
-            className="flex items-center justify-between p-4 rounded-2xl cursor-pointer bg-orange-50 border border-orange-100/50"
+            className="bg-[#FFF4E5] border border-[#FFE0B2] rounded-xl px-3 py-2.5 flex items-center gap-3 cursor-pointer"
           >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-orange-100/50 flex items-center justify-center text-orange-600">
-                <FiAlertCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <h4 className="text-orange-900 font-semibold text-sm">Complete Profile</h4>
-                <p className="text-orange-600/80 text-xs mt-0.5">Required to receive jobs</p>
-              </div>
+            <FiAlertCircle className="w-5 h-5 text-[#E65100] shrink-0" />
+            <div className="flex-1 min-w-0">
+              <h3 className="text-[#E65100] font-bold text-body">Complete your profile</h3>
+              <p className="text-[#E65100]/80 text-caption">Required to receive jobs</p>
             </div>
-            <FiChevronRight className="w-5 h-5 text-orange-400" />
+            <FiChevronRight className="w-4 h-4 text-[#E65100] shrink-0" />
           </div>
         )}
 
-        {/* Premium Earnings Card */}
-        <div 
-          className="relative rounded-[2rem] p-6 overflow-hidden shadow-xl shadow-teal-900/10"
-          style={{
-            background: 'linear-gradient(145deg, #0f172a 0%, #1e293b 100%)',
-          }}
+        <div
+          className="rounded-2xl p-4 shadow-md cursor-pointer flex items-center justify-between"
+          style={{ background: 'linear-gradient(135deg, #10AFA5 0%, #0A8F86 100%)' }}
+          onClick={() => navigate('/worker/wallet')}
         >
-          {/* Subtle background glow/noise */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-teal-500/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
-          <div className="absolute bottom-0 left-0 w-48 h-48 bg-indigo-500/20 rounded-full blur-3xl translate-y-1/3 -translate-x-1/4"></div>
-          
-          <div className="relative z-10 flex flex-col h-full justify-between gap-6">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-300 text-sm font-medium">This Month's Earnings</span>
-              <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center backdrop-blur-sm">
-                <FaWallet className="w-4 h-4 text-teal-400" />
-              </div>
-            </div>
-            <div>
-              <div className="flex items-baseline gap-1">
-                <span className="text-slate-400 text-2xl font-medium">₹</span>
-                <h1 className="text-white text-5xl font-extrabold tracking-tight">
-                  {Number(stats?.thisMonthEarnings || 0).toLocaleString()}
-                </h1>
-              </div>
-            </div>
+          <div className="min-w-0">
+            <p className="text-white/80 text-caption font-medium">This month's earnings</p>
+            <p className="text-white text-2xl font-extrabold tracking-tight leading-tight mt-0.5 truncate">
+              ₹{Number(stats.thisMonthEarnings).toLocaleString()}
+            </p>
+          </div>
+          <div className="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+            <FaWallet className="w-4 h-4 text-white" />
           </div>
         </div>
 
-        {/* Stats Grid (3 columns) */}
-        <div className="grid grid-cols-3 gap-3">
-          {/* Active Jobs */}
-          <div className="bg-white rounded-2xl p-4 flex flex-col items-center justify-center text-center shadow-sm border border-slate-100">
-            <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center mb-2">
-              <FaBriefcase className="w-4 h-4" />
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm grid grid-cols-3 divide-x divide-gray-100 py-2.5 text-center">
+          {[
+            ['Jobs', stats.pendingJobs],
+            ['Projects', stats.activeProjects],
+            ['Done', stats.completedJobs]
+          ].map(([label, value]) => (
+            <div key={label}>
+              <p className="text-title font-bold text-gray-900 leading-tight">{value}</p>
+              <p className="text-caption text-gray-500 font-medium">{label}</p>
             </div>
-            <h4 className="text-slate-900 font-bold text-xl">{String(stats?.pendingJobs || 0).padStart(2, '0')}</h4>
-            <p className="text-slate-500 text-[10px] font-medium uppercase tracking-wider mt-1">Jobs</p>
-          </div>
-
-          {/* Active Projects */}
-          <div className="bg-white rounded-2xl p-4 flex flex-col items-center justify-center text-center shadow-sm border border-slate-100">
-            <div className="w-10 h-10 rounded-full bg-indigo-50 text-indigo-500 flex items-center justify-center mb-2">
-              <FaProjectDiagram className="w-4 h-4" />
-            </div>
-            <h4 className="text-slate-900 font-bold text-xl">{String(stats?.activeProjects || 0).padStart(2, '0')}</h4>
-            <p className="text-slate-500 text-[10px] font-medium uppercase tracking-wider mt-1">Projects</p>
-          </div>
-
-          {/* Completed */}
-          <div className="bg-white rounded-2xl p-4 flex flex-col items-center justify-center text-center shadow-sm border border-slate-100">
-            <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-500 flex items-center justify-center mb-2">
-              <FaCheckCircle className="w-4 h-4" />
-            </div>
-            <h4 className="text-slate-900 font-bold text-xl">{String(stats?.completedJobs || 0).padStart(2, '0')}</h4>
-            <p className="text-slate-500 text-[10px] font-medium uppercase tracking-wider mt-1">Done</p>
-          </div>
+          ))}
         </div>
 
-        {/* Elegant Quick Actions List */}
-        <div>
-          <h3 className="text-slate-900 font-bold text-lg mb-3 px-1">Manage Work</h3>
-          <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-            <div 
-              onClick={() => navigate('/worker/jobs')}
-              className="flex items-center justify-between p-4 border-b border-slate-50 cursor-pointer hover:bg-slate-50 transition-colors active:bg-slate-100"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-teal-50 text-teal-600 flex items-center justify-center">
-                  <FaBriefcase className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm">One-Time Services</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">View your assigned jobs</p>
-                </div>
-              </div>
-              <FiChevronRight className="w-5 h-5 text-slate-300" />
-            </div>
-            <div 
-              onClick={() => navigate('/worker/projects')}
-              className="flex items-center justify-between p-4 cursor-pointer hover:bg-slate-50 transition-colors active:bg-slate-100"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                  <FaProjectDiagram className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 text-sm">Long-Term Projects</h4>
-                  <p className="text-xs text-slate-500 mt-0.5">Manage AMC & Maintenance</p>
-                </div>
-              </div>
-              <FiChevronRight className="w-5 h-5 text-slate-300" />
-            </div>
-          </div>
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden divide-y divide-gray-100">
+          {workLinks.map(({ title, text, icon: Icon, route }) => (
+            <button key={route} type="button" onClick={() => navigate(route)} className="w-full px-3 py-2.5 flex items-center gap-3 text-left active:bg-gray-50">
+              <span className="w-9 h-9 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                <Icon className="w-4 h-4" />
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-card font-semibold text-gray-900 truncate">{title}</span>
+                <span className="block text-caption text-gray-500 truncate">{text}</span>
+              </span>
+              <FiChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+            </button>
+          ))}
         </div>
 
-        {/* Recent Jobs */}
-        <div>
-          <div className="flex items-center justify-between px-1 mb-3">
-            <h3 className="text-slate-900 font-bold text-lg">Recent Activity</h3>
-            <span onClick={() => navigate('/worker/jobs')} className="text-teal-600 text-sm font-semibold cursor-pointer py-1 px-2 hover:bg-teal-50 rounded-lg transition-colors">See All</span>
+        <div className="pt-1">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-gray-900 font-bold text-title">Recent Activity</h3>
+            <button type="button" onClick={() => navigate('/worker/jobs')} className="text-teal-600 text-body font-bold">See All</button>
           </div>
-          
-          {stats?.recentJobs && stats.recentJobs.length > 0 ? (
-            <div className="space-y-3">
-              {stats.recentJobs.map(job => (
-                <div 
-                  key={job?._id || Math.random()}
-                  onClick={() => navigate(`/worker/job/${job?._id}`)}
-                  className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm cursor-pointer active:scale-[0.98] transition-transform"
-                >
-                  <div className="flex justify-between items-start mb-3">
+
+          {stats.recentJobs.length > 0 ? (
+            <div className="space-y-2">
+              {stats.recentJobs.map(job => {
+                const status = String(job?.status || 'pending').toLowerCase();
+                return (
+                  <div
+                    key={job?._id}
+                    onClick={() => navigate(`/worker/job/${job?._id}`)}
+                    className="bg-white rounded-2xl p-3 border border-gray-100 shadow-sm cursor-pointer active:scale-[0.99] transition-transform"
+                  >
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-slate-50 rounded-xl flex items-center justify-center shrink-0 border border-slate-100">
+                      <div className="w-10 h-10 bg-teal-50 rounded-xl flex items-center justify-center shrink-0">
                         {job?.serviceId?.categoryIcon ? (
                           <img fetchPriority="low" loading="lazy" src={job.serviceId.categoryIcon} alt="" className="w-5 h-5 object-contain" />
                         ) : (
-                          <FaBriefcase className="text-slate-400 text-lg" />
+                          <FaBriefcase className="w-4 h-4 text-teal-600" />
                         )}
                       </div>
-                      <div>
-                        <h4 className="text-slate-900 font-bold text-sm line-clamp-1">
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-card font-bold text-gray-900 truncate">
                           {job?.serviceId?.name || job?.serviceId?.title || job?.serviceCategory || 'Service'}
                         </h4>
-                        <div className="flex items-center gap-1.5 text-slate-500 text-[10px] mt-0.5 font-medium">
-                          <FiMapPin className="w-3 h-3" />
-                          <span className="line-clamp-1">{typeof job?.address === 'object' ? job.address?.city : 'Location unavailable'}</span>
-                        </div>
+                        <p className="flex items-center gap-1 text-caption text-gray-500 font-medium">
+                          <FiMapPin className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{job?.address?.city || 'Location unavailable'}</span>
+                        </p>
                       </div>
+                      <span className="text-card font-bold text-gray-900 shrink-0">₹{job?.finalAmount || job?.basePrice || 0}</span>
                     </div>
-                    <span className="text-slate-900 font-bold text-sm bg-slate-50 px-2 py-1 rounded-lg">
-                      ₹{job?.finalAmount || job?.basePrice || 0}
-                    </span>
-                  </div>
-                  
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-50">
-                    <div className="flex items-center gap-1.5 text-slate-500 text-xs font-medium">
-                      <FiClock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{formatTime(job?.scheduledDate)}</span>
+
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-50">
+                      <span className="flex items-center gap-1.5 text-caption text-gray-500 font-medium">
+                        <FiClock className="w-3.5 h-3.5 text-gray-400" />
+                        {formatTime(job?.scheduledDate)}
+                      </span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md uppercase ${
+                        status === 'completed' ? 'bg-emerald-50 text-emerald-600' :
+                        status === 'in_progress' ? 'bg-blue-50 text-blue-600' :
+                        'bg-orange-50 text-orange-600'
+                      }`}>
+                        {status.replace(/_/g, ' ')}
+                      </span>
                     </div>
-                    <span className={`text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wide uppercase ${
-                      job?.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-600' :
-                      job?.status === 'IN_PROGRESS' ? 'bg-blue-50 text-blue-600' :
-                      'bg-orange-50 text-orange-600'
-                    }`}>
-                      {String(job?.status || 'PENDING').replace('_', ' ')}
-                    </span>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
-            <div className="bg-white rounded-2xl p-8 border border-slate-100 shadow-sm flex flex-col items-center justify-center text-center">
-              <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-3">
-                <FaBriefcase className="text-slate-300 text-2xl" />
-              </div>
-              <h4 className="text-slate-900 font-bold mb-1">No Recent Activity</h4>
-              <p className="text-slate-500 text-sm max-w-[200px]">Assigned tasks will appear here</p>
+            <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col items-center text-center">
+              <FaBriefcase className="w-6 h-6 text-gray-300 mb-2" />
+              <h4 className="text-card font-bold text-gray-900 mb-1">No recent activity</h4>
+              <p className="text-body text-gray-500">Assigned tasks will appear here</p>
             </div>
           )}
         </div>

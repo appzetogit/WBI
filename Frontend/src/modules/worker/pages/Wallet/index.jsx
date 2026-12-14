@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FiDollarSign, FiArrowUp, FiArrowDown, FiRefreshCw, FiX, FiFileText, FiClock, FiCheck, FiAlertCircle } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
-import Header from '../../components/layout/Header';
+import PageHeader from '../../../engineer/components/common/PageHeader';
 import workerWalletService from '../../../../services/workerWalletService';
 import { useAppNotifications } from '../../../../hooks/useAppNotifications';
 import { toast } from 'react-hot-toast';
@@ -139,95 +139,71 @@ const Wallet = () => {
 
   return (
     <div className="min-h-screen bg-[#F8FCFC]  font-sans text-[#0F172A]">
-      {/* Custom Header with Refresh */}
-      <div className="sticky top-0 z-40 bg-[#F8FCFC] border-b border-gray-100">
-        <div className="px-4 py-4 flex items-center justify-between">
-          <div className="w-10">
-             {/* Using standard WBI menu icon placeholder */}
-             <svg className="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-          </div>
-          <h1 className="text-lg font-bold">Wallet</h1>
-          <button 
-            onClick={handleRefresh}
-            className={`w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-700 transition-all ${isFetching ? 'animate-spin' : ''}`}
-          >
-            <FiRefreshCw className="w-5 h-5" />
-          </button>
-        </div>
+      <div className="sticky top-0 z-40">
+        <PageHeader
+          title="Wallet"
+          action={
+            <button
+              aria-label="Refresh"
+              onClick={handleRefresh}
+              className={`p-2 -mr-2 text-gray-600 shrink-0 ${isFetching ? 'animate-spin' : ''}`}
+            >
+              <FiRefreshCw className="w-5 h-5" />
+            </button>
+          }
+        />
       </div>
 
-      <div className="px-4 py-6">
-        {/* Premium Balance Card */}
-        <div className="bg-gradient-to-br from-[#10AFA5] to-[#0A8F86] rounded-2xl p-6 text-white shadow-[0_10px_25px_rgba(16,175,165,0.3)] mb-8 relative overflow-hidden">
-          {/* Background Pattern Elements */}
-          <div className="absolute top-[-20px] right-[-20px] w-32 h-32 bg-white opacity-5 rounded-full blur-2xl"></div>
-          <div className="absolute bottom-[-10px] left-[-10px] w-24 h-24 bg-white opacity-5 rounded-full blur-xl"></div>
-          
-          <div className="relative z-10 flex justify-between items-start">
-            <div>
-              <p className="text-white/80 text-sm font-medium mb-1">Total Balance</p>
-              <h2 className="text-4xl font-black mb-1 tracking-tight">₹{wallet.availableBalance?.toLocaleString() || 0}</h2>
-              <p className="text-white/80 text-xs">Available for withdrawal</p>
-            </div>
-            <div className="bg-white/10 p-3 rounded-xl backdrop-blur-md border border-white/20 shadow-inner">
-              <FiDollarSign className="w-8 h-8 text-white" />
-            </div>
-          </div>
+      <div className="px-4 py-3 space-y-3">
+        <div className="bg-gradient-to-br from-[#10AFA5] to-[#0A8F86] rounded-2xl p-4 text-white shadow-sm">
+          <p className="text-body font-medium text-white/80">Available balance</p>
+          <h2 className="text-2xl font-black tracking-tight">₹{wallet.availableBalance?.toLocaleString() || 0}</h2>
 
-          <div className="grid grid-cols-2 gap-4 mt-6">
-            <button 
+          <div className="grid grid-cols-2 gap-2 mt-3">
+            <button
               onClick={() => setWithdrawOpen(true)}
-              className="w-full bg-white text-[#10AFA5] font-bold py-3 rounded-xl shadow-sm hover:bg-gray-50 transition-colors active:scale-95"
+              className="h-10 bg-white text-[#10AFA5] text-card font-bold rounded-xl active:scale-95 transition-transform"
             >
               Withdraw
             </button>
-            <button 
+            <button
               onClick={() => {
                 document.getElementById('transactions_section').scrollIntoView({ behavior: 'smooth' });
               }}
-              className="w-full bg-white/20 backdrop-blur-sm text-white border border-white/30 font-bold py-3 rounded-xl hover:bg-white/30 transition-colors active:scale-95"
+              className="h-10 bg-white/20 border border-white/30 text-white text-card font-bold rounded-xl active:scale-95 transition-transform"
             >
-              Transaction History
+              History
             </button>
           </div>
         </div>
 
-        {/* Stats Row */}
-        <div className="grid grid-cols-3 gap-3 mb-8">
-          <div className="bg-white p-3 rounded-xl shadow-sm border border-gray-50 flex flex-col items-center justify-center text-center">
-            <p className="text-[10px] text-gray-500 font-bold uppercase mb-1">Total Earned</p>
-            <p className="text-sm font-bold text-[#0F172A]">₹{wallet.totalBalance?.toLocaleString() || 0}</p>
-          </div>
-          <div className="bg-white p-3 rounded-xl shadow-sm border border-gray-50 flex flex-col items-center justify-center text-center">
-            <p className="text-[10px] text-gray-500 font-bold uppercase mb-1">Pending</p>
-            <p className="text-sm font-bold text-orange-500">₹{wallet.pendingBalance?.toLocaleString() || 0}</p>
-          </div>
-          <div className="bg-white p-3 rounded-xl shadow-sm border border-gray-50 flex flex-col items-center justify-center text-center">
-            <p className="text-[10px] text-gray-500 font-bold uppercase mb-1">Withdrawn</p>
-            <p className="text-sm font-bold text-teal-600">₹{wallet.withdrawnAmount?.toLocaleString() || 0}</p>
-          </div>
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm grid grid-cols-3 divide-x divide-gray-100 py-2.5 text-center">
+          {[
+            ['Total earned', wallet.totalBalance, 'text-gray-900'],
+            ['Pending', wallet.pendingBalance, 'text-orange-500'],
+            ['Withdrawn', wallet.withdrawnAmount, 'text-teal-600']
+          ].map(([label, value, color]) => (
+            <div key={label} className="px-1">
+              <p className="text-caption text-gray-500 font-medium">{label}</p>
+              <p className={`text-card font-bold ${color}`}>₹{value?.toLocaleString() || 0}</p>
+            </div>
+          ))}
         </div>
 
-        {/* Recent Transactions */}
         <div id="transactions_section">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="font-bold text-[#0F172A] text-lg">Recent Transactions</h3>
-            <span className="text-[#10AFA5] text-sm font-bold">View All</span>
-          </div>
+          <h3 className="text-card font-bold text-gray-900 mb-2">Recent transactions</h3>
 
           {transactions.length === 0 ? (
-            <div className="bg-white rounded-2xl p-10 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100">
-              <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
-                <FiFileText className="w-8 h-8 text-gray-300" />
-              </div>
-              <h4 className="font-bold text-gray-800 mb-1">No Transactions Yet</h4>
-              <p className="text-sm text-gray-500">Your completed jobs earnings will appear here.</p>
+            <div className="bg-white rounded-2xl p-5 flex flex-col items-center justify-center text-center shadow-sm border border-gray-100">
+              <FiFileText className="w-8 h-8 text-gray-300 mb-2" />
+              <h4 className="text-card font-bold text-gray-800 mb-1">No transactions yet</h4>
+              <p className="text-body text-gray-500">Your completed jobs earnings will appear here.</p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {transactions.map(txn => (
-                <div key={txn._id} className="bg-white rounded-2xl p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-gray-50 flex items-center gap-4 transition-all hover:shadow-md">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${['withdrawal', 'penalty'].includes(txn.type) ? 'bg-red-50' : 'bg-green-50'}`}>
+                <div key={txn._id} className="bg-white rounded-2xl p-3 shadow-[0_2px_10px_rgba(0,0,0,0.02)] border border-gray-50 flex items-center gap-3 transition-all hover:shadow-md">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${['withdrawal', 'penalty'].includes(txn.type) ? 'bg-red-50' : 'bg-green-50'}`}>
                     {getTransactionIcon(txn.type)}
                   </div>
                   <div className="flex-1 min-w-0">
