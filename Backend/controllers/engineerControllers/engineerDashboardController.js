@@ -8,10 +8,10 @@ const B2BJob = require('../../models/B2BJob');
 const Transaction = require('../../models/Transaction');
 const { BOOKING_STATUS } = require('../../utils/constants');
 const { openOfferFilter } = require('./engineerB2BJobController');
+const { B2B_TAB_STATUSES } = require('../../utils/engineerUnifiedJobs');
 
-// Statuses of a job that is the engineer's to do: from assignment through
-// completion submission.
-const B2B_ACTIVE_STATUSES = ['assigned', 'accepted', 'travelling', 'arrived', 'in_progress', 'completion_submitted'];
+// The same statuses as the My Jobs tabs, so the two screens count alike.
+const B2B_ACTIVE_STATUSES = [...B2B_TAB_STATUSES.assigned, ...B2B_TAB_STATUSES.in_progress];
 
 /**
  * Get engineer dashboard statistics
@@ -129,7 +129,7 @@ const getDashboardStats = async (req, res) => {
       }),
       B2BJob.countDocuments({
         assignedTo: engineer._id,
-        status: 'completed'
+        status: { $in: B2B_TAB_STATUSES.completed }
       }),
       // Jobs assigned to this engineer and offers still open to them. An offer
       // someone else has taken must drop off, or opening it says "Job not found".

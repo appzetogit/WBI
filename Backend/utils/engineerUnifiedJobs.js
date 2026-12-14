@@ -90,6 +90,7 @@ async function countB2BJobsForEngineer(engineerId) {
 }
 
 module.exports = {
+  B2B_TAB_STATUSES,
   fetchB2BJobsForEngineer,
   countB2BJobsForEngineer,
   mapOpsJobForList,
