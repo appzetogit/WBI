@@ -211,12 +211,12 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
           className="fixed inset-0 bg-white z-[9999] flex flex-col"
         >
           {/* Header */}
-          <div className="flex items-center gap-3 p-4 border-b border-gray-100 shadow-sm bg-white">
+          <div className="flex items-center gap-2 px-4 py-2 border-b border-slate-100 bg-white">
             <button
               onClick={onClose}
               className="p-2 -ml-2 rounded-full hover:bg-gray-100 transition-colors"
             >
-              <FiArrowLeft className="w-6 h-6 text-gray-700" />
+              <FiArrowLeft className="w-5 h-5 text-[#0F172A]" />
             </button>
             <div className="flex-1 relative">
               <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -226,7 +226,7 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search for services..."
-                className="w-full pl-10 pr-4 py-3 bg-gray-100 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-100 transition-all border-none outline-none text-title font-medium text-gray-900"
+                className="w-full h-11 pl-10 pr-9 bg-slate-100 rounded-xl focus:ring-2 transition-all border-none outline-none text-card font-medium text-[#0F172A]"
                 style={{ '--tw-ring-color': `${themeColors.primary}33` }}
               />
               {query && (
@@ -303,7 +303,7 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
               </div>
             ) : (
               // Default State (Recent & Popular)
-              <div className="p-5 space-y-8">
+              <div className="p-4 space-y-6">
                 {/* Recent Searches */}
                 {recentSearches.length > 0 && (
                   <section>
@@ -331,22 +331,42 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                 {trendingServices.length > 0 && (
                   <section>
                     <h3 className="text-card font-bold text-gray-800 flex items-center gap-2 mb-3">
-                      <FiTrendingUp className="text-blue-500" /> Trending Services
+                      <FiTrendingUp className="text-[#10AFA5]" /> Trending Services
                     </h3>
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden divide-y divide-gray-50">
                       {trendingServices.map((service) => (
                         <button
                           key={service.id}
                           onClick={() => handleResultClick(service)}
-                          className="w-full flex items-center justify-between p-4 hover:bg-gray-50 bg-white transition-colors text-left group"
+                          className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-gray-50 bg-white transition-colors text-left group"
                         >
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 flex items-center justify-center shrink-0">
-                              <ServiceIconRenderer categoryName={service.title} className="w-full h-full object-cover" />
+                            <div className="w-9 h-9 flex items-center justify-center shrink-0 text-[#10AFA5]">
+                              <ServiceIconRenderer categoryName={service.title} className="w-full h-full p-0.5" />
                             </div>
                             <span className="font-semibold text-gray-700 group-hover:text-gray-900 transition-colors text-card">{service.title}</span>
                           </div>
                           <FiChevronRight className="w-4 h-4 text-gray-300 group-hover:text-gray-400" />
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {categories.length > 0 && (
+                  <section>
+                    <h3 className="text-card font-bold text-gray-800 flex items-center gap-2 mb-3">
+                      <FiGrid className="text-[#10AFA5]" /> All categories
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {categories.map((category) => (
+                        <button
+                          key={category.id || category._id}
+                          type="button"
+                          onClick={() => handleResultClick({ ...category, isCategory: true })}
+                          className="px-3 py-2 bg-white border border-slate-200 rounded-full text-body font-semibold text-slate-700 active:scale-95"
+                        >
+                          {category.title}
                         </button>
                       ))}
                     </div>
