@@ -25,17 +25,17 @@ const ScrapPromotionCard = ({ onClick }) => {
 
       <div className="relative z-10 p-6 lg:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex-1 text-center md:text-left">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-bold uppercase tracking-wider mb-4 border border-white/10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-body font-bold uppercase tracking-wider mb-4 border border-white/10">
             <FiRefreshCw className="animate-spin-slow" />
             <span>Eco-Friendly Service</span>
           </div>
           
-          <h2 className="text-2xl lg:text-3xl font-black text-white mb-2 leading-tight">
+          <h2 className="text-title lg:text-3xl font-bold text-white mb-2 leading-tight">
             Turn Your <span className="text-teal-300">Scrap</span> into <br className="hidden md:block" />
             Instant <span className="text-amber-400">Cash</span>
           </h2>
           
-          <p className="text-teal-50/80 text-sm lg:text-base font-medium max-w-md mb-6 mx-auto md:mx-0">
+          <p className="text-teal-50/80 text-card lg:text-title font-medium max-w-md mb-6 mx-auto md:mx-0">
             Accepting paper, plastic, metal, and electronics at best prices. We pick up directly from your doorstep.
           </p>
 
@@ -47,7 +47,7 @@ const ScrapPromotionCard = ({ onClick }) => {
               Sell Scrap Now
               <FiArrowRight className="transition-transform group-hover/btn:translate-x-1" />
             </button>
-            <div className="flex items-center gap-2 text-white/90 text-sm font-semibold">
+            <div className="flex items-center gap-2 text-white/90 text-card font-semibold">
               <div className="w-8 h-8 rounded-full bg-amber-400/20 flex items-center justify-center">
                 <FiTrendingUp className="text-amber-400" />
               </div>
@@ -62,8 +62,8 @@ const ScrapPromotionCard = ({ onClick }) => {
           <div className="w-32 h-32 lg:w-40 lg:h-40 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20 flex items-center justify-center relative overflow-hidden group-hover:rotate-3 transition-transform duration-500">
              <div className="text-6xl lg:text-7xl drop-shadow-2xl">♻️</div>
              {/* Floating mini elements */}
-             <div className="absolute top-2 left-2 animate-bounce-slow text-2xl">💰</div>
-             <div className="absolute bottom-4 right-2 animate-bounce-slower text-2xl">📦</div>
+             <div className="absolute top-2 left-2 animate-bounce-slow text-title">💰</div>
+             <div className="absolute bottom-4 right-2 animate-bounce-slower text-title">📦</div>
           </div>
         </div>
       </div>

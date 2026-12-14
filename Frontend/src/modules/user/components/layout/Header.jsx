@@ -1,5 +1,4 @@
 import React, { useRef, useEffect } from 'react';
-import { motion, useScroll, useMotionValueEvent } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { HiLocationMarker, HiChevronDown } from 'react-icons/hi';
 import { FiBell, FiShoppingCart, FiBookmark } from 'react-icons/fi';
@@ -10,14 +9,6 @@ import { useCart } from '../../../../context/CartContext';
 import CitySelectorModal from '../common/CitySelectorModal';
 
 const Header = ({ location, onLocationClick }) => {
-  const { scrollY } = useScroll();
-  const [hidden, setHidden] = React.useState(false);
-  useMotionValueEvent(scrollY, 'change', (latest) => {
-    const prev = scrollY.getPrevious();
-    if (latest > prev && latest > 100) setHidden(true);
-    else setHidden(false);
-  });
-
   const logoRef = useRef(null);
   const { currentCity } = useCity();
   const { cartCount } = useCart();
@@ -31,11 +22,8 @@ const Header = ({ location, onLocationClick }) => {
   }, []);
 
   return (
-    <motion.header className="relative bg-transparent pt-3 pb-2 sticky top-0 z-50 bg-white/90 backdrop-blur-md"
-      variants={{ visible: { y: 0 }, hidden: { y: '-100%' } }}
-      animate={hidden ? 'hidden' : 'visible'}
-      transition={{ duration: 0.35, ease: 'easeInOut' }}>
-      <div className="px-4 flex items-center justify-between mt-2 mb-2">
+    <header className="sticky top-0 z-50 pt-2 pb-1 bg-white/90 backdrop-blur-md">
+      <div className="px-4 flex items-center justify-between mt-1 mb-1">
         {/* Left: Logo */}
         <Link to="/user/account" className="cursor-pointer shrink-0 flex items-center">
           <img fetchPriority="low" loading="lazy" 
@@ -51,7 +39,7 @@ const Header = ({ location, onLocationClick }) => {
           onClick={onLocationClick}
         >
           <HiLocationMarker className="text-[#10AFA5] w-4 h-4 mr-1.5 shrink-0" />
-          <span className="text-[12px] font-bold text-[#0F172A] truncate flex-1 leading-tight">
+          <span className="text-body font-bold text-[#0F172A] truncate flex-1 leading-tight">
             {location && location !== '...' 
               ? location.split(',').slice(0, 2).join(', ').trim() 
               : 'Select Location'}
@@ -73,7 +61,7 @@ const Header = ({ location, onLocationClick }) => {
         isOpen={isCityModalOpen}
         onClose={() => setIsCityModalOpen(false)}
       />
-    </motion.header>
+    </header>
   );
 };
 

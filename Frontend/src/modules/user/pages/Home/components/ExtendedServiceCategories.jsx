@@ -16,8 +16,8 @@ const ExtendedServiceCategories = ({ categories = [], isLoading = false, onCateg
   return (
     <section className="py-2 px-4 mb-8 relative">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-[20px] font-bold text-[#0F172A] tracking-tight">Service Categories</h2>
-        <button type="button" className="text-[14px] font-semibold flex items-center gap-1 active:opacity-70 transition-opacity text-[#10AFA5]">
+        <h2 className="text-title font-bold text-[#0F172A] tracking-tight">Service Categories</h2>
+        <button type="button" className="text-card font-semibold flex items-center gap-1 active:opacity-70 transition-opacity text-[#10AFA5]">
           See All <FiChevronRight className="w-4 h-4" />
         </button>
       </div>
@@ -38,7 +38,7 @@ const ExtendedServiceCategories = ({ categories = [], isLoading = false, onCateg
                 <div className="w-8 h-8 rounded-full bg-[#E5F3F2] flex items-center justify-center flex-shrink-0 text-[#10AFA5]">
                   <ServiceIconRenderer categoryName={category.title} className="w-5 h-5" />
                 </div>
-                <span className="text-[11px] font-bold text-[#0F172A] leading-tight pr-1 line-clamp-2">
+                <span className="text-caption font-bold text-[#0F172A] leading-tight pr-1 line-clamp-2">
                   {category.title}
                 </span>
               </div>

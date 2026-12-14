@@ -226,7 +226,7 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search for services..."
-                className="w-full pl-10 pr-4 py-3 bg-gray-100 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-100 transition-all border-none outline-none text-base font-medium text-gray-900"
+                className="w-full pl-10 pr-4 py-3 bg-gray-100 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-100 transition-all border-none outline-none text-title font-medium text-gray-900"
                 style={{ '--tw-ring-color': `${themeColors.primary}33` }}
               />
               {query && (
@@ -248,13 +248,13 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                 {loading ? (
                   <div className="flex flex-col items-center justify-center py-10 opacity-60">
                     <div className="w-8 h-8 border-2 border-gray-300 border-t-primary-500 rounded-full animate-spin mb-2" style={{ borderTopColor: themeColors.primary }}></div>
-                    <p className="text-sm text-gray-500">Searching...</p>
+                    <p className="text-card text-gray-500">Searching...</p>
                   </div>
                 ) : results.length > 0 ? (
                   <>
                     <div className="flex items-center justify-between mb-4 mt-2">
-                      <p className="text-xs font-bold text-gray-500 uppercase tracking-widest">Search Results</p>
-                      <span className="text-[10px] text-gray-400 font-medium bg-gray-100 px-2 py-0.5 rounded-full">{results.length} found</span>
+                      <p className="text-body font-bold text-gray-500 uppercase tracking-widest">Search Results</p>
+                      <span className="text-caption text-gray-400 font-medium bg-gray-100 px-2 py-0.5 rounded-full">{results.length} found</span>
                     </div>
                     {results.map((item) => (
                       <div
@@ -275,14 +275,14 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-gray-900 text-[15px] truncate group-hover:text-primary-600 transition-colors">
+                          <h4 className="font-bold text-gray-900 text-card truncate group-hover:text-primary-600 transition-colors">
                             {item.title}
                           </h4>
                           <div className="flex items-center gap-1.5 mt-0.5">
                             {item.isCategory ? (
-                              <span className="text-[10px] font-bold bg-blue-50 text-blue-500 px-2 py-0.5 rounded-md uppercase tracking-tighter">Category</span>
+                              <span className="text-caption font-bold bg-blue-50 text-blue-500 px-2 py-0.5 rounded-md uppercase tracking-tighter">Category</span>
                             ) : (
-                              <span className="text-[11px] font-semibold text-gray-500 flex items-center gap-1">
+                              <span className="text-caption font-semibold text-gray-500 flex items-center gap-1">
                                 {item.brandName || item.category || 'Service'}
                               </span>
                             )}
@@ -297,7 +297,7 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                 ) : (
                   <div className="text-center py-20">
                     <p className="text-gray-500 font-medium">No services found for "{query}"</p>
-                    <p className="text-sm text-gray-400 mt-1">Try a different keyword</p>
+                    <p className="text-card text-gray-400 mt-1">Try a different keyword</p>
                   </div>
                 )}
               </div>
@@ -308,17 +308,17 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                 {recentSearches.length > 0 && (
                   <section>
                     <div className="flex justify-between items-center mb-3">
-                      <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2">
+                      <h3 className="text-card font-bold text-gray-800 flex items-center gap-2">
                         <FiClock className="text-gray-400" /> Recent Searches
                       </h3>
-                      <button onClick={clearRecent} className="text-xs text-red-500 font-semibold hover:text-red-600">Clear</button>
+                      <button onClick={clearRecent} className="text-body text-red-500 font-semibold hover:text-red-600">Clear</button>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {recentSearches.map((term, i) => (
                         <button
                           key={i}
                           onClick={() => handleTermClick(term)}
-                          className="px-4 py-2 bg-white border border-gray-200 rounded-full text-sm text-gray-600 hover:border-gray-300 hover:bg-gray-50 transition-all active:scale-95 shadow-sm"
+                          className="px-4 py-2 bg-white border border-gray-200 rounded-full text-card text-gray-600 hover:border-gray-300 hover:bg-gray-50 transition-all active:scale-95 shadow-sm"
                         >
                           {term}
                         </button>
@@ -330,7 +330,7 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                 {/* Popular Services */}
                 {trendingServices.length > 0 && (
                   <section>
-                    <h3 className="text-sm font-bold text-gray-800 flex items-center gap-2 mb-3">
+                    <h3 className="text-card font-bold text-gray-800 flex items-center gap-2 mb-3">
                       <FiTrendingUp className="text-blue-500" /> Trending Services
                     </h3>
                     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden divide-y divide-gray-50">
@@ -344,7 +344,7 @@ const SearchOverlay = ({ isOpen, onClose, categories = [], onCategoryClick, onSe
                             <div className="w-10 h-10 flex items-center justify-center shrink-0">
                               <ServiceIconRenderer categoryName={service.title} className="w-full h-full object-cover" />
                             </div>
-                            <span className="font-semibold text-gray-700 group-hover:text-gray-900 transition-colors text-[14px]">{service.title}</span>
+                            <span className="font-semibold text-gray-700 group-hover:text-gray-900 transition-colors text-card">{service.title}</span>
                           </div>
                           <FiChevronRight className="w-4 h-4 text-gray-300 group-hover:text-gray-400" />
                         </button>

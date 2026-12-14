@@ -112,11 +112,11 @@ const ACApplianceModal = React.memo(({ isOpen, onClose, location, cartCount }) =
           {/* Content */}
           <div className="px-4 py-6">
             {/* Title */}
-            <h1 className="text-xl font-semibold text-black mb-6">AC & Appliance Repair</h1>
+            <h1 className="text-title font-semibold text-black mb-6">AC & Appliance Repair</h1>
 
             {/* Home Appliances Section */}
             <div className="mb-8">
-              <h2 className="text-base font-semibold text-black mb-4">Home appliances</h2>
+              <h2 className="text-title font-semibold text-black mb-4">Home appliances</h2>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {homeAppliances.map((appliance) => {
                   return (
@@ -128,7 +128,7 @@ const ACApplianceModal = React.memo(({ isOpen, onClose, location, cartCount }) =
                       <div className="w-16 h-16 rounded-xl flex items-center justify-center mb-2" style={{ backgroundColor: `${themeColors.brand.teal}10` }}>
                         <img src={appliance.icon} alt={appliance.title} className="w-8 h-8 object-contain" loading="lazy" decoding="async" />
                       </div>
-                      <p className="text-xs text-black text-center font-normal">{appliance.title}</p>
+                      <p className="text-body text-black text-center font-normal">{appliance.title}</p>
                     </div>
                   );
                 })}
@@ -137,7 +137,7 @@ const ACApplianceModal = React.memo(({ isOpen, onClose, location, cartCount }) =
 
             {/* Kitchen Appliances Section */}
             <div className="mb-8">
-              <h2 className="text-base font-semibold text-black mb-4">Kitchen appliances</h2>
+              <h2 className="text-title font-semibold text-black mb-4">Kitchen appliances</h2>
               <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
                 {kitchenAppliances.map((appliance) => {
                   return (
@@ -149,7 +149,7 @@ const ACApplianceModal = React.memo(({ isOpen, onClose, location, cartCount }) =
                       <div className="w-16 h-16 rounded-xl flex items-center justify-center mb-2" style={{ backgroundColor: `${themeColors.brand.teal}10` }}>
                         <img src={appliance.icon} alt={appliance.title} className="w-8 h-8 object-contain" loading="lazy" decoding="async" />
                       </div>
-                      <p className="text-xs text-black text-center font-normal">{appliance.title}</p>
+                      <p className="text-body text-black text-center font-normal">{appliance.title}</p>
                     </div>
                   );
                 })}

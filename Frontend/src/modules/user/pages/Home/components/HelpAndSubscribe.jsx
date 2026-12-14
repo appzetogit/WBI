@@ -60,10 +60,10 @@ const HelpAndSubscribe = () => {
 
         {/* Text Content */}
         <div className="text-center lg:text-left flex-1 min-w-[200px]">
-          <h3 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
+          <h3 className="text-title sm:text-title font-bold text-[#0F172A] tracking-tight">
             Need Help?
           </h3>
-          <p className="text-xs sm:text-sm text-[#475569] font-semibold mt-1">
+          <p className="text-body sm:text-card text-[#475569] font-semibold mt-1">
             Our support team is ready to assist you.
           </p>
         </div>
@@ -80,8 +80,8 @@ const HelpAndSubscribe = () => {
               <FiPhone className="w-4.5 h-4.5" />
             </div>
             <div className="flex flex-col text-left">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">Call Us</span>
-              <span className="text-[13px] font-extrabold text-[#10AFA5] mt-1 whitespace-nowrap leading-none">1800-123-9284</span>
+              <span className="text-caption font-bold text-slate-400 uppercase tracking-wider leading-none">Call Us</span>
+              <span className="text-body font-bold text-[#10AFA5] mt-1 whitespace-nowrap leading-none">1800-123-9284</span>
             </div>
           </a>
 
@@ -96,8 +96,8 @@ const HelpAndSubscribe = () => {
               <FaWhatsapp className="w-4.5 h-4.5" />
             </div>
             <div className="flex flex-col text-left">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">WhatsApp</span>
-              <span className="text-[13px] font-extrabold text-[#10AFA5] mt-1 whitespace-nowrap leading-none">Chat Now</span>
+              <span className="text-caption font-bold text-slate-400 uppercase tracking-wider leading-none">WhatsApp</span>
+              <span className="text-body font-bold text-[#10AFA5] mt-1 whitespace-nowrap leading-none">Chat Now</span>
             </div>
           </a>
 
@@ -110,8 +110,8 @@ const HelpAndSubscribe = () => {
               <FiMessageSquare className="w-4.5 h-4.5" />
             </div>
             <div className="flex flex-col text-left">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider leading-none">Live Chat</span>
-              <span className="text-[13px] font-extrabold text-[#10AFA5] mt-1 whitespace-nowrap leading-none">Available 24x7</span>
+              <span className="text-caption font-bold text-slate-400 uppercase tracking-wider leading-none">Live Chat</span>
+              <span className="text-body font-bold text-[#10AFA5] mt-1 whitespace-nowrap leading-none">Available 24x7</span>
             </div>
           </button>
 
@@ -157,10 +157,10 @@ const HelpAndSubscribe = () => {
 
           {/* Texts & Input form stacked or inline */}
           <div className="flex-grow max-w-lg">
-            <h3 className="text-xl sm:text-2xl font-extrabold text-[#0F172A] tracking-tight">
+            <h3 className="text-title sm:text-title font-bold text-[#0F172A] tracking-tight">
               Stay Updated
             </h3>
-            <p className="text-xs sm:text-sm text-[#475569] font-semibold mt-0.5">
+            <p className="text-body sm:text-card text-[#475569] font-semibold mt-0.5">
               Subscribe to get service tips, offers & updates.
             </p>
             
@@ -171,12 +171,12 @@ const HelpAndSubscribe = () => {
                 placeholder="Enter your email address" 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="flex-grow bg-white border border-slate-200 focus:border-[#10AFA5] focus:ring-2 focus:ring-[#10AFA5]/15 rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none transition-all"
+                className="flex-grow bg-white border border-slate-200 focus:border-[#10AFA5] focus:ring-2 focus:ring-[#10AFA5]/15 rounded-lg px-3.5 py-2 text-body font-semibold text-slate-800 placeholder-slate-400 outline-none transition-all"
               />
               <button 
                 type="submit" 
                 disabled={isSubmitting}
-                className="bg-[#10AFA5] hover:bg-[#0D9488] active:scale-[0.98] transition-all duration-150 text-white font-extrabold text-xs px-5 py-2.5 rounded-lg shadow-sm shadow-[#10AFA5]/20 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap min-w-[100px]"
+                className="bg-[#10AFA5] hover:bg-[#0D9488] active:scale-[0.98] transition-all duration-150 text-white font-bold text-body px-5 py-2.5 rounded-lg shadow-sm shadow-[#10AFA5]/20 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap min-w-[100px]"
               >
                 {isSubmitting ? (
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -216,14 +216,14 @@ const HelpAndSubscribe = () => {
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-1 mb-1">
               <div className="flex items-center gap-1.5">
-                <div className="w-3.5 h-3.5 rounded-full bg-[#10AFA5] flex items-center justify-center text-[5.5px] text-white font-extrabold">
+                <div className="w-3.5 h-3.5 rounded-full bg-[#10AFA5] flex items-center justify-center text-caption text-white font-bold">
                   W
                 </div>
-                <span className="text-[7.5px] font-black text-slate-800">WBI Services</span>
+                <span className="text-caption font-bold text-slate-800">WBI Services</span>
               </div>
-              <span className="text-[6.5px] font-semibold text-slate-400">now</span>
+              <span className="text-caption font-semibold text-slate-400">now</span>
             </div>
-            <p className="text-[8px] font-extrabold text-slate-800 leading-tight">
+            <p className="text-caption font-bold text-slate-800 leading-tight">
               Get 20% off on AC Repair this summer!
             </p>
           </motion.div>

@@ -39,11 +39,11 @@ const ServiceCardWithAdd = memo(({ image, title, rating, reviews, price, onAddCl
       )}
       <div className="p-3">
         <h3 className="text-xs font-medium text-black leading-tight mb-2">{title}</h3>
-        {rating && (
+        {Boolean(rating) && (
           <div className="flex items-center gap-1 mb-2">
             <AiFillStar className="w-4 h-4 text-yellow-400" />
             <span className="text-xs text-black font-medium">{rating}</span>
-            {reviews && (
+            {Boolean(reviews) && (
               <span className="text-xs text-gray-500">({reviews})</span>
             )}
           </div>

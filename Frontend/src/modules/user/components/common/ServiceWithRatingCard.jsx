@@ -13,7 +13,7 @@ const ServiceWithRatingCard = memo(({ image, title, rating, reviews, price, orig
       onClick={onClick}
     >
       <div className="relative">
-        {discount && (
+        {Boolean(discount) && (
           <div
             className="absolute top-3 left-3 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md z-10"
             style={{ backgroundColor: themeColors.button }}
@@ -40,11 +40,11 @@ const ServiceWithRatingCard = memo(({ image, title, rating, reviews, price, orig
       </div>
       <div className="p-3">
         <h3 className="text-[13px] font-semibold text-gray-900 leading-snug mb-1 line-clamp-2 min-h-[40px]">{title}</h3>
-        {rating && (
+        {Boolean(rating) && (
           <div className="flex items-center gap-1 mb-2">
             <AiFillStar className="w-3.5 h-3.5 text-yellow-400" />
             <span className="text-xs text-gray-900 font-bold">{rating}</span>
-            {reviews && (
+            {Boolean(reviews) && (
               <span className="text-[10px] text-gray-500">({reviews})</span>
             )}
           </div>
@@ -55,7 +55,7 @@ const ServiceWithRatingCard = memo(({ image, title, rating, reviews, price, orig
               <span className="text-[15px] font-bold text-gray-900">
                 {price && !isNaN(price.toString().replace(/[,]/g, '')) ? `₹${price}` : (price || 'Contact for price')}
               </span>
-              {originalPrice && (
+              {Number(originalPrice) > 0 && (
                 <span className="text-[11px] text-gray-400 line-through decoration-gray-400/60">₹{originalPrice}</span>
               )}
             </div>

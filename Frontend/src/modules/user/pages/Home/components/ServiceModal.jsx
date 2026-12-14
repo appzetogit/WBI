@@ -66,7 +66,7 @@ const ServiceModal = ({ isOpen, onClose, service, location, cartCount }) => {
           {/* Content */}
           <div className="px-4 py-6">
             {/* Title */}
-            <h1 className="text-xl font-semibold text-black mb-6">{service?.title || 'Service'}</h1>
+            <h1 className="text-title font-semibold text-black mb-6">{service?.title || 'Service'}</h1>
 
             {/* Service Image */}
             {service?.image && (
@@ -80,23 +80,23 @@ const ServiceModal = ({ isOpen, onClose, service, location, cartCount }) => {
 
             {/* Service Details */}
             <div className="mb-6">
-              {service?.rating && (
+              {Boolean(service?.rating) && (
                 <div className="flex items-center gap-2 mb-4">
-                  <span className="text-lg font-bold text-black">{service.rating}</span>
-                  <span className="text-sm text-gray-500">({service.reviews})</span>
+                  <span className="text-title font-bold text-black">{service.rating}</span>
+                  <span className="text-card text-gray-500">({service.reviews})</span>
                 </div>
               )}
 
               {service?.price && (
                 <div className="mb-4">
                   <div className="flex items-center gap-2">
-                    {service.originalPrice && (
-                      <span className="text-sm text-gray-400 line-through">₹{service.originalPrice}</span>
+                    {Number(service.originalPrice) > 0 && (
+                      <span className="text-card text-gray-400 line-through">₹{service.originalPrice}</span>
                     )}
-                    <span className="text-2xl font-bold text-black">₹{service.price}</span>
+                    <span className="text-title font-bold text-black">₹{service.price}</span>
                   </div>
-                  {service.discount && (
-                    <span className="inline-block bg-green-500 text-white text-xs font-semibold px-2 py-1 rounded mt-2">
+                  {Boolean(service.discount) && (
+                    <span className="inline-block bg-green-500 text-white text-body font-semibold px-2 py-1 rounded mt-2">
                       {service.discount} OFF
                     </span>
                   )}
@@ -116,7 +116,7 @@ const ServiceModal = ({ isOpen, onClose, service, location, cartCount }) => {
             </div>
 
             {/* Additional Info */}
-            <div className="text-sm text-gray-600">
+            <div className="text-card text-gray-600">
               <p>Select a time slot and book this service at your convenience.</p>
             </div>
           </div>

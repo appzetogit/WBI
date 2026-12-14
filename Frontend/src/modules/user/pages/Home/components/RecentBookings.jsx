@@ -93,14 +93,14 @@ const RecentBookings = () => {
   return (
     <div className="mb-4 px-4 mt-2">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-xl font-bold text-black">
+        <h2 className="text-title font-bold text-black">
           Recent Bookings
         </h2>
         <button 
-          className="text-[14px] font-semibold text-[#10AFA5] hover:opacity-80 transition-opacity flex items-center gap-0.5 cursor-pointer"
+          className="text-card font-semibold text-[#10AFA5] hover:opacity-80 transition-opacity flex items-center gap-0.5 cursor-pointer"
           onClick={() => navigate('/user/my-bookings')}
         >
-          See All <span className="text-[12px] font-bold">&gt;</span>
+          See All <span className="text-body font-bold">&gt;</span>
         </button>
       </div>
 
@@ -121,20 +121,20 @@ const RecentBookings = () => {
               />
             ) : (
               <div className="w-8 h-8 rounded-full bg-[#10AFA5]/10 flex items-center justify-center">
-                <span className="text-[#10AFA5] font-bold text-base">{booking.serviceName?.charAt(0) || 'S'}</span>
+                <span className="text-[#10AFA5] font-bold text-title">{booking.serviceName?.charAt(0) || 'S'}</span>
               </div>
             )}
           </div>
           
           <div className="flex-1 min-w-0">
-            <h3 className="text-[14px] font-bold text-slate-800 truncate leading-tight">
+            <h3 className="text-card font-bold text-slate-800 truncate leading-tight">
               {booking.serviceName || 'Home Service'}
             </h3>
-            <p className="text-[11px] text-slate-400 mt-1 font-medium truncate leading-none">
+            <p className="text-caption text-slate-400 mt-1 font-medium truncate leading-none">
               Booking ID: #{booking.bookingNumber || booking._id.slice(-6).toUpperCase()}
             </p>
             <div className="mt-1.5 flex items-center">
-              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${getStatusColor(booking.status)}`}>
+              <span className={`text-caption font-semibold px-2 py-0.5 rounded-full ${getStatusColor(booking.status)}`}>
                 {getStatusText(booking.status)}
               </span>
             </div>
@@ -147,14 +147,14 @@ const RecentBookings = () => {
           <div className="flex items-center gap-1.5 border-l border-slate-100 pl-3 h-8">
             <FiCalendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <div className="flex flex-col text-left justify-center">
-              <span className="text-[11px] font-semibold text-slate-700 leading-tight whitespace-nowrap">{formattedDate}</span>
-              <span className="text-[9px] text-slate-400 leading-tight mt-0.5 whitespace-nowrap">{formattedTime}</span>
+              <span className="text-caption font-semibold text-slate-700 leading-tight whitespace-nowrap">{formattedDate}</span>
+              <span className="text-caption text-slate-400 leading-tight mt-0.5 whitespace-nowrap">{formattedTime}</span>
             </div>
           </div>
           
           {/* Price & Chevron */}
           <div className="flex items-center gap-1 pl-1">
-            <span className="text-[14px] font-extrabold text-slate-800">
+            <span className="text-card font-bold text-slate-800">
               ₹{booking.finalAmount || booking.amount || 0}
             </span>
             <FiChevronRight className="w-4 h-4 text-slate-400 shrink-0" />

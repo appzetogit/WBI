@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiSearch, FiHeadphones, FiClock } from 'react-icons/fi';
+import { FiHeadphones, FiClock, FiChevronRight, FiCheckCircle, FiTag, FiShield } from 'react-icons/fi';
 // toast removed
 import { motion } from 'framer-motion';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -20,47 +20,34 @@ const REQUEST_TAB_STATUSES = {
 };
 
 // Need Help Component
-const SupportCard = () => (
-  <div className="mt-6 mb-8 px-4">
-    <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[20px] flex items-center justify-between shadow-sm">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0 border border-[#E2E8F0]">
-          <FiHeadphones className="w-5 h-5 text-[#10AFA5]" />
-        </div>
-        <div>
-          <h4 className="text-[14px] font-extrabold text-slate-900 leading-tight">Need Help?</h4>
-          <p className="text-[11px] font-medium text-slate-500 mt-0.5">Our support team is here to help you.</p>
-        </div>
-      </div>
-      <button className="px-4 py-2 bg-[#10AFA5] text-white text-[12px] font-bold rounded-xl whitespace-nowrap active:scale-95 transition-transform shadow-[0_4px_10px_rgba(16,175,165,0.25)]">
-        Contact Support
-      </button>
-    </div>
+const SupportCard = ({ onContact }) => (
+  <div className="px-4 mt-2">
+    <button
+      type="button"
+      onClick={onContact}
+      className="w-full p-4 bg-white border border-gray-100 rounded-2xl shadow-sm flex items-center gap-3 text-left active:bg-gray-50"
+    >
+      <FiHeadphones className="w-5 h-5 shrink-0 text-[#10AFA5]" />
+      <span className="flex-1 text-card font-semibold text-[#0F172A]">Need help? Contact support</span>
+      <FiChevronRight className="w-4 h-4 text-gray-300" />
+    </button>
   </div>
 );
 
 // Trust Badges Component
 const TrustBadges = () => (
-  <div className="px-4 pb-10">
-    <div className="flex justify-between items-center border-t border-slate-100 pt-6">
-      {[
-        { title: 'Verified Experts', subtitle: 'Trusted professionals', icon: '/assets/icons/verified.png' },
-        { title: 'Upfront Pricing', subtitle: 'No hidden charges', icon: '/assets/icons/pricing.png' },
-        { title: 'Service Warranty', subtitle: 'Assured support', icon: '/assets/icons/warranty.png' },
-        { title: 'On-time Service', subtitle: 'Punctual & reliable', icon: '/assets/icons/ontime.png' },
-      ].map((item, i) => (
-        <div key={i} className="flex flex-col items-center text-center w-1/4 px-1">
-          <div className="w-6 h-6 mb-1.5 opacity-80">
-            {/* Fallback to simple circle if image not found to keep layout stable */}
-            <div className="w-full h-full bg-[#E5F7F5] rounded-full flex items-center justify-center">
-               <div className="w-3 h-3 border-2 border-[#10AFA5] rounded-sm"></div>
-            </div>
-          </div>
-          <p className="text-[9px] font-extrabold text-slate-800 leading-[1.1] mb-0.5">{item.title}</p>
-          <p className="text-[7px] font-medium text-slate-400 leading-[1.1]">{item.subtitle}</p>
-        </div>
-      ))}
-    </div>
+  <div className="px-4 py-5 grid grid-cols-4 gap-2">
+    {[
+      { title: 'Verified experts', Icon: FiCheckCircle },
+      { title: 'Upfront pricing', Icon: FiTag },
+      { title: 'Service warranty', Icon: FiShield },
+      { title: 'On-time service', Icon: FiClock },
+    ].map(({ title, Icon }) => (
+      <div key={title} className="flex flex-col items-center text-center gap-1.5">
+        <Icon className="w-5 h-5 text-[#10AFA5]" />
+        <p className="text-caption font-medium text-slate-500 leading-tight">{title}</p>
+      </div>
+    ))}
   </div>
 );
 
@@ -159,7 +146,7 @@ const MyBookings = () => {
   // Calculate dynamic counts (if backend supports it, otherwise approximate from currently loaded)
   // Since we rely on infinite scroll, we show static labels without dynamic totals unless the API returns overall totals
   const tabs = [
-    { id: 'all', label: 'All Bookings' },
+    { id: 'all', label: 'All' },
     { id: 'upcoming', label: 'Upcoming' },
     { id: 'completed', label: 'Completed' },
     { id: 'cancelled', label: 'Cancelled' },
@@ -170,28 +157,21 @@ const MyBookings = () => {
       <div className="relative z-10">
         
         {/* Header */}
-        <header className="pt-6 pb-2 px-4 flex items-center justify-between bg-white">
-          <h1 className="text-[22px] font-extrabold text-slate-900 tracking-tight">My Bookings</h1>
-          <div className="flex items-center gap-3">
-            <button className="text-slate-600 p-1">
-              <FiSearch className="w-5 h-5" />
-            </button>
-            <div className="relative flex items-center justify-center p-1">
-              <NotificationBell />
-            </div>
-          </div>
+        <header className="pt-3 pb-1 px-4 flex items-center justify-between bg-white">
+          <h1 className="text-title leading-snug font-bold text-[#0F172A]">My Bookings</h1>
+          <NotificationBell />
         </header>
 
         {/* Filter Tabs (Urban Company style pill shape) */}
-        <div className="bg-white sticky top-0 z-20 px-4 py-3 pb-4 shadow-[0_4px_12px_rgba(0,0,0,0.02)]">
-          <div className="flex w-full bg-slate-50 p-1 rounded-[16px] border border-slate-100/80">
+        <div className="bg-white sticky top-0 z-20 px-4 py-2 shadow-[0_4px_12px_rgba(0,0,0,0.02)]">
+          <div className="flex w-full gap-1 bg-slate-100 p-1 rounded-2xl">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setFilter(tab.id)}
-                className={`flex-1 py-2 rounded-[12px] text-[12px] font-bold whitespace-nowrap transition-all duration-200 ${
+                className={`flex-1 min-w-0 h-9 rounded-xl text-body font-bold whitespace-nowrap transition-colors ${
                   filter === tab.id
-                    ? 'bg-[#10AFA5] text-white shadow-sm'
+                    ? 'bg-white text-[#0F172A] shadow-sm'
                     : 'bg-transparent text-slate-500 hover:text-slate-700'
                 }`}
               >
@@ -205,7 +185,7 @@ const MyBookings = () => {
         <main className="px-4 pt-4 pb-2 w-full">
           {visibleRequests.length > 0 && (
             <section className="mb-5">
-              <h2 className="text-[13px] font-extrabold text-slate-500 uppercase tracking-wide mb-2.5">Project Requests</h2>
+              <h2 className="text-body font-bold text-slate-500 uppercase tracking-wide mb-2.5">Project Requests</h2>
               <div className="space-y-3.5">
                 {visibleRequests.map((request) => (
                   <ServiceRequestCard
@@ -216,7 +196,7 @@ const MyBookings = () => {
                 ))}
               </div>
               {bookings.length > 0 && (
-                <h2 className="text-[13px] font-extrabold text-slate-500 uppercase tracking-wide mt-5">Service Bookings</h2>
+                <h2 className="text-body font-bold text-slate-500 uppercase tracking-wide mt-5">Service Bookings</h2>
               )}
             </section>
           )}
@@ -247,21 +227,22 @@ const MyBookings = () => {
           ) : bookings.length === 0 ? (
             visibleRequests.length > 0 ? null : (
             // Empty State
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex flex-col items-center justify-center py-24 text-center px-6"
-            >
-              <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-5 shadow-sm border border-slate-100">
-                <FiClock className="w-8 h-8 text-[#10AFA5] opacity-50" />
+            <div className="flex flex-col items-center text-center px-6 pt-14 pb-8">
+              <div className="w-16 h-16 rounded-full bg-[#10AFA5]/10 flex items-center justify-center mb-3">
+                <FiClock className="w-7 h-7 text-[#10AFA5]" />
               </div>
-              <h3 className="text-slate-900 text-[18px] font-extrabold mb-1">No Bookings Found</h3>
-              <p className="text-slate-500 text-[13px] max-w-xs font-medium">
-                {filter === 'all'
-                  ? "You haven't booked any services yet."
-                  : `You don't have any ${filter} bookings at the moment.`}
-              </p>
-            </motion.div>
+              <h3 className="text-title font-bold text-[#0F172A]">No bookings yet</h3>
+              <p className="text-body text-slate-500 mt-1 max-w-xs">{filter === 'all'
+                ? "You haven't booked any services yet."
+                : `You don't have any ${filter} bookings at the moment.`}</p>
+              <button
+                type="button"
+                onClick={() => navigate('/user/services')}
+                className="mt-4 h-11 px-6 rounded-2xl bg-[#10AFA5] text-white text-body font-bold shadow-md shadow-[#10AFA5]/15 active:scale-[0.98] transition-transform"
+              >
+                Browse services
+              </button>
+            </div>
             )
           ) : (
             // Render Bookings
@@ -287,14 +268,14 @@ const MyBookings = () => {
                 ) : hasNextPage ? (
                   <span className="text-transparent">Load More</span>
                 ) : (
-                  <span className="text-[12px] font-medium text-slate-400">No more bookings</span>
+                  <span className="text-body font-medium text-slate-400">No more bookings</span>
                 )}
               </div>
             </div>
           )}
         </main>
 
-        <SupportCard />
+        <SupportCard onContact={() => navigate('/user/help-support')} />
         <TrustBadges />
 
       </div>

@@ -198,14 +198,14 @@ const Services = () => {
   const resolveCategoryIcon = (iconName) => categoryIconMap[iconName] || FiGrid;
 
   return (
-    <div className="bg-[#F8FCFC] relative overflow-x-hidden pb-0 mb-0">
+    <div className="bg-[#F8FCFC] relative overflow-x-clip pb-0 mb-0">
       <Header />
 
-      <div className="px-4 mt-4 pb-0 mb-0">
+      <div className="px-4 mt-3 pb-0 mb-0">
         <motion.div
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative flex items-center mb-6"
+          className="relative flex items-center mb-4"
         >
           <div className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
             <FiSearch className="w-5 h-5" />
@@ -221,7 +221,7 @@ const Services = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search sub-services"
-            className="w-full bg-white h-14 pl-12 pr-12 rounded-[20px] text-[15px] shadow-[0_2px_15px_rgba(0,0,0,0.04)] border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5]/30 transition-all placeholder:text-gray-400"
+            className="w-full bg-white h-12 pl-12 pr-12 rounded-2xl text-card shadow-[0_2px_15px_rgba(0,0,0,0.04)] border border-gray-100 focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5]/30 transition-all placeholder:text-gray-400"
           />
           {searchQuery ? (
             <button
@@ -238,26 +238,24 @@ const Services = () => {
         <motion.div
           initial={{ opacity: 0, x: -10 }}
           animate={{ opacity: 1, x: 0 }}
-          className="mb-6"
+          className="mb-3"
         >
-          <h1 className="text-[22px] font-bold text-[#0F172A] tracking-tight">
+          <h1 className="text-title leading-snug font-bold text-[#0F172A]">
             {isSearching ? 'Search results' : 'All Services'}
           </h1>
-          <p className="text-[13px] text-[#64748B] mt-1">
-            {isSearching
-              ? `Showing matches for "${debouncedSearch}"`
-              : 'Professional services for your home and business'}
-          </p>
+          {isSearching && (
+            <p className="text-body text-[#64748B] mt-0.5">
+              Showing matches for "{debouncedSearch}"
+            </p>
+          )}
         </motion.div>
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-3 mb-8">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="bg-white rounded-[24px] p-5 border border-gray-100 shadow-sm animate-pulse">
-                <div className="w-10 h-10 bg-slate-100 rounded-full mb-4" />
-                <div className="h-4 bg-slate-100 rounded w-3/4 mb-2" />
-                <div className="h-3 bg-slate-100 rounded w-full mb-1" />
-                <div className="h-3 bg-slate-100 rounded w-5/6" />
+          <div className="grid grid-cols-3 gap-2.5 mb-8">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+              <div key={i} className="h-[104px] bg-white rounded-2xl py-3 border border-gray-100 shadow-sm animate-pulse flex flex-col items-center gap-2">
+                <div className="w-11 h-11 bg-slate-100 rounded-full" />
+                <div className="h-3 bg-slate-100 rounded w-2/3" />
               </div>
             ))}
           </div>
@@ -265,11 +263,11 @@ const Services = () => {
           <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-center mb-8">
             <FiAlertCircle className="w-10 h-10 text-red-400 mx-auto mb-3" />
             <h3 className="font-bold text-red-800 mb-1">Failed to load services</h3>
-            <p className="text-sm text-red-600 mb-4">We encountered a problem while fetching the services.</p>
+            <p className="text-card text-red-600 mb-4">We encountered a problem while fetching the services.</p>
             <button
               type="button"
               onClick={() => fetchCategories()}
-              className="px-6 py-2 bg-red-100 text-red-700 font-medium rounded-full text-sm active:scale-95 transition-transform"
+              className="px-6 py-2 bg-red-100 text-red-700 font-medium rounded-full text-card active:scale-95 transition-transform"
             >
               Try Again
             </button>
@@ -280,16 +278,16 @@ const Services = () => {
             {isSearching && (
               <div className="mb-6">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-[14px] font-bold text-[#0F172A]">Services</h2>
+                  <h2 className="text-card font-bold text-[#0F172A]">Services</h2>
                   {searchLoading ? (
-                    <span className="text-[11px] text-[#10AFA5] font-medium">Searching…</span>
+                    <span className="text-caption text-[#10AFA5] font-medium">Searching…</span>
                   ) : (
-                    <span className="text-[11px] text-[#64748B]">{subResults.length} found</span>
+                    <span className="text-caption text-[#64748B]">{subResults.length} found</span>
                   )}
                 </div>
 
                 {searchError && (
-                  <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 mb-3 text-sm text-amber-800">
+                  <div className="bg-amber-50 border border-amber-100 rounded-2xl p-4 mb-3 text-card text-amber-800">
                     {searchError}
                   </div>
                 )}
@@ -321,16 +319,16 @@ const Services = () => {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <h3 className="text-[14px] font-bold text-[#0F172A] truncate">
+                              <h3 className="text-card font-bold text-[#0F172A] truncate">
                                 {item.title || item.name}
                               </h3>
                               {item.subCatCode ? (
-                                <span className="text-[10px] font-semibold text-[#10AFA5] bg-[#10AFA5]/10 px-1.5 py-0.5 rounded shrink-0">
+                                <span className="text-caption font-semibold text-[#10AFA5] bg-[#10AFA5]/10 px-1.5 py-0.5 rounded shrink-0">
                                   {item.subCatCode}
                                 </span>
                               ) : null}
                             </div>
-                            <p className="text-[11px] text-[#64748B] mt-0.5 truncate">
+                            <p className="text-caption text-[#64748B] mt-0.5 truncate">
                               {item.categoryName || 'Service'}
                               {price ? ` · from ${price}` : ''}
                             </p>
@@ -341,7 +339,7 @@ const Services = () => {
                     })}
                   </div>
                 ) : !searchLoading ? (
-                  <p className="text-[12px] text-[#94A3B8] mb-2 px-1">No matching sub-services</p>
+                  <p className="text-body text-[#94A3B8] mb-2 px-1">No matching sub-services</p>
                 ) : null}
               </div>
             )}
@@ -350,13 +348,13 @@ const Services = () => {
               <div className="bg-white border border-gray-100 shadow-sm rounded-2xl p-8 text-center mb-8">
                 <FiGrid className="w-12 h-12 text-gray-300 mx-auto mb-3" />
                 <h3 className="font-bold text-gray-800 mb-1">No services found</h3>
-                <p className="text-sm text-gray-500 mb-4">
+                <p className="text-card text-gray-500 mb-4">
                   We couldn&apos;t find any services matching &quot;{debouncedSearch}&quot;
                 </p>
                 <button
                   type="button"
                   onClick={clearSearch}
-                  className="px-5 py-2 bg-[#10AFA5]/10 text-[#0F766E] font-medium rounded-full text-sm"
+                  className="px-5 py-2 bg-[#10AFA5]/10 text-[#0F766E] font-medium rounded-full text-card"
                 >
                   Clear search
                 </button>
@@ -364,10 +362,10 @@ const Services = () => {
             ) : (
               <div className="mb-8">
                 {isSearching && filteredCategories.length > 0 && (
-                  <h2 className="text-[14px] font-bold text-[#0F172A] mb-3">Categories</h2>
+                  <h2 className="text-card font-bold text-[#0F172A] mb-3">Categories</h2>
                 )}
                 {!isSearching || filteredCategories.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-3 gap-2.5">
                     {displayedCategories.map((service, index) => {
                       const IconComponent = resolveCategoryIcon(service.iconName);
                       return (
@@ -378,9 +376,9 @@ const Services = () => {
                           transition={{ delay: index * 0.05 }}
                           whileTap={{ scale: 0.96 }}
                           onClick={() => navigate(service.slug ? `/user/categories/${service.slug}` : '#')}
-                          className="bg-white rounded-[24px] p-5 border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col relative group cursor-pointer"
+                          className="min-h-[104px] bg-white rounded-2xl px-0.5 py-3 border border-gray-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] flex flex-col items-center gap-2 group cursor-pointer"
                         >
-                          <div className="w-[42px] h-[42px] rounded-full bg-[#10AFA5]/10 flex items-center justify-center mb-4 text-[#10AFA5] group-hover:bg-[#10AFA5] group-hover:text-white transition-colors duration-300 overflow-hidden">
+                          <div className="w-11 h-11 shrink-0 rounded-full bg-[#10AFA5]/10 flex items-center justify-center text-[#10AFA5] group-hover:bg-[#10AFA5] group-hover:text-white transition-colors duration-300 overflow-hidden">
                             {service.iconUrl ? (
                               <OptimizedImage
                                 src={toAssetUrl(service.iconUrl)}
@@ -391,15 +389,9 @@ const Services = () => {
                               <IconComponent className="w-5 h-5" />
                             )}
                           </div>
-                          <h3 className="text-[14px] font-bold text-[#0F172A] leading-tight mb-1.5 pr-4 tracking-tight">
+                          <h3 className="w-full text-center text-caption font-semibold text-[#0F172A] leading-snug line-clamp-3 break-words">
                             {service.title}
                           </h3>
-                          <p className="text-[11px] text-[#64748B] leading-[1.5] line-clamp-2">
-                            {service.description}
-                          </p>
-                          <div className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-300 group-hover:text-[#10AFA5] transition-colors">
-                            <FiChevronRight className="w-4 h-4" />
-                          </div>
                         </motion.div>
                       );
                     })}
@@ -419,13 +411,13 @@ const Services = () => {
           <div className="absolute right-0 bottom-0 w-32 h-32 bg-[#10AFA5]/5 rounded-full blur-2xl -mr-10 -mb-10" />
 
           <div className="relative z-10 w-2/3">
-            <h3 className="text-[15px] font-bold text-[#0F172A] mb-1.5 leading-tight">Need Help Choosing a Service?</h3>
-            <p className="text-[11px] text-[#64748B] mb-4 leading-relaxed">
+            <h3 className="text-card font-bold text-[#0F172A] mb-1.5 leading-tight">Need Help Choosing a Service?</h3>
+            <p className="text-caption text-[#64748B] mb-4 leading-relaxed">
               Our experts are here to help you find the right solution
             </p>
             <button
               type="button"
-              className="bg-[#10AFA5] text-white px-4 py-2.5 rounded-xl text-[12px] font-semibold flex items-center gap-2 active:scale-95 transition-transform shadow-[0_4px_10px_rgba(16,175,165,0.25)]"
+              className="bg-[#10AFA5] text-white px-4 py-2.5 rounded-xl text-body font-semibold flex items-center gap-2 active:scale-95 transition-transform shadow-[0_4px_10px_rgba(16,175,165,0.25)]"
               onClick={() => navigate('/user/help-support')}
             >
               <FiHeadphones className="w-4 h-4" />

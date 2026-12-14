@@ -214,8 +214,8 @@ const CategoryModal = React.memo(({ isOpen, onClose, category, location, cartCou
                   >
                     <FiCheck className="w-10 h-10 text-green-500" />
                   </motion.div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">Service Added!</h3>
-                  <p className="text-gray-500 text-sm">Proceeding to checkout...</p>
+                  <h3 className="text-title font-bold text-gray-900 mb-2">Service Added!</h3>
+                  <p className="text-gray-500 text-card">Proceeding to checkout...</p>
                 </div>
               ) : (
                 <div className="px-4 py-6">
@@ -230,10 +230,10 @@ const CategoryModal = React.memo(({ isOpen, onClose, category, location, cartCou
                       </button>
                     )}
                     <div>
-                      <h1 className="text-xl font-bold text-gray-900">
+                      <h1 className="text-title font-bold text-gray-900">
                         {view === 'brands' ? (category?.title || 'Brands') : (selectedBrand?.title || 'Services')}
                       </h1>
-                      {view === 'services' && <p className="text-xs text-gray-500">Select a service to add</p>}
+                      {view === 'services' && <p className="text-body text-gray-500">Select a service to add</p>}
                     </div>
                     {loading && <div className="w-5 h-5 border-2 border-[#FF8A00] border-t-transparent rounded-full animate-spin ml-auto"></div>}
                   </div>
@@ -272,12 +272,12 @@ const CategoryModal = React.memo(({ isOpen, onClose, category, location, cartCou
                                     <FiLayers className="w-8 h-8 text-gray-300" />
                                   )}
                                   {brand.badge && (
-                                    <span className="absolute top-0 right-0 bg-[#FF8A00]/10 text-[#FF8A00] text-[9px] font-bold px-1.5 py-0.5 rounded-bl-[10px]">
+                                    <span className="absolute top-0 right-0 bg-[#FF8A00]/10 text-[#FF8A00] text-caption font-bold px-1.5 py-0.5 rounded-bl-[10px]">
                                       {brand.badge}
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-[11px] font-bold text-gray-800 text-center leading-tight line-clamp-2 px-1">
+                                <p className="text-caption font-bold text-gray-800 text-center leading-tight line-clamp-2 px-1">
                                   {brand.title}
                                 </p>
                               </div>
@@ -295,17 +295,17 @@ const CategoryModal = React.memo(({ isOpen, onClose, category, location, cartCou
                             {services.map((svc) => (
                               <div key={svc.id || svc._id} className="flex justify-between items-center p-3 border border-gray-100 rounded-xl hover:shadow-md transition-shadow">
                                 <div className="flex-1 pr-4">
-                                  <h3 className="font-black text-gray-900 text-[15px] leading-snug mb-0.5">{svc.title}</h3>
+                                  <h3 className="font-bold text-gray-900 text-card leading-snug mb-0.5">{svc.title}</h3>
                                   <div className="flex items-center gap-2">
-                                    <span className="text-lg font-black text-emerald-600">₹{svc.discountPrice || svc.basePrice}</span>
+                                    <span className="text-title font-bold text-emerald-600">₹{svc.discountPrice || svc.basePrice}</span>
                                     {svc.discountPrice && svc.discountPrice < svc.basePrice && (
-                                      <span className="text-xs text-gray-400 line-through font-bold opacity-60">₹{svc.basePrice}</span>
+                                      <span className="text-body text-gray-400 line-through font-bold opacity-60">₹{svc.basePrice}</span>
                                     )}
                                   </div>
                                 </div>
                                 <button
                                   onClick={() => handleServiceClick(svc)}
-                                  className="px-4 py-2 bg-[#fff3e0] text-[#FF8A00] rounded-xl text-sm font-bold flex items-center gap-1 hover:bg-[#FF8A00] hover:text-white transition-colors"
+                                  className="px-4 py-2 bg-[#fff3e0] text-[#FF8A00] rounded-xl text-card font-bold flex items-center gap-1 hover:bg-[#FF8A00] hover:text-white transition-colors"
                                 >
                                   <FiPlus /> Add
                                 </button>
@@ -319,7 +319,7 @@ const CategoryModal = React.memo(({ isOpen, onClose, category, location, cartCou
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                               </div>
-                              <p className="text-[11px] text-rose-500 font-normal italic leading-snug">
+                              <p className="text-caption text-rose-500 font-normal italic leading-snug">
                                 * It is a base price only, additional charges may be applicable after service
                               </p>
                             </div>

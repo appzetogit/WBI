@@ -41,15 +41,15 @@ const ServiceCategories = React.memo(({ categories = [], onCategoryClick, onSeeA
 
   return (
     <div className="px-4 mt-0 mb-4">
-      <div className="bg-white rounded-[24px] shadow-[0_4px_24px_rgba(16,175,165,0.06)] border border-[#E5F3F2] p-4 grid grid-cols-4 gap-y-5 gap-x-2">
+      <div className="bg-white rounded-[24px] shadow-[0_4px_24px_rgba(16,175,165,0.06)] border border-[#E5F3F2] p-3 grid grid-cols-4 gap-y-3 gap-x-2">
         {displayCategories.map((category, index) => {
           return (
             <div
               key={category.id || index}
-              className="flex flex-col items-center justify-start cursor-pointer w-full px-1 active:scale-95 transition-transform group"
+              className="flex flex-col items-center justify-start cursor-pointer w-full active:scale-95 transition-transform group"
               onClick={() => handleItemClick(category)}
             >
-              <div className="w-14 h-14 sm:w-16 sm:h-16 flex items-center justify-center mb-2 overflow-hidden flex-shrink-0 rounded-full shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-gray-100 bg-white transition-transform duration-300 group-hover:-translate-y-1">
+              <div className="w-[52px] h-[52px] sm:w-[60px] sm:h-[60px] flex items-center justify-center mb-1.5 overflow-hidden flex-shrink-0 rounded-full shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-gray-100 bg-white transition-transform duration-300 group-hover:-translate-y-1">
                 {category.isMore ? (
                   <div className="w-full h-full bg-[#F8FCFC] flex items-center justify-center">
                     <div className="grid grid-cols-2 gap-1 w-5 h-5 sm:w-6 sm:h-6">
@@ -73,7 +73,7 @@ const ServiceCategories = React.memo(({ categories = [], onCategoryClick, onSeeA
               </div>
 
               <div className="h-[32px] sm:h-[36px] flex items-start justify-center w-full">
-                <span className="text-[11px] sm:text-[12px] font-bold text-center leading-[1.25] line-clamp-2 w-full break-words text-[#0F172A]">
+                <span className="text-caption sm:text-body font-bold text-center leading-[1.25] line-clamp-2 w-full break-words text-[#0F172A]">
                   {category.title}
                 </span>
               </div>

@@ -22,7 +22,7 @@ const FilterPills = () => {
             <button
               key={filter.id}
               onClick={() => setActiveFilter(filter.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-[14px] transition-all duration-300 shadow-sm ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-card transition-all duration-300 shadow-sm ${
                 isActive 
                   ? 'bg-[#FF8A00] text-white shadow-[#FF8A00]/30' 
                   : 'bg-white text-gray-500 hover:bg-gray-50 border border-gray-100'

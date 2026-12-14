@@ -102,14 +102,14 @@ const BottomNav = React.memo(() => {
                     </motion.div>
                     {item.badgeCount > 0 && (
                       <span
-                        className="absolute -top-1.5 -right-2 bg-[#EF4444] text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center border-[2px] border-white shadow-sm"
+                        className="absolute -top-1.5 -right-2 bg-[#EF4444] text-white text-caption font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center border-[2px] border-white shadow-sm"
                       >
                         {item.badgeCount}
                       </span>
                     )}
                   </div>
                   <span
-                    className="text-[10px] transition-colors duration-200 mt-0.5"
+                    className="text-caption transition-colors duration-200 mt-0.5"
                     style={{
                       color: isActive ? activeColor : inactiveColor,
                       fontWeight: isActive ? 700 : 500

@@ -82,12 +82,12 @@ const ServiceSectionWithRating = React.memo(({ title, subtitle, services, onSeeA
       <div ref={titleRef} className="px-4 mb-5 flex items-center justify-between" style={{ opacity: 1 }}>
         <div>
           <h2
-            className="text-xl font-bold mb-1 text-gray-900 tracking-tight"
+            className="text-title font-bold mb-1 text-gray-900 tracking-tight"
           >
             {title}
           </h2>
           {subtitle && (
-            <p className="text-sm font-medium text-gray-500">
+            <p className="text-card font-medium text-gray-500">
               {subtitle}
             </p>
           )}

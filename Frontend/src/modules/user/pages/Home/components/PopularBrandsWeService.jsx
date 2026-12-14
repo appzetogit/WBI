@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
+import SectionHeading from './SectionHeading';
 
 const toAssetUrl = (url) => {
   if (!url) return '';
@@ -12,7 +13,7 @@ const toAssetUrl = (url) => {
 const PopularBrandsWeService = ({ brands = [], onSeeAllClick, isLoading = false, error = null }) => {
   if (isLoading) {
     return (
-      <div className="mb-4 px-4 mt-2">
+      <div className="px-4">
         <div className="flex items-center justify-between mb-3">
           <div className="h-6 bg-slate-200 rounded animate-pulse w-48"></div>
         </div>
@@ -27,8 +28,8 @@ const PopularBrandsWeService = ({ brands = [], onSeeAllClick, isLoading = false,
 
   if (error) {
     return (
-      <div className="mb-4 px-4 mt-2">
-        <div className="p-4 bg-red-50 text-red-600 rounded-lg text-sm text-center border border-red-100">
+      <div className="px-4">
+        <div className="p-4 bg-red-50 text-red-600 rounded-lg text-card text-center border border-red-100">
           Failed to load popular brands. Please try again.
         </div>
       </div>
@@ -37,11 +38,9 @@ const PopularBrandsWeService = ({ brands = [], onSeeAllClick, isLoading = false,
 
   if (!brands || brands.length === 0) {
     return (
-      <div className="mb-4 px-4 mt-2">
-        <h2 className="text-xl font-bold text-black mb-4">
-          Popular Brands We Service
-        </h2>
-        <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-sm text-center border border-slate-100 italic">
+      <div className="px-4">
+        <SectionHeading title="Popular Brands We Service" />
+        <div className="p-4 bg-slate-50 text-slate-500 rounded-lg text-card text-center border border-slate-100 italic">
           No popular brands available right now.
         </div>
       </div>
@@ -73,18 +72,8 @@ const PopularBrandsWeService = ({ brands = [], onSeeAllClick, isLoading = false,
   }).slice(0, 7);
 
   return (
-    <div className="mb-4 px-4 mt-2">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-xl font-bold text-black mb-4">
-          Popular Brands We Service
-        </h2>
-        <button 
-          className="text-[14px] font-medium text-[#10AFA5] hover:opacity-80 transition-opacity flex items-center"
-          onClick={onSeeAllClick}
-        >
-          See All <span className="ml-1 text-[12px]">&gt;</span>
-        </button>
-      </div>
+    <div className="px-4">
+      <SectionHeading title="Popular Brands We Service" onSeeAll={onSeeAllClick} />
 
       <div className="flex overflow-x-auto scrollbar-hide gap-3 pb-2 -mx-4 px-4 snap-x snap-mandatory hide-scrollbar" style={{ msOverflowStyle: 'none', scrollbarWidth: 'none' }}>
         <style>{`
@@ -112,7 +101,7 @@ const PopularBrandsWeService = ({ brands = [], onSeeAllClick, isLoading = false,
                     }
                   }}
                 />
-                <span className="text-[9px] font-bold text-[#475569] uppercase tracking-wider truncate w-full text-center">
+                <span className="text-caption font-bold text-[#475569] uppercase tracking-wider truncate w-full text-center">
                   {brand.title}
                 </span>
               </div>
@@ -123,7 +112,7 @@ const PopularBrandsWeService = ({ brands = [], onSeeAllClick, isLoading = false,
               className="absolute inset-0 flex items-center justify-center text-center p-2 bg-white" 
               style={{ display: brand.iconUrl ? 'none' : 'flex' }}
             >
-              <span className="font-bold text-[11px] leading-[1.1] text-[#0F172A] uppercase tracking-wide truncate whitespace-normal w-full" style={{ wordBreak: 'break-word' }}>
+              <span className="font-bold text-caption leading-[1.1] text-[#0F172A] uppercase tracking-wide truncate whitespace-normal w-full" style={{ wordBreak: 'break-word' }}>
                 {brand.title}
               </span>
             </div>

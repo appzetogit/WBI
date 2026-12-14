@@ -27,7 +27,7 @@ import {
   FiInfo
 } from 'react-icons/fi';
 import { MdAccountBalanceWallet } from 'react-icons/md';
-import NotificationBell from '../../components/common/NotificationBell';
+import ConfirmDialog from '../../../../components/common/ConfirmDialog';
 
 const Account = () => {
   const navigate = useNavigate();
@@ -41,6 +41,7 @@ const Account = () => {
     plans: null
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [confirmLogout, setConfirmLogout] = useState(false);
 
   // Fetch user profile from database
   useEffect(() => {
@@ -133,28 +134,30 @@ const Account = () => {
     }
   };
 
-  const MenuItem = ({ icon: Icon, label, onClick, color = "text-gray-900", badge }) => (
-    <motion.button
-      whileTap={{ scale: 0.98 }}
+  const MenuItem = ({ icon: Icon, label, onClick, color = "text-gray-900", badge, value }) => (
+    <button
+      type="button"
       onClick={onClick}
-      className="w-full flex items-center justify-between p-4 bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group mb-3"
+      className="w-full h-14 flex items-center justify-between px-4 text-left active:bg-gray-50 transition-colors"
     >
-      <div className="flex items-center gap-4">
-        <div className={`w-10 h-10 rounded-xl flex items-center justify-center transition-colors ${color === 'text-red-500' ? 'bg-red-50 text-red-500' : 'bg-gray-50 text-brand group-hover:bg-brand-light'}`}>
-          <Icon className={`w-5 h-5 ${color === 'text-red-500' ? '' : 'text-brand'}`} />
-        </div>
-        <span className={`font-semibold ${color}`}>{label}</span>
+      <div className="flex items-center gap-3">
+        <Icon className={`w-5 h-5 ${color === 'text-red-500' ? 'text-red-500' : 'text-brand'}`} />
+        <span className={`text-card font-semibold ${color}`}>{label}</span>
       </div>
       <div className="flex items-center gap-2">
+        {value && <span className="text-card font-bold text-brand">{value}</span>}
         {badge && (
-          <span className="px-2 py-0.5 bg-red-100 text-red-600 text-[10px] font-bold rounded-full">
+          <span className="px-2 py-0.5 bg-red-100 text-red-600 text-caption font-bold rounded-full">
             {badge}
           </span>
         )}
-        <FiChevronRight className="w-5 h-5 text-gray-300 group-hover:text-brand transition-colors" />
+        <FiChevronRight className="w-4 h-4 text-gray-300" />
       </div>
-    </motion.button>
+    </button>
   );
+
+  // A card of related rows, separated by dividers
+  const menuGroupClass = 'bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden';
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -178,88 +181,79 @@ const Account = () => {
   }
 
   return (
-    <div className="bg-[#F7F7FB] relative">
+    <div className="bg-[#F7F7FB] relative min-h-screen -mb-24 pb-24">
       <div className="relative z-10">
-        <header className="pt-6 pb-4 px-5 flex items-center justify-between">
-          <h1 className="text-2xl font-extrabold text-gray-900 font-poppins tracking-tight">Profile</h1>
-          <NotificationBell />
+        {/* The customer's details, on a soft tint that fades into the page */}
+        <header className="bg-gradient-to-b from-[#DDF3F1] to-[#F7F7FB] px-5 pt-7 pb-2">
+          <div className="flex items-center gap-3 max-w-lg mx-auto">
+            {userProfile.profilePhoto ? (
+              <img src={userProfile.profilePhoto}
+                alt={userProfile.name}
+                className="w-16 h-16 shrink-0 rounded-full object-cover border-2 border-white shadow-sm"
+              />
+            ) : (
+              <div className="w-16 h-16 shrink-0 rounded-full bg-[#10AFA5] text-white border-2 border-white shadow-sm flex items-center justify-center font-bold text-title">
+                {getInitials()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <h1 className="text-title leading-snug font-bold text-[#0F172A] truncate">{userProfile.name}</h1>
+              <p className="text-body text-slate-500 truncate">
+                {userProfile.phone ? formatPhoneNumber(userProfile.phone) : userProfile.email || 'No contact linked'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/user/update-profile')}
+              aria-label="Edit profile"
+              className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center bg-white text-brand shadow-sm active:scale-95 transition-transform"
+            >
+              <FiEdit3 className="w-4 h-4" />
+            </button>
+          </div>
         </header>
 
         <motion.main
           variants={containerVariants}
           initial="hidden"
           animate="visible"
-          className="px-4 pt-2 max-w-lg mx-auto"
+          className="px-4 pt-4 pb-4 max-w-lg mx-auto space-y-3"
         >
-          {/* Avatar & Info */}
-          <motion.div variants={itemVariants} className="flex flex-col items-center justify-center mb-8">
-            <div className="relative mb-4">
-              <div className="w-24 h-24 rounded-full p-1 bg-white shadow-purple-soft">
-                {userProfile.profilePhoto ? (
-                  <img fetchPriority="low" loading="lazy"                     src={userProfile.profilePhoto}
-                    alt={userProfile.name}
-                    className="w-full h-full rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full rounded-full flex items-center justify-center text-white font-black text-3xl bg-brand">
-                    {getInitials()}
-                  </div>
-                )}
-              </div>
-              <button
-                onClick={() => navigate('/user/update-profile')}
-                className="absolute bottom-0 right-0 p-2 bg-brand text-white rounded-full border-2 border-white shadow-md active:scale-95 transition-transform"
-              >
-                <FiEdit3 className="w-4 h-4" />
-              </button>
-            </div>
-            <h2 className="text-xl font-bold text-gray-900">{userProfile.name}</h2>
-            <p className="text-sm text-gray-500 max-w-[250px] truncate text-center">
-              {(() => {
-                const contact = userProfile.phone ? formatPhoneNumber(userProfile.phone) : userProfile.email;
-                if (!contact) return 'No contact linked';
-                
-                // If it's a long email, truncate the username part smartly
-                if (contact.includes('@') && contact.length > 25) {
-                  const [username, domain] = contact.split('@');
-                  if (username.length > 10) {
-                    return `${username.substring(0, 10)}...@${domain}`;
-                  }
-                }
-                return contact;
-              })()}
-            </p>
-          </motion.div>
-
-          {/* Stats Row */}
-          <motion.div variants={itemVariants} className="grid grid-cols-3 gap-3 mb-8">
-            <div className="bg-white p-4 rounded-2xl shadow-sm text-center">
-              <span className="text-2xl font-bold text-gray-900 block mb-1">12</span>
-              <span className="text-[11px] text-gray-500 font-bold uppercase">Bookings</span>
-            </div>
-            <div className="bg-white p-4 rounded-2xl shadow-sm text-center">
-              <span className="text-2xl font-bold text-gray-900 block mb-1">4</span>
-              <span className="text-[11px] text-gray-500 font-bold uppercase">Reviews</span>
-            </div>
-            <div className="bg-white p-4 rounded-2xl shadow-sm text-center">
-              <span className="text-2xl font-bold text-gray-900 block mb-1">8</span>
-              <span className="text-[11px] text-gray-500 font-bold uppercase">Saved</span>
-            </div>
-          </motion.div>
-
           {/* Menu Items */}
-          <motion.div variants={itemVariants} className="mb-2">
+          <motion.div variants={itemVariants} className={menuGroupClass}>
             <MenuItem icon={FiMapPin} label="My Addresses" onClick={() => navigate('/user/manage-addresses')} />
+            <MenuItem
+              icon={MdAccountBalanceWallet}
+              label="Wallet"
+              value={`₹${(userProfile.walletBalance || 0).toLocaleString('en-IN')}`}
+              onClick={() => navigate('/user/wallet')}
+            />
             <MenuItem icon={FiCreditCard} label="Payment Methods" onClick={() => navigate('/user/manage-payment-methods')} />
             <MenuItem icon={FiBell} label="Notifications" onClick={() => navigate('/user/notifications')} />
             <MenuItem icon={FiHeadphones} label="Help & Support" onClick={() => navigate('/user/help-support')} />
+          </motion.div>
+
+          <motion.div variants={itemVariants} className={menuGroupClass}>
             <MenuItem icon={FiInfo} label="About Us" onClick={() => navigate('/user/about-us')} />
             <MenuItem icon={FiFileText} label="Terms & Services" onClick={() => navigate('/user/terms-services')} />
             <MenuItem icon={FiShield} label="Privacy Policy" onClick={() => navigate('/user/privacy-policy')} />
-            <MenuItem icon={FiLogOut} label="Logout" onClick={handleLogout} color="text-red-500" />
+          </motion.div>
+
+          <motion.div variants={itemVariants} className={menuGroupClass}>
+            <MenuItem icon={FiLogOut} label="Logout" onClick={() => setConfirmLogout(true)} color="text-red-500" />
           </motion.div>
         </motion.main>
       </div>
+
+      <ConfirmDialog
+        isOpen={confirmLogout}
+        onClose={() => setConfirmLogout(false)}
+        onConfirm={handleLogout}
+        title="Log out?"
+        message="You will need to sign in again to book or track a service."
+        confirmLabel="Log out"
+        type="danger"
+      />
     </div>
   );
 };

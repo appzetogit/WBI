@@ -75,7 +75,7 @@ const DetailedServiceCard = memo(({ image, title, rating, reviews, price, origin
       onClick={onClick}
     >
       <div className="relative rounded-[16px] overflow-hidden w-[100px] h-[100px] shrink-0 border border-gray-100 shadow-sm bg-gray-50">
-        {discount && (
+        {Boolean(discount) && (
           <div
             className="absolute top-1 left-1 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-md shadow-sm z-10 bg-brand"
           >

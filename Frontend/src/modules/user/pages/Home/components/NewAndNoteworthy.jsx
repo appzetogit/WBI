@@ -91,7 +91,7 @@ const NewAndNoteworthy = React.memo(({ services, onServiceClick }) => {
     <div ref={sectionRef} className="mb-6">
       <div ref={titleRef} className="px-4 mb-5" style={{ opacity: 1 }}>
         <h2
-          className="text-xl font-bold text-gray-900 tracking-tight"
+          className="text-title font-bold text-gray-900 tracking-tight"
         >
           New and noteworthy
         </h2>

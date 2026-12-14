@@ -45,7 +45,7 @@ const TrendingServicesSection = () => {
 
   return (
     <section className="px-4 mt-6">
-      <h3 className="text-[18px] font-extrabold text-[#0F172A] tracking-tight flex items-center gap-2 mb-3">
+      <h3 className="text-title font-bold text-[#0F172A] tracking-tight flex items-center gap-2 mb-3">
         <FiTrendingUp className="text-[#10AFA5]" /> Trending Services
       </h3>
       <div className="bg-white rounded-2xl shadow-[0_4px_24px_rgba(16,175,165,0.06)] border border-[#E5F3F2] overflow-hidden divide-y divide-gray-50">
@@ -59,7 +59,7 @@ const TrendingServicesSection = () => {
               <div className="w-12 h-12 flex items-center justify-center shrink-0">
                 <ServiceIconRenderer categoryName={service.title} className="w-full h-full object-cover" />
               </div>
-              <span className="font-bold text-gray-800 group-hover:text-[#10AFA5] transition-colors text-[15px]">{service.title}</span>
+              <span className="font-bold text-gray-800 group-hover:text-[#10AFA5] transition-colors text-card">{service.title}</span>
             </div>
             <FiChevronRight className="w-5 h-5 text-gray-300 group-hover:text-[#10AFA5]" />
           </button>

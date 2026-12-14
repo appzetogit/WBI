@@ -6,6 +6,7 @@ import { FiChevronRight, FiMoreHorizontal } from 'react-icons/fi';
 import api from '../../../../../services/api';
 import ServiceIconRenderer from '../../../components/common/ServiceIconRenderer';
 import { getServiceImage } from '../../../../../utils/serviceImages';
+import SectionHeading from './SectionHeading';
 
 // We rely on ServiceIconRenderer for all icons to maintain a consistent aesthetic
 
@@ -104,16 +105,8 @@ const OurServicesSection = () => {
   };
 
   return (
-    <section className="py-4 bg-transparent relative z-10">
-      <div className="px-4 flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-black">Our Services</h2>
-        <button 
-          onClick={() => navigate('/user/services')}
-          className="text-[11px] font-bold text-[#10AFA5] border border-[#10AFA5]/20 bg-[#E5F3F2] px-2.5 py-1 rounded-full active:scale-95 transition-transform"
-        >
-          View All Services
-        </button>
-      </div>
+    <section className="bg-transparent relative z-10">
+      <SectionHeading title="Our Services" onSeeAll={() => navigate('/user/services')} className="px-4" />
 
       {/* Tabs */}
       <div className="flex overflow-x-auto gap-2 pb-2 px-4 scroll-pl-4 scrollbar-hide snap-x mb-1">
@@ -126,7 +119,7 @@ const OurServicesSection = () => {
                 console.log('[SERVICE_CATEGORY_CLICKED]', category);
                 setActiveTab(category.id);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold whitespace-nowrap snap-start flex-shrink-0 transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-caption font-bold whitespace-nowrap snap-start flex-shrink-0 transition-all ${
                 isActive
                   ? 'border-[#10AFA5] text-[#10AFA5] bg-[#F8FCFC]'
                   : 'border-gray-200 text-gray-500 hover:bg-gray-50'
@@ -142,7 +135,7 @@ const OurServicesSection = () => {
         {showMoreTab && (
           <button
             onClick={() => navigate('/user/services')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-gray-500 text-[11px] font-bold whitespace-nowrap snap-start flex-shrink-0 hover:bg-gray-50 transition-all`}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 text-gray-500 text-caption font-bold whitespace-nowrap snap-start flex-shrink-0 hover:bg-gray-50 transition-all`}
           >
             <div className="w-4 h-4 flex items-center justify-center rounded-md bg-gray-100 text-gray-400">
               <FiMoreHorizontal className="w-3 h-3" />
@@ -181,10 +174,10 @@ const OurServicesSection = () => {
                         <ServiceIconRenderer categoryName={service.name} className="w-6 h-6" />
                       )}
                     </div>
-                    <h3 className="text-[10px] font-bold text-[#0F172A] text-center leading-[1.2] mb-1 line-clamp-2 min-h-[24px] flex items-center">
+                    <h3 className="text-caption font-bold text-[#0F172A] text-center leading-[1.2] mb-1 line-clamp-2 min-h-[24px] flex items-center">
                       {service.name}
                     </h3>
-                    <div className="flex items-center gap-1 text-[9px] font-bold text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded-md">
+                    <div className="flex items-center gap-1 text-caption font-bold text-gray-500 bg-gray-50 px-1.5 py-0.5 rounded-md">
                       <span className="text-[#F59E0B] flex items-center gap-0.5">⭐ {service.rating || '4.8'}</span>
                       <span className="text-gray-400 font-medium">({service.reviewCount || '230'})</span>
                     </div>
@@ -192,7 +185,7 @@ const OurServicesSection = () => {
                 )
               })
             ) : (
-              <div className="w-full py-6 flex items-center justify-center text-xs text-gray-400 font-medium">
+              <div className="w-full py-6 flex items-center justify-center text-body text-gray-400 font-medium">
                 No services available right now.
               </div>
             )}
@@ -204,7 +197,7 @@ const OurServicesSection = () => {
                 <div className="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center mb-2 text-[#10AFA5] group-hover:scale-110 transition-transform">
                   <FiChevronRight className="w-5 h-5" />
                 </div>
-                <span className="text-[10px] font-bold text-[#10AFA5] text-center">View All<br/>Services</span>
+                <span className="text-caption font-bold text-[#10AFA5] text-center">View All<br/>Services</span>
               </div>
             )}
           </motion.div>

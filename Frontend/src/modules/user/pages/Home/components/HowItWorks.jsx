@@ -1,6 +1,7 @@
 import React from 'react';
 import { themeColors } from '../../../../../theme';
 import * as Icons from 'react-icons/fi';
+import SectionHeading from './SectionHeading';
 
 // Dynamic Icon Component
 const DynamicFiIcon = ({ name, className, style }) => {
@@ -28,13 +29,9 @@ const HowItWorks = ({ steps = [], isLoading = false, data = null }) => {
   if (!displaySteps || displaySteps.length === 0) return null;
 
   return (
-    <section className="pt-1 pb-4 px-4 mb-2 relative overflow-hidden">
+    <section className="px-4 relative overflow-hidden">
       {/* Section Title matching Real service experiences */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-black">
-          {sectionTitle}
-        </h2>
-      </div>
+      <SectionHeading title={sectionTitle} />
 
       <div className="relative mt-2">
         {/* Dotted connecting line background */}
@@ -80,7 +77,7 @@ const HowItWorks = ({ steps = [], isLoading = false, data = null }) => {
                   
                   {/* Number Badge */}
                   <div 
-                    className="absolute -bottom-[6px] text-white w-[18px] h-[18px] rounded-full flex items-center justify-center text-[8px] font-black border-2 border-white shadow-sm transition-transform duration-300 group-hover:scale-110"
+                    className="absolute -bottom-[6px] text-white w-[18px] h-[18px] rounded-full flex items-center justify-center text-caption font-bold border-2 border-white shadow-sm transition-transform duration-300 group-hover:scale-110"
                     style={{ backgroundColor: brandColor }}
                   >
                     {step.stepNumber || (index + 1)}
@@ -89,17 +86,17 @@ const HowItWorks = ({ steps = [], isLoading = false, data = null }) => {
 
                 {/* Step Subtitle */}
                 <span 
-                  className="text-[9.5px] font-black uppercase tracking-wider mt-4"
+                  className="text-caption font-bold uppercase tracking-wider mt-4"
                   style={{ color: brandColor }}
                 >
                   Step {step.stepNumber || (index + 1)}
                 </span>
 
                 {/* Text Content */}
-                <h3 className="text-[#0F172A] font-black text-[12px] leading-tight mt-1 mb-1 max-w-[110px] truncate-2-lines">
+                <h3 className="text-[#0F172A] font-bold text-body leading-tight mt-1 mb-1 max-w-[110px] truncate-2-lines">
                   {step.title}
                 </h3>
-                <p className="text-[#64748B] text-[10.5px] leading-snug font-medium max-w-[115px]">
+                <p className="text-[#64748B] text-caption leading-snug font-medium max-w-[115px]">
                   {step.description}
                 </p>
               </div>

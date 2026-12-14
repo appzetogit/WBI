@@ -3,6 +3,7 @@ import { FiStar } from 'react-icons/fi';
 import { themeColors } from '../../../../theme';
 import api from '../../../../services/api';
 import { apiCache } from '../../../../utils/apiCache';
+import SectionHeading from '../../pages/Home/components/SectionHeading';
 
 const CustomerReviews = ({ serviceId = 'all' }) => {
   const [loading, setLoading] = useState(true);
@@ -107,10 +108,8 @@ const CustomerReviews = ({ serviceId = 'all' }) => {
   };
 
   return (
-    <section className="pt-0 pb-2 px-4 mb-6 relative">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-black">Customer Reviews</h2>
-      </div>
+    <section className="px-4 relative">
+      <SectionHeading title="Customer Reviews" />
 
       <div className="flex overflow-x-auto gap-4 pb-2 -mx-4 px-4 scrollbar-hide snap-x">
         
@@ -118,13 +117,13 @@ const CustomerReviews = ({ serviceId = 'all' }) => {
         <div className="min-w-[280px] w-[280px] flex-shrink-0 bg-white rounded-2xl p-4 shadow-sm border border-gray-100 flex gap-4 snap-center">
           {/* Left: Overall Rating */}
           <div className="flex flex-col items-center justify-center min-w-[85px]">
-            <span className="text-[36px] font-black text-[#0F172A] leading-none mb-1">
+            <span className="text-[36px] font-bold text-[#0F172A] leading-none mb-1">
               {averageRating?.toFixed(1)}
             </span>
             <div className="mb-1">
               {renderStars(averageRating)}
             </div>
-            <span className="text-[10px] text-gray-400 font-medium whitespace-nowrap">
+            <span className="text-caption text-gray-400 font-medium whitespace-nowrap">
               ({formatNumber(totalReviews)} Reviews)
             </span>
           </div>
@@ -132,7 +131,7 @@ const CustomerReviews = ({ serviceId = 'all' }) => {
           {/* Right: Progress Bars */}
           <div className="flex-1 flex flex-col justify-center gap-[6px]">
             {starData.map((star) => (
-              <div key={star.label} className="flex items-center gap-1.5 text-[10px]">
+              <div key={star.label} className="flex items-center gap-1.5 text-caption">
                 <span className="font-bold text-gray-700 w-3">{star.label}</span>
                 <FiStar className="w-[10px] h-[10px] text-amber-400 fill-amber-400" />
                 <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
@@ -155,21 +154,23 @@ const CustomerReviews = ({ serviceId = 'all' }) => {
           >
             {/* User Info Header */}
             <div className="flex items-center gap-3 mb-3">
-              <img fetchPriority="low" loading="lazy" 
-                src={review.userId?.profilePhoto || `https://i.pravatar.cc/150?u=${review.userId?._id || review._id}`} 
-                alt={review.userId?.name || 'Customer'} 
-                className="w-10 h-10 rounded-full object-cover bg-slate-100"
-                onError={(e) => {
-                  e.target.onerror = null;
-                  e.target.src = `https://ui-avatars.com/api/?name=${review.userId?.name || 'User'}&background=random`;
-                }}
-              />
-              
+              {review.userId?.profilePhoto ? (
+                <img fetchPriority="low" loading="lazy" 
+                  src={review.userId.profilePhoto} 
+                  alt={review.userId.name || 'Customer'} 
+                  className="w-10 h-10 rounded-full object-cover bg-slate-100 shrink-0"
+                />
+              ) : (
+                // No photo: show an initial, never a stand-in face
+                <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-500 font-bold text-card flex items-center justify-center shrink-0">
+                  {(review.userId?.name || 'C').trim().charAt(0).toUpperCase()}
+                </div>
+              )}
               <div className="flex-1">
-                <h4 className="text-[13px] font-bold text-gray-900 leading-tight">
+                <h4 className="text-body font-bold text-gray-900 leading-tight">
                   {review.userId?.name || 'Happy Customer'}
                 </h4>
-                <p className="text-[11px] text-gray-500">
+                <p className="text-caption text-gray-500">
                   {timeAgo(review.createdAt)}
                 </p>
               </div>
@@ -181,7 +182,7 @@ const CustomerReviews = ({ serviceId = 'all' }) => {
             </div>
 
             {/* Review Text */}
-            <p className="text-[12px] text-gray-600 leading-relaxed line-clamp-3">
+            <p className="text-body text-gray-600 leading-relaxed line-clamp-3">
               {review.review || 'No written feedback provided.'}
             </p>
           </div>

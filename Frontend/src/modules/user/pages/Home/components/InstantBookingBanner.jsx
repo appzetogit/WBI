@@ -125,22 +125,22 @@ const InstantBookingBanner = memo(({ promos = [], onPromoClick }) => {
                 <div className="w-full h-full absolute inset-0 bg-gradient-to-r from-[#E5F3F2] to-[#CCE8E5]">
                   <div className="p-5 flex flex-col justify-center h-full relative z-10 w-[65%]">
                     {/* Badge */}
-                    <div className="inline-flex bg-white/60 text-[#10AFA5] text-[8px] sm:text-[9px] font-extrabold px-2.5 py-1 rounded mb-2 uppercase tracking-wide w-max">
+                    <div className="inline-flex bg-white/60 text-[#10AFA5] text-caption sm:text-caption font-bold px-2.5 py-1 rounded mb-2 uppercase tracking-wide w-max">
                       {promo.badge || 'LIMITED TIME OFFER'}
                     </div>
                     
                     {/* Title & Price */}
-                    <h3 className="text-[#0F172A] text-[20px] sm:text-[24px] font-black leading-[1.15] mb-2 tracking-tight whitespace-pre-line">
+                    <h3 className="text-[#0F172A] text-title sm:text-title font-bold leading-[1.15] mb-2 tracking-tight whitespace-pre-line">
                       {promo.title ? promo.title.replace(' at ', ' at\n') : 'AC Service at\nJust ₹499'}
                     </h3>
                     
                     {/* Description/Subtext */}
-                    <p className="text-[#64748B] font-medium text-[10px] sm:text-[11px] leading-snug mb-3 line-clamp-1">
+                    <p className="text-[#64748B] font-medium text-caption sm:text-caption leading-snug mb-3 line-clamp-1">
                        {promo.description || 'Full checkup | Gas refill | Deep cleaning'}
                     </p>
                     
                     {/* Action Button */}
-                    <button className="bg-[#10AFA5] text-white text-[12px] font-bold px-4 py-2 rounded-full w-max flex items-center gap-1.5 hover:bg-[#0E9B92] transition-colors">
+                    <button className="bg-[#10AFA5] text-white text-body font-bold px-4 py-2 rounded-full w-max flex items-center gap-1.5 hover:bg-[#0E9B92] transition-colors">
                       Book Now 
                       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>
                     </button>

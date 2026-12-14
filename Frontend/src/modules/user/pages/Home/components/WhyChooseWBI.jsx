@@ -1,6 +1,7 @@
 import React from 'react';
 import { themeColors } from '../../../../../theme';
 import * as Icons from 'react-icons/fi';
+import SectionHeading from './SectionHeading';
 
 // Dynamic Icon Component
 const DynamicFiIcon = ({ name, className, style }) => {
@@ -20,13 +21,9 @@ const WhyChooseWBI = ({ data }) => {
   if (activeItems.length === 0) return null;
 
   return (
-    <section className="py-4 px-4 mb-6">
+    <section className="px-4">
       {/* Section Title matching Real service experiences */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold text-black">
-          {title}
-        </h2>
-      </div>
+      <SectionHeading title={title} />
 
       {/* Responsive list of cards */}
       {/* Horizontal scroll on mobile, flex-wrap/grid on desktop */}
@@ -59,12 +56,12 @@ const WhyChooseWBI = ({ data }) => {
             </div>
 
             {/* Title */}
-            <h3 className="text-[#0F172A] font-black text-[13.5px] leading-tight mb-2">
+            <h3 className="text-[#0F172A] font-bold text-card leading-tight mb-2">
               {item.title}
             </h3>
 
             {/* Description */}
-            <p className="text-[#64748B] text-[11.5px] leading-snug font-medium">
+            <p className="text-[#64748B] text-caption leading-snug font-medium">
               {item.description}
             </p>
           </div>

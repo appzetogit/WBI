@@ -31,11 +31,11 @@ const BannerWithRefer = ({ imageUrl, onBannerClick, onReferClick }) => {
         <div className="p-4 flex items-center justify-between">
           <div className="flex-1">
             <h3
-              className="text-lg font-bold mb-1 text-black"
+              className="text-title font-bold mb-1 text-black"
             >
               Refer and get free services
             </h3>
-            <p className="text-sm font-medium text-black">
+            <p className="text-card font-medium text-black">
               Invite and get ₹100*
             </p>
           </div>
@@ -49,7 +49,7 @@ const BannerWithRefer = ({ imageUrl, onBannerClick, onReferClick }) => {
                 border: '2px solid rgba(0, 166, 166, 0.2)'
               }}
             >
-              <span className="text-2xl">🎁</span>
+              <span className="text-title">🎁</span>
             </div>
             <div
               className="w-10 h-10 rounded-xl flex items-center justify-center transform -rotate-6 -ml-2 shadow-md"
@@ -58,7 +58,7 @@ const BannerWithRefer = ({ imageUrl, onBannerClick, onReferClick }) => {
                 border: '2px solid rgba(41, 173, 129, 0.2)'
               }}
             >
-              <span className="text-xl">🎁</span>
+              <span className="text-title">🎁</span>
             </div>
             <div
               className="w-8 h-8 rounded-xl flex items-center justify-center transform rotate-12 -ml-2 shadow-md"
@@ -67,7 +67,7 @@ const BannerWithRefer = ({ imageUrl, onBannerClick, onReferClick }) => {
                 border: '2px solid rgba(251, 251, 0, 0.3)'
               }}
             >
-              <span className="text-lg">🎁</span>
+              <span className="text-title">🎁</span>
             </div>
           </div>
         </div>

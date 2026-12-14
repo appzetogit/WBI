@@ -4,22 +4,22 @@ import { FiUsers, FiDollarSign, FiShield, FiClock } from 'react-icons/fi';
 const TrustStrip = () => {
   const trustFeatures = [
     {
-      icon: <FiUsers className="text-[#10AFA5] text-xl" />,
+      icon: <FiUsers className="text-[#10AFA5] text-title" />,
       title: "Verified Experts",
       subtitle: "Trusted professionals"
     },
     {
-      icon: <FiDollarSign className="text-[#10AFA5] text-xl" />,
+      icon: <FiDollarSign className="text-[#10AFA5] text-title" />,
       title: "Upfront Pricing",
       subtitle: "No hidden charges"
     },
     {
-      icon: <FiShield className="text-[#10AFA5] text-xl" />,
+      icon: <FiShield className="text-[#10AFA5] text-title" />,
       title: "Service Warranty",
       subtitle: "Assured support"
     },
     {
-      icon: <FiClock className="text-[#10AFA5] text-xl" />,
+      icon: <FiClock className="text-[#10AFA5] text-title" />,
       title: "Fast & Reliable",
       subtitle: "On-time service"
     }
@@ -32,10 +32,10 @@ const TrustStrip = () => {
           <div className="w-10 h-10 rounded-full bg-[#F8FCFC] flex items-center justify-center mb-2">
             {feature.icon}
           </div>
-          <h4 className="text-[10px] sm:text-[11px] font-bold text-[#0F172A] leading-tight mb-0.5">
+          <h4 className="text-caption sm:text-caption font-bold text-[#0F172A] leading-tight mb-0.5">
             {feature.title}
           </h4>
-          <p className="text-[8px] sm:text-[9px] font-medium text-[#64748B] leading-tight">
+          <p className="text-caption sm:text-caption font-medium text-[#64748B] leading-tight">
             {feature.subtitle}
           </p>
         </div>

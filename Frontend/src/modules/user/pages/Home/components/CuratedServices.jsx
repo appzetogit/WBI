@@ -88,11 +88,11 @@ const CuratedServices = React.memo(({ services, onServiceClick }) => {
       {/* Title Section */}
       <div ref={titleRef} className="px-4 mb-5" style={{ opacity: 1 }}>
         <h2
-          className="text-xl font-bold mb-1 text-gray-900 tracking-tight"
+          className="text-title font-bold mb-1 text-gray-900 tracking-tight"
         >
           Thoughtful curations
         </h2>
-        <p className="text-sm font-medium text-gray-500">
+        <p className="text-card font-medium text-gray-500">
           of our finest experiences
         </p>
       </div>
