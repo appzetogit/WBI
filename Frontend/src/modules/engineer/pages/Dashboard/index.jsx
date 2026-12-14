@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiChevronRight, FiAlertCircle, FiClock, FiMapPin, FiSearch, FiBell, FiCode, FiPhone, FiFigma } from 'react-icons/fi';
-import { FaWallet, FaBriefcase, FaCalendarAlt, FaStar, FaFileSignature } from 'react-icons/fa';
+import { FiChevronRight, FiAlertCircle, FiClock, FiMapPin, FiSearch, FiBell, FiCode, FiTool, FiUser } from 'react-icons/fi';
+import { FaWallet, FaBriefcase, FaCalendarAlt, FaStar, FaFileSignature, FaBuilding, FaStore } from 'react-icons/fa';
 import { BsDisplay } from 'react-icons/bs';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../../../services/api';
@@ -185,193 +185,169 @@ const Dashboard = () => {
     return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   };
 
-  const tabs = ['New Jobs', 'Active Projects', 'Invites', 'Applied'];
+  const tabs = [
+    { id: 'New Jobs', label: 'New Jobs' },
+    { id: 'Active Projects', label: 'Active' },
+    { id: 'Invites', label: 'Invites' },
+    { id: 'Applied', label: 'Applied' }
+  ];
+
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const isOnline = workerProfile?.status === 'ONLINE';
+
+  const toggleAvailability = async () => {
+    try {
+      const newStatus = isOnline ? 'OFFLINE' : 'ONLINE';
+      await engineerService.updateProfile({ status: newStatus });
+      queryClient.invalidateQueries({ queryKey: ['engineerProfile'] });
+      import('react-hot-toast').then(m => m.default.success(`You are now ${newStatus === 'ONLINE' ? 'Available' : 'Unavailable'} for work!`));
+    } catch (err) {
+      import('react-hot-toast').then(m => m.default.error('Failed to update status'));
+    }
+  };
+
+  const quickActions = [
+    { icon: FaCalendarAlt, label: 'Schedule', color: 'text-blue-500', bg: 'bg-blue-50', route: '/engineer/schedule' },
+    { icon: FaBuilding, label: 'B2B Jobs', color: 'text-cyan-600', bg: 'bg-cyan-50', route: '/engineer/b2b-jobs' },
+    { icon: FaStore, label: 'Vendor Jobs', color: 'text-indigo-600', bg: 'bg-indigo-50', route: '/engineer/ops-jobs' },
+    { icon: FaWallet, label: 'Earnings', color: 'text-emerald-500', bg: 'bg-emerald-50', route: '/engineer/wallet' },
+    { icon: FaFileSignature, label: 'Proposals', color: 'text-purple-500', bg: 'bg-purple-50', route: '/engineer/proposals' },
+    { icon: FaStar, label: `Reviews ${workerProfile?.rating?.toFixed(1) || '0.0'}`, color: 'text-orange-500', bg: 'bg-orange-50', route: '/engineer/profile/ratings' }
+  ];
 
   return (
     <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A] pb-20">
       
       {/* Top Header */}
-      <header className="px-5 pt-6 pb-2 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="w-10 h-10 rounded-full overflow-hidden border border-gray-200/80 shadow-sm flex items-center justify-center bg-white shrink-0 cursor-pointer" onClick={() => navigate('/engineer/dashboard')}>
-            <img fetchPriority="low" loading="lazy" src="/logo/TazkYLogo_circle.png" alt="TazkY Logo" className="w-full h-full object-cover rounded-full" />
-          </div>
+      <header className="px-4 pt-4 pb-3 flex items-center gap-3">
+        <button className="w-10 h-10 rounded-full overflow-hidden border border-gray-200/80 bg-white shrink-0" onClick={() => navigate('/engineer/dashboard')}>
+          <img fetchPriority="low" loading="lazy" src="/logo/TazkYLogo_circle.png" alt="TazkY Logo" className="w-full h-full object-cover rounded-full" />
+        </button>
+        <div className="flex-1 min-w-0">
+          <p className="text-gray-500 font-medium text-caption leading-tight">{greeting},</p>
+          <h1 className="text-title font-bold text-gray-900 leading-tight truncate">
+            {workerProfile?.name ? workerProfile.name.split(' ')[0] : 'Engineer'} 👋
+          </h1>
         </div>
-        <div className="flex items-center gap-4">
-          <button className="text-gray-600 hover:text-gray-900 transition-colors" onClick={() => navigate('/engineer/jobs')}>
-            <FiSearch className="w-6 h-6" />
-          </button>
-          <button className="relative text-gray-600 hover:text-gray-900 transition-colors" onClick={() => navigate('/engineer/profile/notifications')}>
-            <FiBell className="w-6 h-6" />
-            {(stats?.pendingJobs > 0) && (
-              <span className="absolute top-0 right-0 w-2.5 h-2.5 bg-red-500 border-2 border-[#F8FCFC] rounded-full"></span>
-            )}
-          </button>
-        </div>
+        <button aria-label="Search jobs" className="p-1.5 text-gray-600" onClick={() => navigate('/engineer/jobs')}>
+          <FiSearch className="w-5 h-5" />
+        </button>
+        <button aria-label="Notifications" className="relative p-1.5 text-gray-600" onClick={() => navigate('/engineer/profile/notifications')}>
+          <FiBell className="w-5 h-5" />
+          {(stats?.pendingJobs > 0) && (
+            <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 border-2 border-[#F8FCFC] rounded-full"></span>
+          )}
+        </button>
       </header>
 
-      <main className="px-5 space-y-6">
-        
-        {/* Greeting Section */}
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-gray-500 font-medium text-[15px]">Good morning,</p>
-            <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              {workerProfile?.name ? workerProfile.name.split(' ')[0] : 'Engineer'} <span className="text-2xl">👋</span>
-            </h1>
-          </div>
-          <div 
-            onClick={() => navigate('/engineer/profile')}
-            className="w-12 h-12 rounded-full border-2 border-teal-600/20 overflow-hidden bg-teal-600 cursor-pointer shadow-sm"
-          >
-            {workerProfile?.photo ? (
-              <OptimizedImage
-                src={workerProfile.photo}
-                alt={workerProfile?.name || 'Engineer'}
-                className="w-full h-full object-cover"
-                width={48}
-                height={48}
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-white font-bold text-lg">
-                {workerProfile?.name ? workerProfile.name.charAt(0).toUpperCase() : 'E'}
-              </div>
-            )}
-          </div>
-        </div>
+      <main className="px-4 space-y-3">
 
         {/* Complete Your Profile Warning */}
         {profileCompletion < 100 && (
-          <div 
+          <div
             onClick={() => navigate('/engineer/profile')}
-            className="bg-[#FFF4E5] border border-[#FFE0B2] rounded-2xl p-4 flex items-center justify-between cursor-pointer"
+            className="bg-[#FFF4E5] border border-[#FFE0B2] rounded-xl px-3 py-2.5 flex items-center gap-3 cursor-pointer"
           >
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-white border border-[#FFE0B2] flex items-center justify-center text-[#E65100]">
-                <FiAlertCircle className="w-5 h-5" />
+            <FiAlertCircle className="w-5 h-5 text-[#E65100] shrink-0" />
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-[#E65100] font-bold text-body truncate">Complete your profile</h3>
+                <span className="font-bold text-body text-[#E65100]">{profileCompletion}%</span>
               </div>
-              <div>
-                <h3 className="text-[#E65100] font-bold text-[15px]">Complete Your Profile</h3>
-                <p className="text-[#E65100]/80 text-[11px] font-medium leading-tight mt-0.5">
-                  Complete remaining details to start receiving jobs
-                </p>
+              <div className="mt-1.5 h-1 rounded-full bg-[#FFE0B2] overflow-hidden">
+                <div className="h-full bg-[#E65100] rounded-full" style={{ width: `${profileCompletion}%` }}></div>
               </div>
             </div>
-            <div className="flex items-center gap-2 text-[#E65100]">
-              <span className="font-bold text-base">{profileCompletion}%</span>
-              <FiChevronRight className="w-5 h-5" />
-            </div>
+            <FiChevronRight className="w-4 h-4 text-[#E65100] shrink-0" />
           </div>
         )}
 
-        {/* This Month's Overview (Dark Gradient Card) */}
-        <div 
-          className="rounded-3xl p-6 relative overflow-hidden shadow-lg"
-          style={{
-            background: 'linear-gradient(135deg, #111827 0%, #1e293b 100%)',
-          }}
+        {/* This Month's Overview */}
+        <div
+          className="rounded-2xl p-4 shadow-md cursor-pointer"
+          style={{ background: 'linear-gradient(135deg, #111827 0%, #1e293b 100%)' }}
+          onClick={() => navigate('/engineer/wallet')}
         >
-          {/* Subtle background glow */}
-          <div className="absolute top-0 right-0 w-32 h-32 bg-teal-500/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
-          
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="text-gray-300 text-sm font-medium">This Month's Overview</h3>
-              <div className="w-8 h-8 rounded-full bg-teal-500/20 flex items-center justify-center" onClick={() => navigate('/engineer/wallet')}>
-                <FaWallet className="w-4 h-4 text-teal-400" />
-              </div>
+          <div className="flex items-center justify-between">
+            <div className="min-w-0">
+              <p className="text-gray-400 text-caption font-medium">This month's earnings</p>
+              <p className="text-white text-2xl font-extrabold tracking-tight leading-tight mt-0.5 truncate">
+                ₹{Number(stats?.thisMonthEarnings || 0).toLocaleString()}
+              </p>
             </div>
-
-            <div className="grid grid-cols-4 gap-4 items-end cursor-pointer" onClick={() => navigate('/engineer/wallet')}>
-              <div className="col-span-1 min-w-max">
-                <div className="flex items-baseline gap-1 text-white mb-1">
-                  <span className="text-xl font-medium text-gray-400">₹</span>
-                  <span className="text-3xl font-extrabold tracking-tight">{Number(stats?.thisMonthEarnings || 0).toLocaleString()}</span>
-                </div>
-                <p className="text-gray-400 text-xs font-medium">Earnings</p>
-              </div>
-
-              <div className="col-span-1 border-l border-gray-700 pl-4 text-center">
-                <h4 className="text-2xl font-bold text-white mb-1">{String(stats?.pendingJobs || 0).padStart(2, '0')}</h4>
-                <p className="text-gray-400 text-xs font-medium">Jobs</p>
-              </div>
-
-              <div className="col-span-1 border-l border-gray-700 pl-4 text-center">
-                <h4 className="text-2xl font-bold text-white mb-1">{String(stats?.activeProjects || 0).padStart(2, '0')}</h4>
-                <p className="text-gray-400 text-xs font-medium">Projects</p>
-              </div>
-
-              <div className="col-span-1 border-l border-gray-700 pl-4 text-center">
-                <h4 className="text-2xl font-bold text-white mb-1">{String(stats?.completedJobs || 0).padStart(2, '0')}</h4>
-                <p className="text-gray-400 text-xs font-medium">Completed</p>
-              </div>
+            <div className="w-9 h-9 rounded-full bg-teal-500/20 flex items-center justify-center shrink-0">
+              <FaWallet className="w-4 h-4 text-teal-400" />
             </div>
+          </div>
+          <div className="grid grid-cols-3 divide-x divide-gray-700 border-t border-gray-700 mt-3 pt-3 text-center">
+            {[
+              { label: 'Jobs', value: stats?.pendingJobs },
+              { label: 'Projects', value: stats?.activeProjects },
+              { label: 'Completed', value: stats?.completedJobs }
+            ].map((item) => (
+              <div key={item.label}>
+                <p className="text-title font-bold text-white leading-tight">{item.value || 0}</p>
+                <p className="text-gray-400 text-caption font-medium">{item.label}</p>
+              </div>
+            ))}
           </div>
         </div>
 
-        {/* Quick Actions (Horizontal Scroll) */}
-        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar pb-2 -mx-5 px-5">
-          {[
-            { icon: <FaBriefcase />, label: workerProfile?.status === 'ONLINE' ? 'Available\nFor Work' : 'Unavailable\n(Busy)', color: workerProfile?.status === 'ONLINE' ? 'text-teal-600' : 'text-gray-400', bg: workerProfile?.status === 'ONLINE' ? 'bg-teal-50' : 'bg-gray-100', isToggle: true },
-            { icon: <FaCalendarAlt />, label: 'My\nSchedule', color: 'text-blue-500', bg: 'bg-blue-50', route: '/engineer/schedule' },
-            { icon: <FaBriefcase />, label: 'B2B\nJobs', color: 'text-cyan-600', bg: 'bg-cyan-50', route: '/engineer/b2b-jobs' },
-            { icon: <FaBriefcase />, label: 'Vendor\nJobs', color: 'text-indigo-600', bg: 'bg-indigo-50', route: '/engineer/ops-jobs' },
-            { icon: <FaWallet />, label: 'My\nEarnings', color: 'text-emerald-500', bg: 'bg-emerald-50', route: '/engineer/wallet' },
-            { icon: <FaFileSignature />, label: 'Proposals\nSent', color: 'text-purple-500', bg: 'bg-purple-50', route: '/engineer/proposals' },
-            { icon: <FaStar />, label: `Reviews\n(${workerProfile?.rating?.toFixed(1) || '0.0'})`, color: 'text-orange-500', bg: 'bg-orange-50', route: '/engineer/profile/ratings' }
-          ].map((action, idx) => (
-            <div key={idx} className="flex flex-col items-center gap-2 min-w-[72px] shrink-0 cursor-pointer" 
-              onClick={async () => {
-                if (action.isToggle) {
-                  try {
-                    const newStatus = workerProfile?.status === 'ONLINE' ? 'OFFLINE' : 'ONLINE';
-                    await engineerService.updateProfile({ status: newStatus });
-                    queryClient.invalidateQueries({ queryKey: ['engineerProfile'] });
-                    import('react-hot-toast').then(m => m.default.success(`You are now ${newStatus === 'ONLINE' ? 'Available' : 'Unavailable'} for work!`));
-                  } catch (err) {
-                    import('react-hot-toast').then(m => m.default.error('Failed to update status'));
-                  }
-                } else if (action.route) {
-                  navigate(action.route);
-                }
-              }}
+        {/* Availability */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isOnline}
+          onClick={toggleAvailability}
+          className="w-full bg-white border border-gray-100 shadow-sm rounded-xl px-3 py-2.5 flex items-center gap-3 text-left"
+        >
+          <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${isOnline ? 'bg-teal-500' : 'bg-gray-300'}`}></span>
+          <span className="flex-1 text-body font-bold text-gray-900">
+            {isOnline ? 'Available for work' : 'Unavailable (busy)'}
+          </span>
+          <span className={`w-10 h-6 rounded-full p-0.5 flex shrink-0 transition-colors ${isOnline ? 'bg-teal-600 justify-end' : 'bg-gray-300 justify-start'}`}>
+            <span className="w-5 h-5 rounded-full bg-white shadow"></span>
+          </span>
+        </button>
+
+        {/* Quick Actions */}
+        <div className="grid grid-cols-3 gap-2">
+          {quickActions.map(({ icon: Icon, label, color, bg, route }) => (
+            <button
+              key={route}
+              onClick={() => navigate(route)}
+              className="bg-white border border-gray-100 shadow-sm rounded-xl py-2.5 flex flex-col items-center gap-1.5 active:scale-95 transition-transform"
             >
-              <button className={`w-14 h-14 rounded-2xl flex items-center justify-center ${action.bg} shadow-sm border border-gray-100 active:scale-95 transition-transform`}>
-                {React.cloneElement(action.icon, { className: `w-5 h-5 ${action.color}` })}
-              </button>
-              <span className="text-[10px] font-bold text-gray-600 text-center leading-tight whitespace-pre-line">
-                {action.label}
+              <span className={`w-9 h-9 rounded-lg flex items-center justify-center ${bg}`}>
+                <Icon className={`w-4 h-4 ${color}`} />
               </span>
-            </div>
+              <span className="text-caption font-bold text-gray-700">{label}</span>
+            </button>
           ))}
         </div>
 
         {/* Tabs Section */}
-        <div className="pt-2">
-          <div className="flex items-center justify-between border-b border-gray-200">
-            <div className="flex items-center gap-6 overflow-x-auto no-scrollbar">
-              {tabs.map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`pb-3 text-sm font-bold whitespace-nowrap transition-colors relative ${
-                    activeTab === tab ? 'text-teal-600' : 'text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  {tab}
-                  {activeTab === tab && (
-                    <div className="absolute bottom-0 left-0 w-full h-[3px] bg-teal-600 rounded-t-full"></div>
-                  )}
-                </button>
-              ))}
-            </div>
-            <button className="text-teal-600 text-sm font-bold pb-3 shrink-0 pl-4" onClick={() => navigate('/engineer/jobs')}>
-              View All
-            </button>
+        <div>
+          <div className="flex border-b border-gray-200">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex-1 py-2.5 text-body font-bold whitespace-nowrap relative ${
+                  activeTab === tab.id ? 'text-teal-600' : 'text-gray-400'
+                }`}
+              >
+                {tab.label}
+                {activeTab === tab.id && (
+                  <div className="absolute bottom-0 left-0 w-full h-[3px] bg-teal-600 rounded-t-full"></div>
+                )}
+              </button>
+            ))}
           </div>
 
           {/* Tab Content */}
-          <div className="pt-5 space-y-4">
+          <div className="pt-3 space-y-3">
             {activeTab === 'New Jobs' && (
               <>
                 {stats?.recentJobs && stats.recentJobs.length > 0 ? (
@@ -397,6 +373,8 @@ const Dashboard = () => {
                       ? new Date(job.scheduledDate || job.createdAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
                       : 'N/A';
 
+                    const JobIcon = isOpsJob ? FaStore : isDigital ? FiCode : isB2BJob ? FaBuilding : FiTool;
+
                     return (
                       <div 
                         key={job?._id || Math.random()} 
@@ -406,11 +384,11 @@ const Dashboard = () => {
                           else if (isB2BJob) navigate(`/engineer/b2b-jobs/${job._id}`);
                           else navigate(`/engineer/job/${job?._id}`);
                         }}
-                        className="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 cursor-pointer active:scale-[0.99] transition-transform"
+                        className="bg-white rounded-2xl p-3 shadow-sm border border-gray-100 cursor-pointer active:scale-[0.99] transition-transform"
                       >
-                        <div className="flex gap-4">
-                          <div className="w-12 h-12 rounded-full bg-teal-50 flex items-center justify-center shrink-0">
-                            <FiCode className="w-5 h-5 text-teal-600" />
+                        <div className="flex gap-3">
+                          <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center shrink-0">
+                            <JobIcon className="w-4 h-4 text-teal-600" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between mb-1">
@@ -419,21 +397,21 @@ const Dashboard = () => {
                               </span>
                               <span className="text-gray-400 text-xs font-medium">{displayDate}</span>
                             </div>
-                            <h3 className="font-bold text-gray-900 text-[15px] mb-1 truncate">
+                            <h3 className="font-bold text-gray-900 text-card mb-0.5 truncate">
                               {jobTitle}
                             </h3>
-                            <div className="flex items-center gap-1.5 mb-3 text-gray-500 text-xs font-medium truncate">
-                              <BsDisplay className="w-3.5 h-3.5 shrink-0" />
+                            <div className="flex items-center gap-1.5 mb-2 text-gray-500 text-xs font-medium truncate">
+                              <FiUser className="w-3.5 h-3.5 shrink-0" />
                               <span className="truncate">{clientName}</span>
                             </div>
                             
-                            <div className="flex items-center justify-between pt-3 border-t border-gray-50">
+                            <div className="flex items-center justify-between pt-2 border-t border-gray-50">
                               <div className="flex items-center gap-3 text-xs font-medium text-gray-500">
                                 <span>{priceDisplay}</span>
                               </div>
                               <div className="flex items-center gap-1">
-                                <span className={`text-xs font-bold px-2 py-1 rounded-md ${isDigital ? 'text-indigo-600 bg-indigo-50' : 'text-teal-600 bg-teal-50'}`}>
-                                  {String(job?.status || 'New').replace('_', ' ')}
+                                <span className={`text-xs font-bold px-2 py-1 rounded-md capitalize ${isDigital ? 'text-indigo-600 bg-indigo-50' : 'text-teal-600 bg-teal-50'}`}>
+                                  {String(job?.status || 'New').replace(/_/g, ' ').toLowerCase()}
                                 </span>
                                 <FiChevronRight className="w-4 h-4 text-gray-400" />
                               </div>
@@ -444,8 +422,8 @@ const Dashboard = () => {
                     );
                   })
                 ) : (
-                  <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center">
-                    <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-3">
+                  <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center">
+                    <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mb-2">
                       <FaBriefcase className="text-gray-300 text-2xl" />
                     </div>
                     <h4 className="text-gray-900 font-bold mb-1">No Jobs Found</h4>
@@ -455,9 +433,15 @@ const Dashboard = () => {
               </>
             )}
 
+            {activeTab === 'New Jobs' && stats?.recentJobs?.length > 0 && (
+              <button className="w-full py-1 text-teal-600 text-body font-bold" onClick={() => navigate('/engineer/jobs')}>
+                View all jobs
+              </button>
+            )}
+
             {activeTab !== 'New Jobs' && (
-              <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center">
-                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-3">
+              <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center">
+                <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mb-2">
                   <FaBriefcase className="text-gray-300 text-2xl" />
                 </div>
                 <h4 className="text-gray-900 font-bold mb-1">No Activity Found</h4>
@@ -468,14 +452,14 @@ const Dashboard = () => {
         </div>
 
         {/* Projects In Progress Section */}
-        <div className="pt-4">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-gray-900 font-bold text-lg">Projects In Progress</h3>
-            <button className="text-teal-600 text-sm font-bold pb-1" onClick={() => navigate('/engineer/projects')}>View All</button>
+        <div className="pt-2">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-gray-900 font-bold text-title">Projects In Progress</h3>
+            <button className="text-teal-600 text-body font-bold" onClick={() => navigate('/engineer/projects')}>View All</button>
           </div>
 
           {projectsLoading ? (
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100 animate-pulse h-36"></div>
+            <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 animate-pulse h-36"></div>
           ) : activeProjectsList.length > 0 ? (
             <div className="space-y-4">
               {activeProjectsList.map((project) => {
@@ -484,7 +468,7 @@ const Dashboard = () => {
                   : 'N/A';
 
                 return (
-                  <div key={project.projectId} className="bg-white rounded-3xl p-5 shadow-sm border border-gray-100">
+                  <div key={project.projectId} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
                     <div className="flex items-start gap-4 mb-4">
                       <div className="w-12 h-12 rounded-xl bg-teal-50 flex items-center justify-center shrink-0">
                         <BsDisplay className="w-5 h-5 text-teal-600" />
@@ -522,8 +506,8 @@ const Dashboard = () => {
               })}
             </div>
           ) : (
-            <div className="bg-white rounded-3xl p-8 border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center">
-              <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-3">
+            <div className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col items-center justify-center text-center">
+              <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mb-2">
                 <BsDisplay className="text-gray-300 text-2xl" />
               </div>
               <h4 className="text-gray-900 font-bold mb-1">No Projects in Progress</h4>
