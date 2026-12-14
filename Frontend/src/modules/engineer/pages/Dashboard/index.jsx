@@ -241,7 +241,7 @@ const Dashboard = () => {
     <div className="min-h-screen bg-[#F8FCFC] font-sans text-[#0F172A] pb-20">
       
       {/* Top Header */}
-      <header className="px-4 pt-4 pb-3 flex items-center gap-3">
+      <header className="sticky top-0 z-40 bg-[#F8FCFC] px-4 pt-4 pb-3 flex items-center gap-3">
         <button className="w-10 h-10 rounded-full overflow-hidden border border-gray-200/80 bg-white shrink-0" onClick={() => navigate('/engineer/dashboard')}>
           <img fetchPriority="low" loading="lazy" src="/logo/TazkYLogo_circle.png" alt="TazkY Logo" className="w-full h-full object-cover rounded-full" />
         </button>
