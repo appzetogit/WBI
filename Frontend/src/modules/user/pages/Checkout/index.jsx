@@ -14,8 +14,11 @@ import { paymentService } from '../../../../services/paymentService';
 import { cartService } from '../../../../services/cartService';
 import { configService } from '../../../../services/configService';
 import userPaymentMethodService from '../../../../services/userPaymentMethodService';
+import { walletService } from '../../../../services/walletService';
 import { getPlans } from '../../services/planService';
 import { userAuthService } from '../../../../services/authService';
+import api from '../../../../services/api';
+import { toAddressPayload, withoutHouseNumber } from '../../services/savedAddress';
 import { useCart } from '../../../../context/CartContext';
 import LiveBookingCard from '../../components/booking/LiveBookingCard';
 
@@ -55,9 +58,8 @@ const Checkout = () => {
   const [searchingVendors, setSearchingVendors] = useState(false);
   const [showVendorModal, setShowVendorModal] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('online'); // 'online' | 'pay_at_home'
-  const [savedPayMethods, setSavedPayMethods] = useState([]);
+  const [walletBalance, setWalletBalance] = useState(0);
   const [payConfig, setPayConfig] = useState(null);
-  const [selectedSavedMethodId, setSelectedSavedMethodId] = useState(null);
   const [paymentInFlight, setPaymentInFlight] = useState(false);
   const paymentGuard = useRef(false);
 
@@ -77,16 +79,12 @@ const Checkout = () => {
     });
     userPaymentMethodService.list()
       .then((res) => {
-        if (res.success) {
-          setSavedPayMethods((res.data?.methods || []).filter((m) => m.type !== 'cod_preference'));
-          setPayConfig(res.data?.config || null);
-          const def = (res.data?.methods || []).find((m) => m.isDefault && m.type !== 'cod_preference');
-          if (def) setSelectedSavedMethodId(def.id);
-          const preferCod = (res.data?.methods || []).some((m) => m.type === 'cod_preference' && m.status === 'active');
-          if (preferCod && res.data?.config?.cod?.enabled) setPaymentMethod('pay_at_home');
-        }
+        if (res.success) setPayConfig(res.data?.config || null);
       })
       .catch(() => { /* non-blocking */ });
+    walletService.getBalance()
+      .then((res) => { if (res.success) setWalletBalance(res.data.balance || 0); })
+      .catch(() => { /* wallet option stays hidden */ });
   }, []);
 
   // Load user data and cart
@@ -112,6 +110,30 @@ const Checkout = () => {
     return () => window.removeEventListener('focus', loadUserData);
   }, []);
 
+  // Start with the default saved address, or the newest one
+  const applySavedAddress = async () => {
+    try {
+      const res = await api.get('/users/addresses');
+      const list = res.data?.data || [];
+      const saved = list.find(a => a.isDefault) || list[0];
+      if (!saved) return;
+      const text = withoutHouseNumber(saved);
+      setAddress(text);
+      setHouseNumber(saved.houseNumber || '');
+      setAddressDetails({
+        address: text,
+        lat: saved.latitude,
+        lng: saved.longitude,
+        type: saved.label.toLowerCase(),
+        city: saved.city,
+        state: saved.state,
+        pincode: saved.pincode
+      });
+    } catch (error) {
+      console.error('Failed to load saved addresses', error);
+    }
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -133,20 +155,7 @@ const Checkout = () => {
             setVisitedFee(0); // Plans usually have 0 visitor fee
             setGstPercentage(response.settings?.serviceGstPercentage || 18);
 
-            if (response.user?.addresses?.length > 0) {
-              const defaultAddr = response.user.addresses.find(a => a.isDefault) || response.user.addresses[0];
-              setAddress(defaultAddr.addressLine1);
-              setHouseNumber(defaultAddr.addressLine2 || '');
-              setAddressDetails({
-                address: defaultAddr.addressLine1,
-                lat: defaultAddr.lat,
-                lng: defaultAddr.lng,
-                type: defaultAddr.type,
-                city: defaultAddr.city,
-                state: defaultAddr.state,
-                pincode: defaultAddr.pincode
-              });
-            }
+            await applySavedAddress();
           }
         } else {
           const response = await userAuthService.getCheckoutData();
@@ -155,25 +164,7 @@ const Checkout = () => {
             setVisitedFee(response.settings?.visitedCharges || 29);
             setGstPercentage(response.settings?.serviceGstPercentage || 18);
 
-            // Set Addresses
-            if (response.user?.addresses?.length > 0) {
-              const defaultAddr = response.user.addresses.find(a => a.isDefault) || response.user.addresses[0];
-              setAddress(defaultAddr.addressLine1);
-              setHouseNumber(defaultAddr.addressLine2 || '');
-              // Addresses saved without map coordinates must be picked again, or
-              // the booking cannot be matched to anyone nearby.
-              if (defaultAddr.lat && defaultAddr.lng) {
-                setAddressDetails({
-                  address: defaultAddr.addressLine1,
-                  lat: defaultAddr.lat,
-                  lng: defaultAddr.lng,
-                  type: defaultAddr.type,
-                  city: defaultAddr.city,
-                  state: defaultAddr.state,
-                  pincode: defaultAddr.pincode
-                });
-              }
-            }
+            await applySavedAddress();
 
             // Set Cart Items
             let items = response.cartItems || [];
@@ -726,10 +717,7 @@ const Checkout = () => {
 
       // Create Razorpay order
       toast.loading('Creating payment order...');
-      const orderResponse = await paymentService.createOrder(
-        bookingRequest._id,
-        selectedSavedMethodId || null
-      );
+      const orderResponse = await paymentService.createOrder(bookingRequest._id);
 
       if (!orderResponse.success) {
         toast.dismiss();
@@ -822,6 +810,28 @@ const Checkout = () => {
     }
   };
 
+  const handleWalletPayment = async () => {
+    if (paymentGuard.current || !bookingRequest) return;
+    paymentGuard.current = true;
+    setPaymentInFlight(true);
+    try {
+      const response = await paymentService.processWalletPayment(bookingRequest._id);
+      if (!response.success) throw new Error(response.message);
+      toast.success('Paid from your wallet');
+      try {
+        if (category) await removeCategoryGlobal(category);
+        else await clearCartGlobal();
+        setCartItems([]);
+      } catch (error) { /* the payment already went through */ }
+      navigate(`/user/booking-confirmation/${bookingRequest._id}`, { replace: true });
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || 'Wallet payment failed');
+    } finally {
+      paymentGuard.current = false;
+      setPaymentInFlight(false);
+    }
+  };
+
   const handlePayAtHome = async () => {
     if (paymentGuard.current) return;
     paymentGuard.current = true;
@@ -877,6 +887,8 @@ const Checkout = () => {
       }
     } else if (paymentMethod === 'online') {
       await handleOnlinePayment();
+    } else if (paymentMethod === 'wallet') {
+      await handleWalletPayment();
     } else {
       await handlePayAtHome();
     }
@@ -890,31 +902,17 @@ const Checkout = () => {
     }
     setShowAddressModal(false);
 
-    // Save to profile
-    if (locationObj) {
+    // Keep it for next time, unless it is already in the list
+    const payload = locationObj && toAddressPayload(savedHouseNumber, locationObj, 'Home');
+    if (payload) {
       try {
-        const getComp = (type) => locationObj.components?.find(c => c.types.includes(type))?.long_name || '';
-
-        const newAddress = {
-          type: 'home',
-          addressLine1: locationObj.address,
-          addressLine2: savedHouseNumber,
-          city: getComp('locality') || getComp('administrative_area_level_2') || 'City',
-          state: getComp('administrative_area_level_1') || 'State',
-          pincode: getComp('postal_code') || '000000',
-          lat: locationObj.lat,
-          lng: locationObj.lng,
-          isDefault: true
-        };
-
-        const response = await userAuthService.getProfile();
-        if (response.success && response.user) {
-          const updatedAddresses = [newAddress]; // Always replace with single address
-          await userAuthService.updateProfile({ addresses: updatedAddresses });
-          toast.success('Address updated in profile!');
+        const res = await api.get('/users/addresses');
+        if (!(res.data?.data || []).some(a => a.fullAddress === payload.fullAddress)) {
+          await api.post('/users/addresses', payload);
+          toast.success('Address saved');
         }
       } catch (e) {
-        console.error('Failed to save address to profile', e);
+        console.error('Failed to save address', e);
       }
     }
 
@@ -1413,7 +1411,7 @@ const Checkout = () => {
             {/* Visited Fee */}
             {displayFee > 0 && (
               <div className="flex justify-between items-center">
-                <span className="text-sm text-slate-500">Convenience Fee</span>
+                <span className="text-sm text-slate-500">Visit charge</span>
                 <span className="text-sm font-medium text-slate-700">₹{displayFee.toLocaleString('en-IN')}</span>
               </div>
             )}
@@ -1448,35 +1446,33 @@ const Checkout = () => {
             {payConfig?.onlineEnabled !== false && (
               <button
                 type="button"
-                onClick={() => { setPaymentMethod('online'); setSelectedSavedMethodId(null); }}
+                onClick={() => setPaymentMethod('online')}
                 className={`w-full text-left px-3 py-2.5 rounded-xl border text-sm font-medium ${
-                  paymentMethod === 'online' && !selectedSavedMethodId
+                  paymentMethod === 'online'
                     ? 'border-teal-500 bg-teal-50 text-teal-900'
                     : 'border-gray-100 text-gray-700'
                 }`}
               >
-                Pay online (UPI / Card / Net Banking / Wallet)
+                Pay online (UPI / Card / Net Banking)
               </button>
             )}
-            {savedPayMethods.map((m) => (
+            {walletBalance >= totalAmount && (
               <button
-                key={m.id}
                 type="button"
-                onClick={() => { setPaymentMethod('online'); setSelectedSavedMethodId(m.id); }}
+                onClick={() => setPaymentMethod('wallet')}
                 className={`w-full text-left px-3 py-2.5 rounded-xl border text-sm font-medium ${
-                  paymentMethod === 'online' && selectedSavedMethodId === m.id
+                  paymentMethod === 'wallet'
                     ? 'border-teal-500 bg-teal-50 text-teal-900'
                     : 'border-gray-100 text-gray-700'
                 }`}
               >
-                Saved: {m.maskedDisplay}
-                {m.isDefault ? ' · Default' : ''}
+                Wallet balance (₹{walletBalance.toLocaleString('en-IN')})
               </button>
-            ))}
+            )}
             {payConfig?.cod?.enabled !== false && (
               <button
                 type="button"
-                onClick={() => { setPaymentMethod('pay_at_home'); setSelectedSavedMethodId(null); }}
+                onClick={() => setPaymentMethod('pay_at_home')}
                 className={`w-full text-left px-3 py-2.5 rounded-xl border text-sm font-medium ${
                   paymentMethod === 'pay_at_home'
                     ? 'border-teal-500 bg-teal-50 text-teal-900'
@@ -1486,13 +1482,6 @@ const Checkout = () => {
                 Cash / UPI on Delivery
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => navigate('/user/manage-payment-methods')}
-              className="text-xs font-semibold text-teal-700 pt-1"
-            >
-              Manage payment methods
-            </button>
           </div>
         )}
 
@@ -1531,7 +1520,7 @@ const Checkout = () => {
         <div className="bg-white border border-gray-200 rounded-lg p-4 mb-4">
           <h3 className="text-base font-bold text-black mb-2">Cancellation policy</h3>
           <p className="text-sm text-gray-700 mb-2">
-            Free cancellations if done more than 12 hrs before the service or if a professional isn't assigned. A fee will be charged otherwise.
+            Free to cancel until the professional sets off. After that a cancellation fee applies.
           </p>
           <button
             onClick={() => navigate('/user/cancellation-policy')}
@@ -1653,7 +1642,7 @@ const Checkout = () => {
             style={{ backgroundColor: themeColors.button }}
           >
             {searchingVendors ? 'Searching for vendors...' :
-              currentStep === 'payment' ? (totalAmount === 0 ? 'Confirm Booking (Free)' : (paymentMethod === 'online' ? 'Proceed to Pay' : 'Confirm Booking')) :
+              currentStep === 'payment' ? (totalAmount === 0 ? 'Confirm Booking (Free)' : (paymentMethod === 'pay_at_home' ? 'Confirm Booking' : 'Proceed to Pay')) :
                 plan ? 'Proceed to Payment' :
                   bookingType === 'instant' ? 'Find nearby vendors now' :
                     (selectedDate && selectedTime && houseNumber ?

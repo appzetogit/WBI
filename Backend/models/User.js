@@ -51,7 +51,11 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: null
   },
-  // ENFORCED POLICY: Only 1 address allowed. If user changes it, we replace.
+  // Old single profile address. Saved addresses now live in the Address model.
+  addressesImported: {
+    type: Boolean,
+    default: false
+  },
   addresses: [{
     type: {
       type: String, // home, work, other

@@ -1,28 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { FiArrowLeft, FiPlus, FiMoreVertical, FiEdit2, FiTrash2, FiMapPin, FiNavigation } from 'react-icons/fi';
+import { FiArrowLeft, FiPlus, FiMoreVertical, FiEdit2, FiTrash2, FiMapPin, FiCheck } from 'react-icons/fi';
 import AddressSelectionModal from '../Checkout/components/AddressSelectionModal';
-import { userAuthService } from '../../../../services/authService';
-
-import { z } from "zod";
-
-// Zod schema for Address validation
-const addressSchema = z.object({
-  addressLine1: z.string().min(5, "Address location is too short"),
-  addressLine2: z.string().optional(), // House Number
-  city: z.string().min(2, "City name is required"),
-  state: z.string().min(2, "State is required"),
-  pincode: z.string().regex(/^\d{6}$/, "Invalid Pincode format"),
-});
+import ConfirmDialog from '../../../../components/common/ConfirmDialog';
+import api from '../../../../services/api';
+import { toAddressPayload, withoutHouseNumber } from '../../services/savedAddress';
 
 const ManageAddresses = () => {
   const navigate = useNavigate();
-  const [addresses, setAddresses] = useState([]); // Stores Red raw DB address objects
+  const [addresses, setAddresses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showMenu, setShowMenu] = useState(null);
   const [editingAddress, setEditingAddress] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const [houseNumber, setHouseNumber] = useState('');
 
   // Fetch addresses on mount
@@ -32,18 +24,14 @@ const ManageAddresses = () => {
 
   const fetchAddresses = async () => {
     try {
-      setLoading(true);
-      const response = await userAuthService.getProfile();
-      if (response.success && response.user?.addresses) {
-        setAddresses(response.user.addresses);
-      }
+      const res = await api.get('/users/addresses');
+      setAddresses(res.data?.data || []);
     } catch (error) {
       toast.error('Failed to load addresses');
     } finally {
       setLoading(false);
     }
   };
-
 
   const handleAddAddress = () => {
     setEditingAddress(null);
@@ -53,7 +41,7 @@ const ManageAddresses = () => {
 
   const handleEdit = (address) => {
     setEditingAddress(address);
-    setHouseNumber(address.addressLine2 || '');
+    setHouseNumber(address.houseNumber || '');
     setShowMenu(null);
     setShowAddModal(true);
   };
@@ -64,103 +52,54 @@ const ManageAddresses = () => {
     setHouseNumber('');
   };
 
-  const getComponent = (components, type) => {
-    return components?.find(c => c.types.includes(type))?.long_name || '';
-  };
-
-  const handleSaveAddress = async (savedHouseNumber, locationObj) => {
+  // Runs one change, then reloads so the default flags stay right
+  const runChange = async (request, success, failure) => {
     try {
-      if (!locationObj) {
-        toast.error('Please select a location on the map');
-        return;
-      }
-
-      // Extract details
-      const components = locationObj.components || [];
-      const city = getComponent(components, 'locality') || getComponent(components, 'administrative_area_level_2') || '';
-      const state = getComponent(components, 'administrative_area_level_1') || '';
-      const pincode = getComponent(components, 'postal_code') || '';
-
-      // Zod Validation Preparation
-      const addressData = {
-        addressLine1: locationObj.address,
-        addressLine2: savedHouseNumber,
-        city,
-        state,
-        pincode
-      };
-
-      const validationResult = addressSchema.safeParse(addressData);
-      if (!validationResult.success) {
-        toast.error(validationResult.error.errors[0].message);
-        return;
-      }
-
-      const newAddress = {
-        type: 'home', // Default type
-        ...addressData,
-        lat: locationObj.lat,
-        lng: locationObj.lng,
-        isDefault: addresses.length === 0 // Make first address default
-      };
-
-      // ENFORCE SINGLE ADDRESS: Replace existing if adding new
-      const updatedAddresses = [newAddress];
-
-      // Call API
-      toast.loading('Saving address...');
-      const response = await userAuthService.updateProfile({ addresses: updatedAddresses });
-      toast.dismiss();
-
-      if (response.success) {
-        setAddresses(response.user.addresses || updatedAddresses);
-        toast.success(editingAddress ? 'Address updated!' : 'Address added!');
-        handleCloseModal();
-      } else {
-        toast.error(response.message || 'Failed to save address');
-      }
-
+      await request();
+      toast.success(success);
+      await fetchAddresses();
+      return true;
     } catch (error) {
-      toast.dismiss();
-      toast.error('Something went wrong');
+      toast.error(failure);
+      return false;
     }
   };
 
-  const handleDelete = async (addressId) => {
-    try {
-      const updatedAddresses = addresses.filter(addr => (addr._id || addr.id) !== addressId);
-
-      toast.loading('Deleting address...');
-      const response = await userAuthService.updateProfile({ addresses: updatedAddresses });
-      toast.dismiss();
-
-      if (response.success) {
-        setAddresses(response.user.addresses || updatedAddresses);
-        setShowMenu(null);
-        toast.success('Address deleted successfully!');
-      } else {
-        toast.error('Failed to delete address');
-      }
-    } catch (error) {
-      toast.dismiss();
-      toast.error('Failed to delete address');
+  const handleSaveAddress = async (savedHouseNumber, locationObj, label) => {
+    if (!locationObj) {
+      toast.error('Please select a location on the map');
+      return;
     }
+
+    const payload = toAddressPayload(savedHouseNumber, locationObj, label, editingAddress);
+    if (!payload) {
+      toast.error('Move the pin to a more exact spot so we get the pincode');
+      return;
+    }
+
+    const saved = await runChange(
+      () => editingAddress
+        ? api.put(`/users/addresses/${editingAddress._id}`, payload)
+        : api.post('/users/addresses', payload),
+      editingAddress ? 'Address updated' : 'Address added',
+      'Failed to save address'
+    );
+    if (saved) handleCloseModal();
+  };
+
+  const handleSetDefault = (id) => {
+    setShowMenu(null);
+    runChange(() => api.put(`/users/addresses/${id}/default`), 'Default address updated', 'Failed to update default');
+  };
+
+  const handleDelete = () => {
+    const id = deletingId;
+    setDeletingId(null);
+    runChange(() => api.delete(`/users/addresses/${id}`), 'Address deleted', 'Failed to delete address');
   };
 
   const handleMenuToggle = (addressId) => {
     setShowMenu(showMenu === addressId ? null : addressId);
-  };
-
-  // Helper to format address for display
-  const formatAddress = (addr) => {
-    const parts = [
-      addr.addressLine2,
-      addr.addressLine1,
-      addr.city,
-      addr.state,
-      addr.pincode
-    ].filter(Boolean);
-    return parts.join(', ');
   };
 
   return (
@@ -185,11 +124,11 @@ const ManageAddresses = () => {
 
         {/* Saved Addresses Section */}
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-gray-400 uppercase tracking-wider">Saved Address</h2>
-          {addresses.length === 0 && (
+          <h2 className="text-sm font-bold text-gray-400 uppercase tracking-wider">Saved Addresses</h2>
+          {!loading && (
             <button
               onClick={handleAddAddress}
-              className="flex items-center gap-1.5 text-sm font-bold text-purple-600"
+              className="flex items-center gap-1.5 text-sm font-bold text-[#10AFA5]"
             >
               <FiPlus className="w-4 h-4" />
               Add Address
@@ -200,7 +139,7 @@ const ManageAddresses = () => {
         {/* Loading State */}
         {loading && addresses.length === 0 && (
           <div className="py-10 text-center">
-            <div className="w-8 h-8 border-4 border-gray-100 border-t-purple-600 rounded-full animate-spin mx-auto mb-3"></div>
+            <div className="w-8 h-8 border-4 border-gray-100 border-t-[#10AFA5] rounded-full animate-spin mx-auto mb-3"></div>
             <p className="text-sm text-gray-500">Loading your addresses...</p>
           </div>
         )}
@@ -217,20 +156,29 @@ const ManageAddresses = () => {
         <div className="space-y-4">
           {addresses.map((address) => (
             <div
-              key={address._id || address.id}
+              key={address._id}
               className="bg-white border border-gray-200 rounded-xl p-4 relative"
             >
               {/* Menu Button */}
               <button
-                onClick={() => handleMenuToggle(address._id || address.id)}
+                onClick={() => handleMenuToggle(address._id)}
                 className="absolute top-4 right-4 p-2 hover:bg-gray-100 rounded-full transition-colors"
               >
                 <FiMoreVertical className="w-5 h-5 text-gray-600" />
               </button>
 
               {/* Menu Dropdown */}
-              {showMenu === (address._id || address.id) && (
+              {showMenu === (address._id) && (
                 <div className="absolute top-12 right-4 bg-white border border-gray-200 rounded-lg shadow-lg z-10 min-w-[120px]">
+                  {!address.isDefault && (
+                    <button
+                      onClick={() => handleSetDefault(address._id)}
+                      className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 transition-colors text-left whitespace-nowrap"
+                    >
+                      <FiCheck className="w-4 h-4 text-gray-600" />
+                      <span className="text-sm text-gray-700">Set as default</span>
+                    </button>
+                  )}
                   <button
                     onClick={() => handleEdit(address)}
                     className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 transition-colors text-left"
@@ -239,7 +187,7 @@ const ManageAddresses = () => {
                     <span className="text-sm text-gray-700">Edit</span>
                   </button>
                   <button
-                    onClick={() => handleDelete(address._id || address.id)}
+                    onClick={() => { setShowMenu(null); setDeletingId(address._id); }}
                     className="w-full flex items-center gap-2 px-4 py-2 hover:bg-gray-50 transition-colors text-left text-red-600"
                   >
                     <FiTrash2 className="w-4 h-4" />
@@ -252,7 +200,7 @@ const ManageAddresses = () => {
               <div className="pr-12">
                 <div className="flex items-center gap-2 mb-2">
                   <span className="px-2 py-0.5 bg-gray-100 rounded text-xs font-bold uppercase text-gray-600">
-                    {address.type || 'HOME'}
+                    {address.label || 'Home'}
                   </span>
                   {address.isDefault && (
                     <span className="px-2 py-0.5 bg-green-100 rounded text-xs font-bold uppercase text-green-700">
@@ -261,8 +209,7 @@ const ManageAddresses = () => {
                   )}
                 </div>
                 <p className="text-sm text-gray-700 mb-2 leading-relaxed font-medium">
-                  {/* Combined line 1 & 2 for title-like display if needed, or just full address */}
-                  {address.addressLine2 ? `${address.addressLine2}, ` : ''}{address.addressLine1}
+                  {address.fullAddress}
                 </p>
                 <p className="text-xs text-gray-500">
                   {address.city}, {address.state} - {address.pincode}
@@ -273,13 +220,32 @@ const ManageAddresses = () => {
         </div>
       </main>
 
-      {/* Address Selection Modal (Reuse from Checkout) */}
-      <AddressSelectionModal
-        isOpen={showAddModal}
-        onClose={handleCloseModal}
-        houseNumber={houseNumber}
-        onHouseNumberChange={setHouseNumber}
-        onSave={handleSaveAddress}
+      {/* Mounted only while open, so each add or edit starts clean */}
+      {showAddModal && (
+        <AddressSelectionModal
+          isOpen
+          onClose={handleCloseModal}
+          houseNumber={houseNumber}
+          onHouseNumberChange={setHouseNumber}
+          onSave={handleSaveAddress}
+          askLabel
+          initialLabel={editingAddress?.label || 'Home'}
+          initialLocation={editingAddress && {
+            lat: editingAddress.latitude,
+            lng: editingAddress.longitude,
+            address: withoutHouseNumber(editingAddress)
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        isOpen={!!deletingId}
+        onClose={() => setDeletingId(null)}
+        onConfirm={handleDelete}
+        title="Delete address?"
+        message="This address will be removed from your saved list."
+        confirmLabel="Delete"
+        type="danger"
       />
 
       {/* Close menu when clicking outside */}

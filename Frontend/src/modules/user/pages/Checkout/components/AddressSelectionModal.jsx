@@ -6,12 +6,15 @@ import LocationPicker from './LocationPicker';
 
 const libraries = ['places', 'geometry'];
 
-const AddressSelectionModal = ({ isOpen, onClose, address = '', houseNumber = '', onHouseNumberChange, onSave }) => {
+const AddressSelectionModal = ({ isOpen, onClose, address = '', houseNumber = '', onHouseNumberChange, onSave, askLabel = false, initialLocation = null, initialLabel = 'Home' }) => {
   const [isClosing, setIsClosing] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState(null);
-  const [mapAddress, setMapAddress] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLocation, setSelectedLocation] = useState(initialLocation);
+  const [mapAddress, setMapAddress] = useState(initialLocation?.address || '');
+  const [searchQuery, setSearchQuery] = useState(initialLocation?.address || '');
   const [autocomplete, setAutocomplete] = useState(null);
+  const [label, setLabel] = useState(initialLabel);
+  // A label typed elsewhere stays selectable while editing
+  const labelOptions = [...new Set(['Home', 'Office', 'Other', initialLabel])];
 
   const { isLoaded } = useJsApiLoader({
     id: 'google-map-script',
@@ -193,7 +196,7 @@ const AddressSelectionModal = ({ isOpen, onClose, address = '', houseNumber = ''
                 <FiHome className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 z-10" />
                 <input
                   type="text"
-                  placeholder="e.g. Flat 101, Appzeto Tower"
+                  placeholder="e.g. Flat 101"
                   value={houseNumber}
                   onChange={(e) => onHouseNumberChange(e.target.value)}
                   className="w-full pl-9 pr-4 py-3 bg-gray-50 border-none rounded-xl text-sm focus:ring-1 focus:ring-primary-500 transition-all font-medium"
@@ -201,9 +204,25 @@ const AddressSelectionModal = ({ isOpen, onClose, address = '', houseNumber = ''
               </div>
             </div>
 
+            {askLabel && (
+              <div className="mb-6 flex gap-2" role="group" aria-label="Save address as">
+                {labelOptions.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={label === option}
+                    onClick={() => setLabel(option)}
+                    className={`px-4 py-2 rounded-full border text-sm font-bold ${label === option ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 text-gray-600'}`}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Save Button */}
             <button
-              onClick={() => onSave(houseNumber, selectedLocation)}
+              onClick={() => onSave(houseNumber, selectedLocation, label)}
               disabled={!mapAddress}
               className="w-full py-4 rounded-xl font-black text-white transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_8px_16px_rgba(0,0,0,0.15)] mb-12 uppercase tracking-wider text-xs bg-gray-900 hover:bg-black"
             >

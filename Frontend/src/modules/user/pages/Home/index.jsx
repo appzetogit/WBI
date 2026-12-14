@@ -2,9 +2,11 @@ import React, { useState, useEffect, useLayoutEffect, lazy, Suspense, useCallbac
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { themeColors } from '../../../../theme';
-import Header from '../../components/layout/Header';
 import BottomNav from '../../components/layout/BottomNav';
-import SearchBar from './components/SearchBar';
+import HomeTopBar from './components/HomeTopBar';
+import LocationSheet from './components/LocationSheet';
+import api from '../../../../services/api';
+import { toAddressPayload } from '../../services/savedAddress';
 import ServiceCategories from './components/ServiceCategories';
 import { publicCatalogService } from '../../../../services/catalogService';
 import { userHomeService } from '../../../../services/userHomeService';
@@ -20,7 +22,6 @@ import OurServicesSection from './components/OurServicesSection';
 import CuratedServices from './components/CuratedServices';
 import ServiceSectionWithRating from './components/ServiceSectionWithRating';
 import Banner from './components/Banner';
-import ReferEarnSection from './components/ReferEarnSection';
 import TrustStrip from './components/TrustStrip';
 import LogoLoader from '../../../../components/common/LogoLoader';
 import { SkeletonLine, SkeletonCircle, SkeletonCard } from '../../../../components/common/SkeletonLoaders';
@@ -79,6 +80,7 @@ const Home = () => {
   const location = useLocation();
   const [address, setAddress] = useState(localStorage.getItem('currentAddress') || 'Select Location');
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+  const [isLocationSheetOpen, setIsLocationSheetOpen] = useState(false);
   const [houseNumber, setHouseNumber] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isLocationSupported, setIsLocationSupported] = useState(true);
@@ -195,6 +197,30 @@ const Home = () => {
     }
     setHouseNumber(savedHouseNumber);
     setIsAddressModalOpen(false);
+  };
+
+  const handleSheetSelect = (locationObj) => {
+    setIsLocationSheetOpen(false);
+    handleAddressSave(houseNumber, locationObj);
+  };
+
+  // A new address from the map is saved to the list, then selected
+  const handleNewAddress = async (flat, locationObj, label) => {
+    if (!locationObj) return;
+    const payload = toAddressPayload(flat, locationObj, label);
+    if (!payload) {
+      toast.error('Move the pin to a more exact spot so we get the pincode');
+      return;
+    }
+
+    try {
+      await api.post('/users/addresses', payload);
+    } catch (error) {
+      toast.error('Could not save the address');
+      return;
+    }
+    handleAddressSave(flat, { ...locationObj, address: payload.fullAddress });
+    setHouseNumber('');
   };
 
   // Auto-detect location on mount
@@ -557,12 +583,8 @@ const Home = () => {
     }
   };
 
-  const handleReferClick = () => {
-    navigate('/user/rewards');
-  };
-
   const handleLocationClick = () => {
-    setIsAddressModalOpen(true);
+    setIsLocationSheetOpen(true);
   };
 
   // Animation Variants
@@ -595,19 +617,12 @@ const Home = () => {
       <div className="min-h-screen relative bg-[#F8FCFC]">
         <div className="absolute top-0 left-0 w-full h-[300px] bg-gradient-to-b from-[#ebfae6]/20 to-transparent pointer-events-none z-0"></div>
         <div className="relative z-10">
-          <div className="sticky top-0 z-50">
-            <div className="absolute inset-0 bg-[#F8FCFC]/95 backdrop-blur-md border-b border-[#E2E8F0]/70 rounded-b-[24px] sm:rounded-b-[32px] z-0 pointer-events-none shadow-[0_8px_20px_rgba(15,23,42,0.04)] transition-all"></div>
-            <div className="relative max-w-lg lg:max-w-2xl mx-auto w-full z-10">
-              <Header
-                location={address}
-                onLocationClick={handleLocationClick}
-              />
-              <div className="pb-3 pt-0">
-                <SearchBar onInputClick={() => setIsSearchOpen(true)} />
-              </div>
-            </div>
-          </div>
-          
+          <HomeTopBar
+            location={address}
+            onLocationClick={handleLocationClick}
+            onSearchClick={() => setIsSearchOpen(true)}
+          />
+
           <main className="pt-2 space-y-6 max-w-screen-xl mx-auto w-full px-4">
             {/* Categories Skeleton */}
             <div className="grid grid-cols-4 gap-4 mt-2">
@@ -643,19 +658,11 @@ const Home = () => {
       <div className="absolute top-0 left-0 w-full h-[300px] bg-gradient-to-b from-[#ebfae6]/20 to-transparent pointer-events-none z-0"></div>
 
       <div className="relative z-10">
-        <div className="sticky top-0 z-50">
-          <div className="absolute inset-0 bg-[#F8FCFC]/95 backdrop-blur-md border-b border-[#E2E8F0]/70 rounded-b-[24px] sm:rounded-b-[32px] z-0 pointer-events-none shadow-[0_8px_20px_rgba(15,23,42,0.04)] transition-all"></div>
-          
-          <div className="relative max-w-lg lg:max-w-2xl mx-auto w-full z-10">
-            <Header
-              location={address}
-              onLocationClick={handleLocationClick}
-            />
-            <div className="pb-3 pt-0">
-              <SearchBar onInputClick={() => setIsSearchOpen(true)} />
-            </div>
-          </div>
-        </div>
+        <HomeTopBar
+          location={address}
+          onLocationClick={handleLocationClick}
+          onSearchClick={() => setIsSearchOpen(true)}
+        />
 
         <main className="pt-2 space-y-6 max-w-screen-xl mx-auto w-full">
           {!isLocationSupported ? (
@@ -667,7 +674,7 @@ const Home = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3l18 18" />
                 </svg>
               </div>
-              <h2 className="text-xl font-bold text-gray-900 mb-2">
+              <h2 className="text-title font-bold text-gray-900 mb-2">
                 Service not available in your city
               </h2>
               <p className="text-gray-500 max-w-xs mx-auto mb-8 font-medium">
@@ -762,7 +769,7 @@ const Home = () => {
 
               {/* 7. How It Works */}
               {homeContent?.howItWorks?.isActive && (
-                <div className="relative z-10 mt-2">
+                <div className="relative z-10">
                   <Suspense fallback={<div className="h-40 bg-slate-50 animate-pulse rounded-2xl mx-4" />}>
                     <HowItWorks 
                       data={{
@@ -802,7 +809,7 @@ const Home = () => {
 
               {/* 7. Extended Service Categories (Digital First) */}
               {homeContent?.isCategorySectionsVisible !== false && (homeContent?.categorySections || []).sort((a,b) => (a.order||0) - (b.order||0)).map((section, idx) => (
-                <div key={section.id || idx} className="relative z-10 mt-6 mb-4">
+                <div key={section.id || idx} className="relative z-10">
                   <Suspense fallback={<div className="h-40 bg-gray-50 animate-pulse rounded-2xl mx-4" />}>
                     <ExtendedServiceCategories 
                       categories={(section.cards || []).map(c => ({
@@ -817,7 +824,7 @@ const Home = () => {
               ))}
 
               {/* Popular Brands We Service (Moved to bottom) */}
-              <section className="relative z-10 mt-6 mb-4">
+              <section className="relative z-10">
                 <Suspense fallback={<div className="h-24 bg-gray-50 animate-pulse rounded-xl mx-4" />}>
                   <PopularBrandsWeService 
                     brands={popularBrands} 
@@ -830,7 +837,7 @@ const Home = () => {
 
               {/* Recent Bookings for Authenticated Users */}
               {localStorage.getItem('token') && (
-                <section className="relative z-10 mt-2 mb-6">
+                <section className="relative z-10">
                   <Suspense fallback={null}>
                     <RecentBookings />
                   </Suspense>
@@ -899,6 +906,17 @@ const Home = () => {
         )}
       </Suspense>
 
+      <LocationSheet
+        isOpen={isLocationSheetOpen}
+        onClose={() => setIsLocationSheetOpen(false)}
+        currentAddress={address}
+        onSelect={handleSheetSelect}
+        onAddNew={() => {
+          setIsLocationSheetOpen(false);
+          setIsAddressModalOpen(true);
+        }}
+      />
+
       {/* Address Selection Modal */}
       <Suspense fallback={null}>
         {isAddressModalOpen && (
@@ -907,7 +925,8 @@ const Home = () => {
             onClose={() => setIsAddressModalOpen(false)}
             houseNumber={houseNumber}
             onHouseNumberChange={setHouseNumber}
-            onSave={handleAddressSave}
+            onSave={handleNewAddress}
+            askLabel
           />
         )}
       </Suspense>

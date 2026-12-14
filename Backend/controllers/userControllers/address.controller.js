@@ -1,9 +1,12 @@
 const Address = require('../../models/Address');
+const { importProfileAddresses } = require('../../utils/importProfileAddresses');
 
 // Get all active addresses for logged-in user
 exports.getAddresses = async (req, res) => {
   try {
     const userId = req.user.id || req.user._id;
+    // A failed import must not hide the addresses already saved
+    await importProfileAddresses(userId).catch(err => console.error('Address import failed:', err.message));
     const addresses = await Address.find({ userId, isActive: true }).sort({ isDefault: -1, createdAt: -1 });
     res.status(200).json({ success: true, data: addresses });
   } catch (error) {
@@ -15,7 +18,7 @@ exports.getAddresses = async (req, res) => {
 exports.createAddress = async (req, res) => {
   try {
     const userId = req.user.id || req.user._id;
-    const { label, fullAddress, street, area, city, state, pincode, latitude, longitude, isDefault } = req.body;
+    const { label, houseNumber, fullAddress, street, area, city, state, pincode, latitude, longitude, isDefault } = req.body;
 
     if (!fullAddress || !city || !state || !pincode || latitude === undefined || longitude === undefined) {
       return res.status(400).json({ success: false, message: 'Missing required address fields' });
@@ -33,6 +36,7 @@ exports.createAddress = async (req, res) => {
     const newAddress = await Address.create({
       userId,
       label: label || 'Home',
+      houseNumber: houseNumber || '',
       fullAddress,
       street: street || '',
       area: area || '',
@@ -55,7 +59,7 @@ exports.updateAddress = async (req, res) => {
   try {
     const userId = req.user.id || req.user._id;
     const { id } = req.params;
-    const { label, fullAddress, street, area, city, state, pincode, latitude, longitude, isDefault } = req.body;
+    const { label, houseNumber, fullAddress, street, area, city, state, pincode, latitude, longitude, isDefault } = req.body;
 
     const address = await Address.findOne({ _id: id, userId, isActive: true });
     if (!address) {
@@ -67,6 +71,7 @@ exports.updateAddress = async (req, res) => {
     }
 
     address.label = label || address.label;
+    address.houseNumber = houseNumber !== undefined ? houseNumber : address.houseNumber;
     address.fullAddress = fullAddress || address.fullAddress;
     address.street = street !== undefined ? street : address.street;
     address.area = area !== undefined ? area : address.area;

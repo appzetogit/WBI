@@ -12,6 +12,11 @@ const addressSchema = new mongoose.Schema({
     required: [true, 'Label is required'],
     default: 'Home' // e.g. Home, Work, Other, etc.
   },
+  // Flat / office number, also included at the start of fullAddress
+  houseNumber: {
+    type: String,
+    default: ''
+  },
   fullAddress: {
     type: String,
     required: [true, 'Full address is required']
