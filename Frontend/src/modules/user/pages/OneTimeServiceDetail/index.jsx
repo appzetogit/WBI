@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiChevronLeft, FiChevronDown, FiHeart, FiClock, FiCheck, FiX, FiSearch, FiAlertCircle } from 'react-icons/fi';
+import BrandSheet from '../../components/common/BrandSheet';
+import { recall, remember } from '../../services/bookingMemory';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
 import SectionHeading from '../Home/components/SectionHeading';
@@ -84,10 +86,16 @@ const OneTimeServiceDetail = () => {
 
   // View All Modal
   const [showAllBrands, setShowAllBrands] = useState(false);
-  const [brandSearch, setBrandSearch] = useState('');
 
   // Auto-expand ref
   const textareaRef = useRef(null);
+  // Set once saved choices are back, so the empty first render cannot overwrite them
+  const restoredSlug = useRef(null);
+
+  useEffect(() => {
+    if (loading || restoredSlug.current !== slug) return;
+    remember(slug, 'service', { brand: selectedBrand, issueIds: selectedIssues, customText });
+  }, [loading, slug, selectedBrand, selectedIssues, customText]);
 
   useEffect(() => {
     fetchData();
@@ -132,6 +140,25 @@ const OneTimeServiceDetail = () => {
         setSelectedIssues(['other']);
       }
 
+      // Bring back what was picked here before
+      const saved = recall(slug, 'service');
+      const savedBrand = saved.brand && (saved.brand._id === 'other'
+        ? saved.brand
+        : (detailRes.data.brands || []).find(b => b._id === saved.brand._id));
+      let available = problemsData;
+      if (savedBrand && savedBrand._id !== 'other') {
+        const res = await api.get(`/one-time-services/${srv._id}/problems?brandId=${savedBrand._id}`).catch(() => null);
+        if (res?.data?.success) {
+          available = res.data.data || [];
+          setIssues(available);
+        }
+      }
+      const savedIssues = (saved.issueIds || []).filter(id => id === 'other' || available.some(i => i._id === id));
+      setSelectedBrand(savedBrand || null);
+      if (savedIssues.length > 0) setSelectedIssues(savedIssues);
+      setCustomText(saved.customText || '');
+      restoredSlug.current = slug;
+
       // Fetch Wishlist status (if logged in, fail silently if guest)
       try {
         const favRes = await api.get(`/users/one-time-services/${srv._id}/wishlist-status`);
@@ -147,6 +174,9 @@ const OneTimeServiceDetail = () => {
         startingPrice: srv.startingPrice || 299,
         estimatedTime: srv.estimatedTime || '45-60 mins'
       });
+      if (savedBrand || savedIssues.length > 0) {
+        fetchEstimate(srv._id, savedBrand?._id, savedIssues, srv);
+      }
 
     } catch (err) {
       console.error('Error fetching service detail dataset:', err);
@@ -179,7 +209,7 @@ const OneTimeServiceDetail = () => {
     }
   };
 
-  const fetchEstimate = async (serviceId, brandId, selectedIssueIds) => {
+  const fetchEstimate = async (serviceId, brandId, selectedIssueIds, current = service) => {
     try {
       let url = `/one-time-services/${serviceId}/estimate?`;
       if (brandId && brandId !== 'other') url += `brandId=${brandId}&`;
@@ -193,8 +223,8 @@ const OneTimeServiceDetail = () => {
       if (res.data.success) {
         const { startingPrice, estimatedDurationMins } = res.data.data;
         setEstimate({
-          startingPrice: startingPrice || service.startingPrice || 299,
-          estimatedTime: estimatedDurationMins ? `${estimatedDurationMins} mins` : (service.estimatedTime || '45-60 mins')
+          startingPrice: startingPrice || current.startingPrice || 299,
+          estimatedTime: estimatedDurationMins ? `${estimatedDurationMins} mins` : (current.estimatedTime || '45-60 mins')
         });
       }
     } catch (err) {
@@ -270,11 +300,6 @@ const OneTimeServiceDetail = () => {
 
     navigate(`/user/service/${slug}/packages?${brandParam}${issueIdsParam}${customTextParam}`);
   };
-
-  // Filtered brands for "View all" search
-  const filteredBrands = brands.filter(b => 
-    b.brandName.toLowerCase().includes(brandSearch.toLowerCase())
-  );
 
   // Validate state to toggle Continue
   const needsBrand = Boolean(service?.requiresBrand && brands.length > 0 && !selectedBrand);
@@ -505,79 +530,13 @@ const OneTimeServiceDetail = () => {
       </div>
 
       {/* View All Brands Modal Bottom Sheet */}
-      <AnimatePresence>
-        {showAllBrands && (
-          <div className="fixed inset-0 z-50 overflow-hidden flex items-end justify-center">
-            {/* Overlay */}
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-black/40 backdrop-blur-xs" 
-              onClick={() => setShowAllBrands(false)} 
-            />
-            {/* Sheet */}
-            <motion.div 
-              initial={{ translateY: '100%' }}
-              animate={{ translateY: '0%' }}
-              exit={{ translateY: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="relative bg-white rounded-t-3xl w-full max-w-[480px] h-[70vh] flex flex-col shadow-2xl z-10"
-            >
-              <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-                <h3 className="text-title font-bold text-[#0F172A]">Select brand</h3>
-                <button 
-                  onClick={() => setShowAllBrands(false)} 
-                  aria-label="Close"
-                  className="p-2 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-gray-50 transition-colors"
-                >
-                  <FiX size={18} />
-                </button>
-              </div>
-
-              {/* Search input in modal */}
-              <div className="px-5 py-3 border-b border-gray-100">
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder="Search brands..."
-                    value={brandSearch}
-                    onChange={(e) => setBrandSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-100 focus:border-[#10AFA5] rounded-xl text-body font-semibold outline-none transition-all"
-                  />
-                  <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={14} />
-                </div>
-              </div>
-
-              {/* Brand list, with Others always last */}
-              <div className="flex-1 overflow-y-auto px-3 py-2">
-                {[...filteredBrands, { _id: 'other', brandName: 'Others' }].map(br => {
-                  const isSelected = selectedBrand?._id === br._id;
-                  return (
-                    <button
-                      key={br._id}
-                      onClick={() => {
-                        handleBrandSelect(br);
-                        setShowAllBrands(false);
-                        setBrandSearch('');
-                      }}
-                      className={`w-full h-12 px-3 rounded-xl flex items-center gap-3 text-left transition-colors ${
-                        isSelected ? 'bg-[#F0FDFA]' : 'hover:bg-gray-50'
-                      }`}
-                    >
-                      {br.logo && <img src={br.logo} alt="" className="h-5 w-5 object-contain" />}
-                      <span className={`flex-1 truncate text-card ${isSelected ? 'font-bold text-[#10AFA5]' : 'font-medium text-[#0F172A]'}`}>
-                        {br.brandName}
-                      </span>
-                      {isSelected && <FiCheck className="w-4 h-4 text-[#10AFA5]" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      <BrandSheet
+        open={showAllBrands}
+        brands={brands}
+        selectedId={selectedBrand?._id}
+        onSelect={handleBrandSelect}
+        onClose={() => setShowAllBrands(false)}
+      />
     </div>
   );
 };

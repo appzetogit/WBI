@@ -102,7 +102,7 @@ const MostBookedServices = React.memo(({ services, onServiceClick, onAddClick, o
                 }}
                 className="px-2.5 py-1 rounded-lg bg-[#F0FDFA] text-[#10AFA5] hover:bg-[#10AFA5] hover:text-white border border-[#10AFA5]/30 text-caption font-bold transition-all shrink-0 active:scale-95 shadow-xs"
               >
-                ADD
+                Book
               </button>
             </div>
           </div>

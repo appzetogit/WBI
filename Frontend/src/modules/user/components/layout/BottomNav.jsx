@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { FiHome, FiTag, FiShoppingCart, FiUser, FiTrash2, FiCalendar, FiMessageSquare, FiGrid } from 'react-icons/fi';
 import { HiHome, HiTag, HiShoppingCart, HiUser, HiTrash, HiCalendar, HiViewGrid } from 'react-icons/hi';
 import { motion, AnimatePresence , useScroll, useMotionValueEvent } from 'framer-motion';
-import { useCart } from '../../../../context/CartContext';
 
 // Colorful theme for each nav item
 const navItemColors = {
@@ -43,7 +42,6 @@ const BottomNav = React.memo(() => {
   const navigate = useNavigate();
   const location = useLocation();
   const navRef = useRef(null);
-  const { cartCount } = useCart();
 
   // Hide-on-scroll removed to fix empty bottom space issue
 
@@ -51,15 +49,13 @@ const BottomNav = React.memo(() => {
     { id: 'home', label: 'Home', icon: FiHome, filledIcon: HiHome, path: '/user' },
     { id: 'bookings', label: 'Bookings', icon: FiCalendar, filledIcon: HiCalendar, path: '/user/my-bookings' },
     { id: 'services', label: 'Services', icon: FiGrid, filledIcon: HiViewGrid, path: '/user/services' },
-    { id: 'cart', label: 'Cart', icon: FiShoppingCart, filledIcon: HiShoppingCart, path: '/user/cart', badgeCount: cartCount },
     { id: 'account', label: 'Account', icon: FiUser, filledIcon: HiUser, path: '/user/account' },
-  ], [cartCount]);
+  ], []);
 
   const getActiveTab = () => {
     if (location.pathname === '/user' || location.pathname === '/user/') return 'home';
     if (location.pathname.includes('/my-bookings')) return 'bookings';
     if (location.pathname.includes('/services')) return 'services';
-    if (location.pathname.includes('/cart')) return 'cart';
     if (location.pathname.includes('/account')) return 'account';
     return 'home';
   };

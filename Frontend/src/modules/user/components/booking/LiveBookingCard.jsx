@@ -8,7 +8,7 @@ import RatingModal from './RatingModal';
 import { toast } from 'react-hot-toast';
 import { useSocket } from '../../../../context/SocketContext';
 
-const LiveBookingCard = ({ hasBottomNav }) => {
+const LiveBookingCard = ({ hasBottomNav, hasCartBar }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const socket = useSocket();
@@ -180,7 +180,7 @@ const LiveBookingCard = ({ hasBottomNav }) => {
             navigate(`/user/booking/${activeBooking._id || activeBooking.id}`);
           }
         }}
-        className={`fixed ${hasBottomNav ? 'bottom-24' : 'bottom-6'} left-4 right-4 z-50`}
+        className={`fixed ${hasCartBar ? (hasBottomNav ? 'bottom-40' : 'bottom-24') : (hasBottomNav ? 'bottom-24' : 'bottom-6')} left-4 right-4 z-50`}
       >
         <div className="bg-white rounded-2xl shadow-2xl border border-gray-100 p-4 flex items-center gap-4 relative overflow-hidden cursor-pointer active:scale-95 transition-transform group">
 

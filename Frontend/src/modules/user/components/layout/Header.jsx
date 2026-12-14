@@ -5,13 +5,13 @@ import { FiBell, FiShoppingCart, FiBookmark } from 'react-icons/fi';
 import LocationSelector from '../common/LocationSelector';
 import { animateLogo } from '../../../../utils/gsapAnimations';
 import { useCity } from '../../../../context/CityContext';
-import { useCart } from '../../../../context/CartContext';
+import { itemCount, useBookingCarts } from '../../services/bookingCart';
 import CitySelectorModal from '../common/CitySelectorModal';
 
 const Header = ({ location, onLocationClick }) => {
   const logoRef = useRef(null);
   const { currentCity } = useCity();
-  const { cartCount } = useCart();
+  const cartCount = useBookingCarts().reduce((sum, cart) => sum + itemCount(cart), 0);
   const [isCityModalOpen, setIsCityModalOpen] = React.useState(false);
   const navigate = useNavigate();
 

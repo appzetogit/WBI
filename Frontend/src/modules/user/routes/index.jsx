@@ -3,6 +3,8 @@ import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import AnimatedPage from '../../../components/common/AnimatedPage';
 import BottomNav from '../components/layout/BottomNav';
+import CartBar from '../components/common/CartBar';
+import { useBookingCarts } from '../services/bookingCart';
 import Footer from '../components/layout/Footer';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 import ScrollManager from '../components/common/ScrollManager';
@@ -61,7 +63,8 @@ const lazyLoad = (importFunc) => {
 // Convert to lazy imports for bundle size reduction (cuts initial load time by 60-70%)
 const Home = lazyLoad(() => import('../pages/Home'));
 const Services = lazyLoad(() => import('../pages/Services'));
-const Cart = lazyLoad(() => import('../pages/Cart'));
+const BookingCart = lazyLoad(() => import('../pages/BookingCart'));
+const BookingCheckout = lazyLoad(() => import('../pages/BookingCart/Checkout'));
 const OneTimeServiceCheckout = lazyLoad(() => import('../pages/OneTimeServiceCheckout'));
 const OneTimeServiceSchedule = lazyLoad(() => import('../pages/OneTimeServiceSchedule'));
 const MyBookings = lazyLoad(() => import('../pages/MyBookings'));
@@ -153,8 +156,15 @@ const UserRoutes = () => {
   // useAppNotifications('user');
 
   // Pages where BottomNav should be shown
-  const bottomNavPages = ['/user', '/user/', '/user/home', '/user/my-bookings', '/user/scrap', '/user/services', '/user/cart', '/user/account', '/user/calendar', '/user/inbox'];
+  const bottomNavPages = ['/user', '/user/', '/user/home', '/user/my-bookings', '/user/scrap', '/user/services', '/user/account', '/user/calendar', '/user/inbox'];
   const shouldShowBottomNav = bottomNavPages.includes(location.pathname);
+
+  // The "View cart" strip follows the customer while they browse
+  const carts = useBookingCarts();
+  const shouldShowCartBar = carts.length > 0 && (
+    ['/user', '/user/', '/user/home', '/user/services'].includes(location.pathname) ||
+    location.pathname.startsWith('/user/categories/')
+  );
 
   // Check if we hide the live booking card (e.g. if we are on the specific booking details or track page)
   const isBookingDetailsPage = location.pathname.match(/^\/user\/booking\/[a-zA-Z0-9]+(\/track)?$/) || location.pathname.includes('/technician-found');
@@ -170,7 +180,7 @@ const UserRoutes = () => {
       {/* Mobile App Container Wrapper for Desktop */}
       <div className="mx-auto w-full max-w-[480px] bg-[#F8FCFC] min-h-screen relative shadow-[0_0_40px_rgba(0,0,0,0.08)] overflow-x-clip flex flex-col">
         {/* Main content area - leaves space for bottom nav when needed */}
-        <div className={`flex-1 ${shouldShowBottomNav ? "pb-24" : ""}`}>
+        <div className={`flex-1 ${shouldShowCartBar ? (shouldShowBottomNav ? "pb-40" : "pb-20") : (shouldShowBottomNav ? "pb-24" : "")}`}>
           <Suspense fallback={<LoadingFallback />}>
             <AnimatePresence mode="wait">
             <Routes location={location || undefined}>
@@ -198,7 +208,8 @@ const UserRoutes = () => {
               {/* No referral program exists yet */}
               <Route path="/rewards" element={<Navigate to="/user" replace />} />
               <Route path="/account" element={<AnimatedPage><ProtectedRoute userType="user"><Account /></ProtectedRoute></AnimatedPage>} />
-              <Route path="/cart" element={<AnimatedPage><ProtectedRoute userType="user"><Cart /></ProtectedRoute></AnimatedPage>} />
+              <Route path="/cart" element={<AnimatedPage><ProtectedRoute userType="user"><BookingCart /></ProtectedRoute></AnimatedPage>} />
+              <Route path="/cart/:slug" element={<AnimatedPage><ProtectedRoute userType="user"><BookingCheckout /></ProtectedRoute></AnimatedPage>} />
               <Route path="/checkout" element={<AnimatedPage><ProtectedRoute userType="user"><Checkout /></ProtectedRoute></AnimatedPage>} />
               <Route path="/my-bookings" element={<AnimatedPage><ProtectedRoute userType="user"><MyBookings /></ProtectedRoute></AnimatedPage>} />
               <Route path="/bookings" element={<Navigate to="/user/my-bookings" replace />} />
@@ -267,7 +278,8 @@ const UserRoutes = () => {
         </div>
 
         {/* These components are OUTSIDE Suspense so they persist during page loads */}
-        {!isBookingDetailsPage && !isBookingConfirmationPage && !isPublicPage && <LiveBookingCard hasBottomNav={shouldShowBottomNav} />}
+        {!isBookingDetailsPage && !isBookingConfirmationPage && !isPublicPage && <LiveBookingCard hasBottomNav={shouldShowBottomNav} hasCartBar={shouldShowCartBar} />}
+        {shouldShowCartBar && <CartBar aboveNav={shouldShowBottomNav} />}
         {shouldShowBottomNav && <BottomNav />}
         {/* Footer hidden temporarily as requested */}
         {/* {(location.pathname === '/user' || location.pathname === '/user/') && <Footer />} */}

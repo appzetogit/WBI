@@ -46,7 +46,7 @@ const DebugConsole = () => {
         drag
         dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-32 right-6 z-[9999] w-12 h-12 bg-gray-900 text-white rounded-full flex items-center justify-center shadow-2xl border-2 border-white/20 active:scale-90"
+        className="fixed bottom-48 right-6 z-[9999] w-12 h-12 bg-gray-900 text-white rounded-full flex items-center justify-center shadow-2xl border-2 border-white/20 active:scale-90"
         title="Open Debug Console"
       >
         <FiTerminal size={20} />

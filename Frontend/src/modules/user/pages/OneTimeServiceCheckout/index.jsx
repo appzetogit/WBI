@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FiChevronLeft, FiMapPin, FiCalendar, FiClock, FiCheck, FiX, FiSearch, FiHome, FiBriefcase, FiFlag } from 'react-icons/fi';
+import { FiChevronLeft, FiMapPin, FiCalendar, FiClock, FiX, FiPlus, FiSearch, FiHome, FiBriefcase, FiFlag } from 'react-icons/fi';
 import { GoogleMap, Marker, Autocomplete, useJsApiLoader } from '@react-google-maps/api';
+import BookingSteps from '../../components/common/BookingSteps';
+import { bookingService, recall, remember } from '../../services/bookingMemory';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
 import flutterBridge from '../../../../utils/flutterBridge';
@@ -40,7 +42,7 @@ const OneTimeServiceCheckout = () => {
   const [selectedAddress, setSelectedAddress] = useState(null);
 
   // Booking Choice
-  const [bookingType, setBookingType] = useState('now'); // 'now' | 'scheduled'
+  const [bookingType, setBookingType] = useState(() => recall(bookingService(), 'address').bookingType || 'now'); // 'now' | 'scheduled'
 
   // Modal Control States
   const [showAddressSheet, setShowAddressSheet] = useState(false);
@@ -154,6 +156,12 @@ const OneTimeServiceCheckout = () => {
     fetchAddresses();
   }, [draftId]);
 
+  useEffect(() => {
+    // A failed address load must not overwrite what was picked earlier
+    if (loading || apiFailed) return;
+    remember(bookingService(), 'address', { addressId: selectedAddress?._id, bookingType });
+  }, [loading, apiFailed, selectedAddress, bookingType]);
+
   const fetchAddresses = async () => {
     try {
       setLoading(true);
@@ -162,8 +170,9 @@ const OneTimeServiceCheckout = () => {
       if (res.data.success) {
         const addrList = res.data.data;
         setAddresses(addrList);
-        // Preselect only the address the user marked as default; otherwise they choose
-        setSelectedAddress(addrList.find((a) => a.isDefault) || null);
+        // The one picked earlier, else the default; otherwise they choose
+        const { addressId } = recall(bookingService(), 'address');
+        setSelectedAddress(addrList.find((a) => a._id === addressId) || addrList.find((a) => a.isDefault) || null);
       } else {
         setApiFailed(true);
       }
@@ -241,7 +250,11 @@ const OneTimeServiceCheckout = () => {
 
       const city = getComponent('locality') || getComponent('administrative_area_level_2') || '';
       const state = getComponent('administrative_area_level_1') || '';
-      const pincode = getComponent('postal_code') || '';
+      const pincode = getComponent('postal_code') || addAddressFull.match(/\b\d{6}\b/)?.[0] || '';
+      if (!city || !state || !pincode) {
+        toast.error('Move the pin to a more exact spot so we get the pincode');
+        return;
+      }
       const street = getComponent('route') || getComponent('sublocality') || '';
 
       let finalLabel = addAddressLabel;
@@ -264,9 +277,10 @@ const OneTimeServiceCheckout = () => {
         fullAddress: constructedFullAddress,
         street: street || addAddressLandmark || '',
         area: addAddressLandmark || '',
-        city: city || 'Indore',
-        state: state || 'Madhya Pradesh',
-        pincode: pincode || '452001',
+        houseNumber: addAddressFlat.trim(),
+        city,
+        state,
+        pincode,
         latitude: addAddressMarker.lat,
         longitude: addAddressMarker.lng,
         isDefault: addresses.length === 0
@@ -375,43 +389,14 @@ const OneTimeServiceCheckout = () => {
   return (
     <div className="bg-[#F8FCFC] min-h-screen pb-36 relative">
       
-      {/* Centered Page Title in dark/header element style */}
-      <header className="pt-6 pb-2 text-center sticky top-0 bg-[#F8FCFC]/90 backdrop-blur-md z-10">
-        <h1 className="text-[14px] font-black text-gray-850 tracking-tight">3. Address & Schedule</h1>
+      <header className="h-14 px-4 flex items-center gap-2 sticky top-0 z-10 bg-white">
+        <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="p-2 -ml-2 text-[#0F172A]">
+          <FiChevronLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-title font-bold text-[#0F172A]">Address & time</h1>
       </header>
-
-      {/* 4-Step Stepper */}
-      <div className="px-5 py-4 bg-white">
-        <div className="flex items-center justify-between px-2">
-          {/* Step 1: Service */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-7 h-7 rounded-full bg-[#10AFA5] flex items-center justify-center text-white text-xs font-bold shadow-xs">✓</div>
-            <span className="text-[9px] text-[#10AFA5] font-semibold">Service</span>
-          </div>
-          <div className="flex-1 h-[2px] bg-[#10AFA5] mx-2 mb-4"></div>
-
-          {/* Step 2: Address & Time */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-7 h-7 rounded-full bg-[#10AFA5] flex items-center justify-center text-white text-xs font-bold shadow-md shadow-[#10AFA5]/25">
-              <FiMapPin className="w-3.5 h-3.5" />
-            </div>
-            <span className="text-[9px] text-[#10AFA5] font-black uppercase tracking-wider">Address & Time</span>
-          </div>
-          <div className="flex-1 h-[2px] bg-gray-250 mx-2 mb-4"></div>
-
-          {/* Step 3: Review */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-7 h-7 rounded-full bg-white border border-gray-250 flex items-center justify-center text-gray-350 text-xs font-bold">3</div>
-            <span className="text-[9px] text-gray-400 font-semibold">Review</span>
-          </div>
-          <div className="flex-1 h-[2px] bg-gray-250 mx-2 mb-4"></div>
-
-          {/* Step 4: Payment */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-7 h-7 rounded-full bg-white border border-gray-250 flex items-center justify-center text-gray-350 text-xs font-bold">4</div>
-            <span className="text-[9px] text-gray-400 font-semibold">Payment</span>
-          </div>
-        </div>
+      <div className="bg-white border-b border-slate-100">
+        <BookingSteps current={1} />
       </div>
 
       {/* Form Fields */}
@@ -419,7 +404,7 @@ const OneTimeServiceCheckout = () => {
         
         {/* Delivery Address Section */}
         <div className="space-y-3">
-          <span className="text-xs font-black text-gray-800 uppercase tracking-wide">Delivery Address</span>
+          <h2 className="text-card font-bold text-[#0F172A]">Delivery address</h2>
 
           {apiFailed ? (
             <div className="bg-white rounded-3xl border border-red-100 p-5 text-center space-y-3 shadow-xs">
@@ -430,18 +415,22 @@ const OneTimeServiceCheckout = () => {
               </div>
             </div>
           ) : addresses.length === 0 ? (
-            <div className="bg-white rounded-3xl border border-gray-100 p-6 text-center space-y-4 shadow-2xs">
-              <p className="text-xs text-gray-400 font-bold">No saved addresses found</p>
-              <button 
-                onClick={() => {
-                  handleLoadCurrentLocation();
-                  setShowAddAddressModal(true);
-                }}
-                className="px-5 py-3 bg-[#10AFA5] hover:bg-[#0E9D94] text-white font-black text-[11px] rounded-2xl uppercase tracking-wider active:scale-95 transition-all"
-              >
-                + Add Address
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                handleLoadCurrentLocation();
+                setShowAddAddressModal(true);
+              }}
+              className="w-full rounded-2xl border border-dashed border-[#10AFA5] bg-white p-4 flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
+            >
+              <span className="w-10 h-10 rounded-full bg-[#10AFA5]/10 text-[#10AFA5] flex items-center justify-center shrink-0">
+                <FiPlus className="w-5 h-5" />
+              </span>
+              <span>
+                <span className="block text-card font-bold text-[#0F172A]">Add address</span>
+                <span className="block text-caption text-slate-500">Where should the professional come?</span>
+              </span>
+            </button>
           ) : !selectedAddress ? (
             <div className="bg-white rounded-3xl border border-gray-100 p-5 space-y-4 shadow-2xs">
               <p className="text-[11px] text-[#10AFA5] font-extrabold uppercase tracking-wider">Please select a delivery address:</p>
@@ -484,16 +473,16 @@ const OneTimeServiceCheckout = () => {
               {/* Address info header */}
               <div className="p-4 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-gray-850">{selectedAddress.label}</span>
+                  <span className="text-card font-bold text-[#0F172A]">{selectedAddress.label}</span>
                   <button 
                     onClick={() => setShowAddressSheet(true)}
-                    className="text-[11px] font-black text-[#10AFA5] uppercase tracking-wider active:scale-95 transition-all"
+                    className="text-body font-bold text-[#10AFA5] active:scale-95 transition-all"
                   >
                     Change
                   </button>
                 </div>
                 
-                <p className="text-[11px] text-gray-400 font-semibold leading-relaxed pr-8">
+                <p className="text-body text-slate-500 pr-8">
                   {selectedAddress.fullAddress}
                 </p>
               </div>
@@ -549,62 +538,32 @@ const OneTimeServiceCheckout = () => {
 
         {/* Section 2: Booking Type Selector */}
         <div className="space-y-3">
-          <span className="text-xs font-black text-gray-800 uppercase tracking-wide">Booking Type</span>
+          <h2 className="text-card font-bold text-[#0F172A]">When do you need it?</h2>
           
-          <div className="flex flex-col gap-3">
-            {/* Book Now Option */}
-            <div 
-              onClick={() => setBookingType('now')}
-              className={`p-4 rounded-3xl border transition-all cursor-pointer flex items-center justify-between ${
-                bookingType === 'now' 
-                  ? 'bg-[#F0FDFA]/50 border-[#10AFA5] shadow-xs' 
-                  : 'bg-white border-gray-100 hover:border-gray-200'
-              }`}
-            >
-              <div className="flex items-center gap-4 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center border border-gray-100 shrink-0">
-                  <FiClock className={`w-5 h-5 ${bookingType === 'now' ? 'text-[#10AFA5]' : 'text-gray-400'}`} />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-xs font-black text-gray-850 leading-tight">Book Now</h3>
-                  <p className="text-[10px] text-gray-400 font-semibold leading-normal mt-0.5">
-                    Get expert at your location ASAP
-                  </p>
-                </div>
-              </div>
-              <div className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-all ${
-                bookingType === 'now' ? 'bg-[#10AFA5] border-[#10AFA5] text-white' : 'border-gray-200 bg-white'
-              }`}>
-                {bookingType === 'now' && <FiCheck className="w-3 h-3 stroke-[3]" />}
-              </div>
-            </div>
-
-            {/* Schedule for Later Option */}
-            <div 
-              onClick={() => setBookingType('scheduled')}
-              className={`p-4 rounded-3xl border transition-all cursor-pointer flex items-center justify-between ${
-                bookingType === 'scheduled' 
-                  ? 'bg-[#F0FDFA]/50 border-[#10AFA5] shadow-xs' 
-                  : 'bg-white border-gray-100 hover:border-gray-200'
-              }`}
-            >
-              <div className="flex items-center gap-4 min-w-0 flex-1">
-                <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center border border-gray-100 shrink-0">
-                  <FiCalendar className={`w-5 h-5 ${bookingType === 'scheduled' ? 'text-[#10AFA5]' : 'text-gray-400'}`} />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-xs font-black text-gray-850 leading-tight">Schedule for Later</h3>
-                  <p className="text-[10px] text-gray-400 font-semibold leading-normal mt-0.5">
-                    Choose date & time
-                  </p>
-                </div>
-              </div>
-              <div className={`w-5 h-5 rounded-full flex items-center justify-center border shrink-0 transition-all ${
-                bookingType === 'scheduled' ? 'bg-[#10AFA5] border-[#10AFA5] text-white' : 'border-gray-200 bg-white'
-              }`}>
-                {bookingType === 'scheduled' && <FiCheck className="w-3 h-3 stroke-[3]" />}
-              </div>
-            </div>
+          <div className="space-y-2" role="radiogroup" aria-label="Booking time">
+            {[
+              { id: 'now', icon: FiClock, title: 'Book now', note: 'As soon as possible' },
+              { id: 'scheduled', icon: FiCalendar, title: 'Schedule for later', note: 'Choose date and time' }
+            ].map(({ id, icon: Icon, title, note }) => {
+              const chosen = bookingType === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={chosen}
+                  onClick={() => setBookingType(id)}
+                  className={`w-full p-3 rounded-2xl border bg-white flex items-center gap-3 text-left ${chosen ? 'border-[#10AFA5]' : 'border-slate-200'}`}
+                >
+                  <Icon className={`w-5 h-5 shrink-0 ${chosen ? 'text-[#10AFA5]' : 'text-slate-400'}`} />
+                  <span className="flex-1">
+                    <span className="block text-card font-bold text-[#0F172A]">{title}</span>
+                    <span className="block text-caption text-slate-500">{note}</span>
+                  </span>
+                  <span className={`w-5 h-5 rounded-full shrink-0 ${chosen ? 'border-[6px] border-[#10AFA5]' : 'border border-slate-300'}`} />
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -614,16 +573,20 @@ const OneTimeServiceCheckout = () => {
         <button
           onClick={handleContinue}
           disabled={!selectedAddress || isSubmitting}
-          className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2 ${
+          className={`w-full h-12 rounded-2xl text-card font-bold flex items-center justify-center gap-2 ${
             !selectedAddress || isSubmitting
-              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-              : 'bg-[#10AFA5] shadow-md shadow-[#10AFA5]/15 active:scale-[0.98]'
+              ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+              : 'bg-[#10AFA5] text-white shadow-md shadow-[#10AFA5]/15 active:scale-[0.98]'
           }`}
         >
           {isSubmitting ? (
             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-          ) : (
+          ) : selectedAddress ? (
             'Continue'
+          ) : addresses.length ? (
+            'Select an address to continue'
+          ) : (
+            'Add an address to continue'
           )}
         </button>
       </div>
@@ -900,13 +863,13 @@ const OneTimeServiceCheckout = () => {
             <button
               onClick={handleSaveAddress}
               disabled={!addAddressFull}
-              className={`w-full py-4 rounded-2xl font-black text-xs uppercase tracking-wider text-white transition-all flex items-center justify-center gap-2 ${
+              className={`w-full h-12 rounded-2xl text-card font-bold flex items-center justify-center gap-2 ${
                 !addAddressFull
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  : 'bg-[#10AFA5] shadow-md shadow-[#10AFA5]/15 active:scale-[0.98]'
+                  ? 'bg-slate-200 text-slate-500 cursor-not-allowed'
+                  : 'bg-[#10AFA5] text-white shadow-md shadow-[#10AFA5]/15 active:scale-[0.98]'
               }`}
             >
-              Verify & Save Address
+              {addAddressFull ? 'Save address' : 'Pick a location on the map'}
             </button>
           </footer>
         </div>

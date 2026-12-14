@@ -130,7 +130,7 @@ const DetailedServiceCard = memo(({ image, title, rating, reviews, price, origin
               if (onAddClick) onAddClick();
             }}
           >
-            ADD
+            Book
           </button>
         </div>
       </div>

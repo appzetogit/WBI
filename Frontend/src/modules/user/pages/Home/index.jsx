@@ -87,7 +87,7 @@ const Home = () => {
   const [detectedCityName, setDetectedCityName] = useState(localStorage.getItem('currentCity') || null);
 
 
-  const { cartCount, addToCart } = useCart();
+  const { cartCount } = useCart();
   const { currentCity, cities, selectCity, loading: cityLoading } = useCity();
 
   // Clean up legacy storage keys on mount
@@ -531,58 +531,6 @@ const Home = () => {
     }
   };
 
-  const handleAddClick = async (service) => {
-    try {
-      if (service.targetCategoryId) {
-        const cat = categories.find(c => c.id === service.targetCategoryId);
-        if (cat) {
-          handleCategoryClick(cat);
-          return;
-        }
-      }
-
-      if (service.serviceId && service.categoryId) {
-        const cartItemData = {
-          serviceId: service.serviceId,
-          categoryId: service.categoryId,
-          title: service.title,
-          description: service.subtitle || service.description || '',
-          icon: service.image || '',
-          category: service.category || 'Service',
-          price: parseInt(service.price?.toString().replace(/,/g, '') || 0),
-          originalPrice: service.originalPrice ? parseInt(service.originalPrice.toString().replace(/,/g, '')) : null,
-          unitPrice: parseInt(service.price?.toString().replace(/,/g, '') || 0),
-          serviceCount: 1,
-          rating: service.rating || "4.8",
-          reviews: service.reviews || "10k+",
-          vendorId: service.vendorId || null,
-          sectionId: service.sectionId || null // VITAL: Added for plan benefits
-        };
-
-        const response = await addToCart(cartItemData);
-        if (response.success) {
-          toast.success(`${service.title} added to cart!`);
-          navigate('/user/cart');
-        } else {
-          toast.error(response.message || 'Failed to add to cart');
-        }
-      } else {
-        if (service.targetCategoryId) {
-          const cat = categories.find(c => (c.id === service.targetCategoryId || c._id === service.targetCategoryId));
-          if (cat) {
-            handleCategoryClick(cat);
-          } else {
-            toast.error('Unable to add this service to cart.');
-          }
-        } else {
-          toast.error('Unable to add this service to cart.');
-        }
-      }
-    } catch (error) {
-      toast.error('Failed to add to cart. Please try again.');
-    }
-  };
-
   const handleLocationClick = () => {
     setIsLocationSheetOpen(true);
   };
@@ -751,7 +699,7 @@ const Home = () => {
                         slug: item.slug
                       }))}
                       onServiceClick={handleServiceClick}
-                      onAddClick={handleAddClick}
+                      onAddClick={handleServiceClick}
                       onSeeAllClick={() => setIsSearchOpen(true)}
                     />
                   </Suspense>

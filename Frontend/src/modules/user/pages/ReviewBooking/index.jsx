@@ -7,6 +7,9 @@ import styles from './ReviewBooking.module.css';
 import api from '../../../../services/api';
 
 // Using API service instead of raw fetch
+import { bookingService, forgetService } from '../../services/bookingMemory';
+import { removeCart } from '../../services/bookingCart';
+
 const fetchDraft = async (draftId) => {
   const res = await api.get(`/booking-draft/${draftId}/review`);
   return res.data;
@@ -64,6 +67,9 @@ const ReviewBooking = () => {
   const confirmMutation = useMutation({
     mutationFn: confirmBooking,
     onSuccess: (data) => {
+      // Booked, so it is no longer waiting in the cart
+      removeCart(bookingService());
+      forgetService(bookingService());
       if (draft?.bookingType === 'scheduled') {
         navigate(`/user/booking/${data.bookingId}`);
       } else {
@@ -190,8 +196,8 @@ const ReviewBooking = () => {
             <div className={styles.summaryLabel} style={{marginBottom: 8}}>Services</div>
             {draft?.packageIds?.map(pkg => (
               <div key={pkg._id} className={styles.serviceItem}>
-                <span>• {pkg.name}</span>
-                <span>{formatMoney(pkg.price)}</span>
+                <span>• {pkg.name}{pkg.quantity > 1 ? ` × ${pkg.quantity}` : ''}</span>
+                <span>{formatMoney(pkg.price * (pkg.quantity || 1))}</span>
               </div>
             ))}
           </div>

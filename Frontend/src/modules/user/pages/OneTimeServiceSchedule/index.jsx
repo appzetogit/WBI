@@ -1,8 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FiChevronLeft, FiChevronRight, FiInfo, FiCalendar, FiClock } from 'react-icons/fi';
+import BookingSteps from '../../components/common/BookingSteps';
+import { bookingService, recall, remember } from '../../services/bookingMemory';
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
+
+// Calendar day in local time; toISOString() would give the day before in India
+const toDay = (date) => [
+  date.getFullYear(),
+  String(date.getMonth() + 1).padStart(2, '0'),
+  String(date.getDate()).padStart(2, '0')
+].join('-');
 
 const OneTimeServiceSchedule = () => {
   const navigate = useNavigate();
@@ -62,9 +71,11 @@ const OneTimeServiceSchedule = () => {
         const dates = res.data.data.filter(d => d.isAvailable).map(d => new Date(d.date));
         setAvailableDates(dates);
         
-        // Auto-select first date if available
+        // The date and slot picked earlier if still open, else the first date
+        const saved = recall(bookingService(), 'schedule');
+        const savedDate = dates.find(d => toDay(d) === saved.day);
         if (dates.length > 0) {
-          handleDateSelect(dates[0], serviceId);
+          handleDateSelect(savedDate || dates[0], serviceId, savedDate ? saved.slotId : null);
         }
       } else {
         toast.error('Failed to load scheduling dates');
@@ -77,7 +88,7 @@ const OneTimeServiceSchedule = () => {
     }
   };
 
-  const handleDateSelect = async (date, sId = null) => {
+  const handleDateSelect = async (date, sId = null, slotId = null) => {
     setSelectedDate(date);
     setCurrentMonthDate(date);
     setSelectedTime(null);
@@ -86,13 +97,18 @@ const OneTimeServiceSchedule = () => {
     const activeServiceId = sId || draft?.serviceId?._id || draft?.serviceId || '';
     const city = draft?.address?.city || '';
     const pincode = draft?.address?.pincode || '';
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = toDay(date);
 
     setLoadingSlots(true);
     try {
       const res = await api.get(`/users/one-time-bookings/available-slots?date=${dateStr}&serviceId=${activeServiceId}&city=${city}&pincode=${pincode}`);
       if (res.data.success) {
         setTimeSlots(res.data.data);
+        const earlier = res.data.data.find(slot => slot.id === slotId && slot.isAvailable);
+        if (earlier) {
+          setSelectedSlotId(earlier.id);
+          setSelectedTime(earlier.time);
+        }
       }
     } catch (error) {
       console.error('Error fetching slots:', error);
@@ -190,49 +206,14 @@ const OneTimeServiceSchedule = () => {
 
   return (
     <div className="bg-[#F8FCFC] min-h-screen pb-36">
-      {/* Top Header Bar */}
-      <header className="px-4 py-4 flex items-center gap-3 sticky top-0 bg-[#F8FCFC]/90 backdrop-blur-md z-10 border-b border-gray-150/40">
-        <button 
-          onClick={() => navigate(-1)}
-          className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-xs border border-gray-100 active:scale-95 transition-all"
-        >
-          <FiChevronLeft className="w-5 h-5 text-gray-800" />
+      <header className="h-14 px-4 flex items-center gap-2 sticky top-0 z-10 bg-white">
+        <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="p-2 -ml-2 text-[#0F172A]">
+          <FiChevronLeft className="w-5 h-5" />
         </button>
-        <span className="text-xs font-black text-gray-850">Select Date & Time</span>
+        <h1 className="text-title font-bold text-[#0F172A]">Date & time</h1>
       </header>
-
-      {/* Stepper */}
-      <div className="px-5 py-4 bg-white border-b border-gray-100">
-        <div className="flex items-center justify-between px-2">
-          {/* Service */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-7 h-7 rounded-full bg-[#10AFA5] flex items-center justify-center text-white text-xs font-bold shadow-sm">✓</div>
-            <span className="text-[9px] text-[#10AFA5] font-semibold">Service</span>
-          </div>
-          <div className="flex-1 h-[2px] bg-[#10AFA5] mx-2 mb-4"></div>
-
-          {/* Address & Time (Active) */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-7 h-7 rounded-full bg-[#10AFA5] flex items-center justify-center text-white text-xs font-bold shadow-md shadow-[#10AFA5]/20">
-              <FiClock className="w-3.5 h-3.5" />
-            </div>
-            <span className="text-[9px] text-[#10AFA5] font-black uppercase tracking-wider">Address & Time</span>
-          </div>
-          <div className="flex-1 h-[2px] bg-gray-250 mx-2 mb-4"></div>
-
-          {/* Review */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-7 h-7 rounded-full bg-white border border-gray-250 flex items-center justify-center text-gray-350 text-xs font-bold">3</div>
-            <span className="text-[9px] text-gray-400 font-semibold">Review</span>
-          </div>
-          <div className="flex-1 h-[2px] bg-gray-250 mx-2 mb-4"></div>
-
-          {/* Payment */}
-          <div className="flex flex-col items-center gap-1.5 shrink-0">
-            <div className="w-7 h-7 rounded-full bg-white border border-gray-250 flex items-center justify-center text-gray-350 text-xs font-bold">4</div>
-            <span className="text-[9px] text-gray-400 font-semibold">Payment</span>
-          </div>
-        </div>
+      <div className="bg-white border-b border-slate-100">
+        <BookingSteps current={1} />
       </div>
 
       <div className="px-5 pt-6 space-y-6">
@@ -267,7 +248,10 @@ const OneTimeServiceSchedule = () => {
                 <button
                   key={`day-${idx}-${dayNum}`}
                   disabled={!isAvailable}
-                  onClick={() => handleDateSelect(date)}
+                  onClick={() => {
+                    remember(bookingService(), 'schedule', { day: toDay(date) });
+                    handleDateSelect(date);
+                  }}
                   className={`aspect-square flex flex-col items-center justify-center rounded-full text-[13px] font-bold relative transition-all ${
                     isSelected 
                       ? 'bg-[#10AFA5] text-white shadow-sm' 
@@ -311,6 +295,7 @@ const OneTimeServiceSchedule = () => {
                     onClick={() => {
                       setSelectedSlotId(slot.id);
                       setSelectedTime(slot.time);
+                      remember(bookingService(), 'schedule', { day: toDay(selectedDate), slotId: slot.id });
                     }}
                     className={`py-3 rounded-xl text-[12px] font-black transition-all border ${
                       !slot.isAvailable 
