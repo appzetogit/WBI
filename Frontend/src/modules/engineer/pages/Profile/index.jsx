@@ -18,6 +18,7 @@ import { toast } from 'react-hot-toast';
 import { useQuery } from '@tanstack/react-query';
 import { engineerAuthService } from '../../../../services/authService';
 import engineerService from '../../../../services/engineerService';
+import useEngineerRatings from '../../hooks/useEngineerRatings';
 import LogoLoader from '../../../../components/common/LogoLoader';
 import PageHeader from '../../components/common/PageHeader';
 
@@ -35,6 +36,8 @@ const Profile = () => {
     queryFn: () => engineerAuthService.getProfileCompletion(),
     staleTime: 1000 * 60 * 60, // 1 hour
   });
+
+  const ratings = useEngineerRatings();
 
   const profile = useMemo(() => {
     if (profileRes?.success && (profileRes?.engineer || profileRes?.worker)) {
@@ -168,9 +171,9 @@ const Profile = () => {
           >
             <span className="flex items-center gap-1 text-card font-bold text-gray-900">
               <FiStar className="w-3.5 h-3.5 text-orange-500" />
-              {profile.rating?.toFixed(1) || '0.0'}
+              {ratings.average.toFixed(1)}
             </span>
-            <span className="text-caption text-gray-500 font-medium">{profile.totalReviews || 0} reviews</span>
+            <span className="text-caption text-gray-500 font-medium">{ratings.total} {ratings.total === 1 ? 'review' : 'reviews'}</span>
           </button>
         </div>
 

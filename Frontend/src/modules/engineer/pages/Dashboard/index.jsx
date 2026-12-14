@@ -13,6 +13,7 @@ const registerFCMToken = async (...args) => (await getPushService()).registerFCM
 import { SkeletonProfileHeader, SkeletonDashboardStats, SkeletonList } from '../../../../components/common/SkeletonLoaders';
 import OptimizedImage from '../../../../components/common/OptimizedImage';
 import { useSocket } from '../../../../context/SocketContext';
+import useEngineerRatings from '../../hooks/useEngineerRatings';
 import WorkerJobAlertModal from '../../components/bookings/WorkerJobAlertModal';
 
 const Dashboard = () => {
@@ -54,6 +55,8 @@ const Dashboard = () => {
     },
     staleTime: 1000 * 30, // 30 seconds
   });
+
+  const ratings = useEngineerRatings();
 
   // Derived State
   const workerProfile = useMemo(() => {
@@ -217,7 +220,7 @@ const Dashboard = () => {
     { icon: FaStore, label: 'Vendor Jobs', color: 'text-indigo-600', bg: 'bg-indigo-50', route: '/engineer/ops-jobs' },
     { icon: FaWallet, label: 'Earnings', color: 'text-emerald-500', bg: 'bg-emerald-50', route: '/engineer/wallet' },
     { icon: FaFileSignature, label: 'Proposals', color: 'text-purple-500', bg: 'bg-purple-50', route: '/engineer/proposals' },
-    { icon: FaStar, label: `Reviews ${workerProfile?.rating?.toFixed(1) || '0.0'}`, color: 'text-orange-500', bg: 'bg-orange-50', route: '/engineer/profile/ratings' }
+    { icon: FaStar, label: `Reviews ${ratings.average.toFixed(1)}`, color: 'text-orange-500', bg: 'bg-orange-50', route: '/engineer/profile/ratings' }
   ];
 
   return (

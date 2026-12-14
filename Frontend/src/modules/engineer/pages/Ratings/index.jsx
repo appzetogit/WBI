@@ -1,8 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { FaStar } from 'react-icons/fa';
-import engineerService from '../../../../services/engineerService';
+import useEngineerRatings from '../../hooks/useEngineerRatings';
 import PageHeader from '../../components/common/PageHeader';
 
 const Stars = ({ value }) => (
@@ -15,12 +14,7 @@ const Stars = ({ value }) => (
 
 const Ratings = () => {
   const navigate = useNavigate();
-  const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['engineerRatings'],
-    queryFn: () => engineerService.getMyRatings(),
-  });
-
-  const { average = 0, total = 0, reviews = [] } = data?.data || {};
+  const { average, total, reviews, isLoading, isError, refetch } = useEngineerRatings();
 
   return (
     <div className="min-h-screen bg-[#F8FCFC]">
