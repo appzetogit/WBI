@@ -6,7 +6,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
-import BottomNav from '../../components/layout/BottomNav';
+import FormHeader from '../../../../components/common/FormHeader';
+import SubmitBar from '../../../../components/common/SubmitBar';
+import Select from '../../../../components/common/Select';
 
 const SiteTestingEnquiry = () => {
   const navigate = useNavigate();
@@ -120,25 +122,9 @@ const SiteTestingEnquiry = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      <div className="bg-white sticky top-0 z-40 border-b border-gray-100">
-        <div className="flex items-center justify-between px-4 h-16">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors"><FiArrowLeft className="text-xl" /></button>
-          <h1 className="text-lg font-bold text-gray-800 truncate px-2">Site Testing & Audit</h1>
-          <div className="w-10"></div>
-        </div>
-      </div>
+      <FormHeader title="Site Testing & Audit" subtitle="Comprehensive assessment and health checks for your security systems." />
 
-      <div className="bg-gradient-to-br from-[#E8F5F1] to-[#D1EBE5] px-6 py-8">
-        <div className="max-w-4xl mx-auto flex items-center gap-4">
-          <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm"><FiCrosshair className="text-2xl text-[#10AFA5]" /></div>
-          <div>
-            <h2 className="text-xl font-bold text-gray-800">Site Testing</h2>
-            <p className="text-gray-600 text-sm">Comprehensive assessment and health checks for your security systems.</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto p-4 -mt-4 relative z-10">
+      <div className="max-w-3xl mx-auto p-4 ">
         <form onSubmit={handleSubmit} className="space-y-4">
           
           {/* Section 1 */}
@@ -163,26 +149,26 @@ const SiteTestingEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiBox className="text-purple-500" /> 2. Site Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="siteType" value={formData.siteType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="siteType" value={formData.siteType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Site Type *</option>
                 {siteTypes.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
-              <select required name="siteSize" value={formData.siteSize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="siteSize" value={formData.siteSize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Site Size / Area *</option>
                 {siteSizes.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              </Select>
               <input required type="number" name="numberOfFloors" value={formData.numberOfFloors} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Number of Floors *" />
-              <select required name="siteOperational" value={formData.siteOperational} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="siteOperational" value={formData.siteOperational} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Is site currently operational? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="installationType" value={formData.installationType} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="installationType" value={formData.installationType} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Is this a new installation or existing setup? *</option>
                 <option value="New">New Installation</option>
                 <option value="Existing">Existing Setup</option>
                 <option value="Both">Both (Expanding existing setup)</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -204,56 +190,56 @@ const SiteTestingEnquiry = () => {
               <input required type="text" name="equipmentBrand" value={formData.equipmentBrand} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Equipment Brand / Make *" />
             </div>
 
-            <select required name="purposeOfTesting" value={formData.purposeOfTesting} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+            <Select required name="purposeOfTesting" value={formData.purposeOfTesting} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
               <option value="">Purpose of Testing *</option>
               {testPurposes.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
+            </Select>
           </div>
 
           {/* Section 4 */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiSearch className="text-[#10AFA5]" /> 4. Testing Scope</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="installedBy" value={formData.installedBy} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="installedBy" value={formData.installedBy} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Who installed the current system? *</option>
                 <option value="WBI">WBI</option>
                 <option value="Other vendor">Other vendor</option>
                 <option value="In-house">In-house</option>
                 <option value="Not sure">Not sure</option>
-              </select>
-              <select required name="systemWorkingStatus" value={formData.systemWorkingStatus} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="systemWorkingStatus" value={formData.systemWorkingStatus} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Is system currently working? *</option>
                 <option value="Yes fully">Yes fully</option>
                 <option value="Partial issues">Partial issues</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
             </div>
             
             <textarea name="focusArea" value={formData.focusArea} onChange={handleInputChange} rows="2" className="w-full mt-4 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Any specific area / zone to focus on? (e.g. entrance gate, server room, parking)"></textarea>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-              <select required name="needBlindSpotAnalysis" value={formData.needBlindSpotAnalysis} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="needBlindSpotAnalysis" value={formData.needBlindSpotAnalysis} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Do you need blind spot / gap analysis? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="needNetworkTesting" value={formData.needNetworkTesting} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needNetworkTesting" value={formData.needNetworkTesting} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Do you need network performance testing? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="needRemoteAccessTesting" value={formData.needRemoteAccessTesting} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needRemoteAccessTesting" value={formData.needRemoteAccessTesting} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Do you need remote access testing? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="Not applicable">Not applicable</option>
-              </select>
-              <select required name="needNightVisionTesting" value={formData.needNightVisionTesting} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needNightVisionTesting" value={formData.needNightVisionTesting} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Do you need night vision / IR testing? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="Not applicable">Not applicable</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -261,41 +247,41 @@ const SiteTestingEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiFileText className="text-blue-500" /> 5. Report Requirements</h3>
             <div className="space-y-4">
-              <select required name="needWrittenReport" value={formData.needWrittenReport} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="needWrittenReport" value={formData.needWrittenReport} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Do you need a written test report? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
               
               {formData.needWrittenReport === 'Yes' && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-fade-in border p-4 rounded-xl border-blue-100 bg-blue-50">
-                  <select required name="reportFormat" value={formData.reportFormat} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
+                  <Select required name="reportFormat" value={formData.reportFormat} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
                     <option value="">Report format required *</option>
                     <option value="Soft copy — PDF / Email">Soft copy — PDF / Email</option>
                     <option value="Hard copy — printed">Hard copy — printed</option>
                     <option value="Both">Both</option>
                     <option value="Not required">Not required</option>
-                  </select>
-                  <select required name="needPhotoEvidence" value={formData.needPhotoEvidence} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
+                  </Select>
+                  <Select required name="needPhotoEvidence" value={formData.needPhotoEvidence} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
                     <option value="">Need photographic evidence? *</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
-                  </select>
-                  <select required name="needPassFailStatus" value={formData.needPassFailStatus} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
+                  </Select>
+                  <Select required name="needPassFailStatus" value={formData.needPassFailStatus} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
                     <option value="">Need pass / fail status per device? *</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
-                  </select>
-                  <select required name="needRecommendations" value={formData.needRecommendations} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
+                  </Select>
+                  <Select required name="needRecommendations" value={formData.needRecommendations} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl">
                     <option value="">Need recommendations for improvements? *</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
-                  </select>
-                  <select required name="reportForCompliance" value={formData.reportForCompliance} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl md:col-span-2">
+                  </Select>
+                  <Select required name="reportForCompliance" value={formData.reportForCompliance} onChange={handleInputChange} className="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl md:col-span-2">
                     <option value="">Is report needed for compliance / audit submission? *</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
-                  </select>
+                  </Select>
                 </div>
               )}
             </div>
@@ -312,10 +298,10 @@ const SiteTestingEnquiry = () => {
                 </div>
                 <div>
                   <label className="text-sm text-gray-600 block mb-1">Time Slot *</label>
-                  <select required name="preferredTimeSlot" value={formData.preferredTimeSlot} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+                  <Select required name="preferredTimeSlot" value={formData.preferredTimeSlot} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                     <option value="">Select Time Slot</option>
                     {timeSlots.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -326,17 +312,17 @@ const SiteTestingEnquiry = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <input required type="text" name="accessRestrictions" value={formData.accessRestrictions} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Access Restrictions? (Yes-describe / No) *" />
-                <select required name="someoneAvailable" value={formData.someoneAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+                <Select required name="someoneAvailable" value={formData.someoneAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                   <option value="">Someone available to assist during testing? *</option>
                   <option value="Yes">Yes</option>
                   <option value="No">No</option>
-                </select>
+                </Select>
               </div>
 
-              <select required name="projectUrgency" value={formData.projectUrgency} onChange={handleInputChange} className="w-full px-4 py-3 bg-[#F4FBFB] text-gray-900 border border-gray-200 rounded-xl font-bold focus:ring-[#10AFA5] outline-none">
+              <Select required name="projectUrgency" value={formData.projectUrgency} onChange={handleInputChange} className="w-full px-4 py-3 bg-[#F4FBFB] text-gray-900 border border-gray-200 rounded-xl font-bold focus:ring-[#10AFA5] outline-none">
                 <option value="">Project Urgency *</option>
                 {urgencies.map(u => <option key={u} value={u}>{u}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -344,23 +330,23 @@ const SiteTestingEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiDollarSign className="text-green-500" /> 7. Budget & Additional Info</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Budget Range *</option>
                 {budgets.map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
-              <select required name="interestedInAmc" value={formData.interestedInAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="interestedInAmc" value={formData.interestedInAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">After testing — interested in AMC? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="Maybe">Maybe</option>
-              </select>
-              <select required name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">How did you hear about us? *</option>
                 <option value="Social Media">Social Media</option>
                 <option value="Referral">Referral</option>
                 <option value="Google">Google</option>
                 <option value="Other">Other</option>
-              </select>
+              </Select>
             </div>
             <textarea name="additionalNotes" value={formData.additionalNotes} onChange={handleInputChange} rows="2" className="w-full mt-4 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Additional Notes"></textarea>
           </div>
@@ -387,18 +373,11 @@ const SiteTestingEnquiry = () => {
           </div>
 
           <div className="pt-4 pb-8">
-            <button type="submit" disabled={isSubmitting || uploading} className="w-full bg-[#10AFA5] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#0c8e86] shadow-lg shadow-teal-500/30 transition-all flex justify-center items-center gap-2">
-              {isSubmitting || uploading ? (
-                <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> {uploading ? 'Uploading...' : 'Submitting...'}</>
-              ) : (
-                <><FiCrosshair className="text-xl" /> Submit Enquiry</>
-              )}
-            </button>
+            <SubmitBar busy={isSubmitting || uploading} />
             <p className="text-center text-xs text-gray-500 mt-3">Our team will contact you within 24 hours.</p>
           </div>
         </form>
       </div>
-      <BottomNav />
     </div>
   );
 };

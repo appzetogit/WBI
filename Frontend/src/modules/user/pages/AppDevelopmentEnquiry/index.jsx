@@ -9,6 +9,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
+import FormHeader from '../../../../components/common/FormHeader';
+import SubmitBar from '../../../../components/common/SubmitBar';
+import Select from '../../../../components/common/Select';
 
 const AppDevelopmentEnquiry = () => {
   const navigate = useNavigate();
@@ -168,30 +171,9 @@ const AppDevelopmentEnquiry = () => {
 
   return (
     <div className="bg-[#F8FCFC] min-h-screen pb-[100px]">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#F8FCFC]/90 backdrop-blur-md px-4 py-4 flex items-center shadow-sm">
-        <button 
-          onClick={() => navigate(-1)}
-          className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 active:scale-95 transition-transform"
-        >
-          <FiChevronLeft className="w-5 h-5 text-gray-800" />
-        </button>
-        <div className="flex-1 text-center pr-10">
-          <h1 className="text-[17px] font-bold text-[#0F172A]">App Development Enquiry</h1>
-        </div>
-      </header>
+      <FormHeader title="App Development" subtitle="Tell us about your app and our team will get back to you." />
 
-      <div className="px-4 mt-6">
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-[#10AFA5] to-[#0A8D84] rounded-3xl p-6 text-white mb-8 shadow-lg"
-        >
-          <h2 className="text-2xl font-bold mb-2">Turn Your Idea into an App!</h2>
-          <p className="text-sm text-teal-50 opacity-90 leading-relaxed">
-            Fill out this form to help us understand your mobile app vision. Our expert team will review your requirements and get back to you with a custom proposal.
-          </p>
-        </motion.div>
+      <div className="px-4 mt-4">
 
         <form onSubmit={handleSubmit} className="space-y-8">
           
@@ -257,25 +239,25 @@ const AppDevelopmentEnquiry = () => {
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-1 block">App Type *</label>
-                <select name="appType" value={formData.appType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                <Select name="appType" value={formData.appType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                   <option value="Android App">Android App</option>
                   <option value="iOS App">iOS App</option>
                   <option value="Both (Android + iOS)">Both (Android + iOS)</option>
                   <option value="Cross-Platform App">Cross-Platform App</option>
                   <option value="Progressive Web App (PWA)">Progressive Web App (PWA)</option>
                   <option value="Hybrid App">Hybrid App</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-1 block">App Category *</label>
-                <select name="appCategory" value={formData.appCategory} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                <Select name="appCategory" value={formData.appCategory} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                   {[
                     'E-Commerce / Shopping', 'Food Delivery / Restaurant', 'Healthcare / Medical',
                     'Education / E-Learning', 'Travel & Booking', 'Social Networking',
                     'Business / Productivity', 'Service-Based App', 'Fitness & Wellness',
                     'Finance / Payments', 'Entertainment / Media', 'Other'
                   ].map(cat => <option key={cat} value={cat}>{cat}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-1 block">App Name / Working Title</label>
@@ -389,14 +371,14 @@ const AppDevelopmentEnquiry = () => {
 
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-1 block">App Design Style Preference</label>
-                <select name="designStylePreference" value={formData.designStylePreference} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                <Select name="designStylePreference" value={formData.designStylePreference} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                   <option value="Minimal & Clean">Minimal & Clean</option>
                   <option value="Bold & Colorful">Bold & Colorful</option>
                   <option value="Corporate / Professional">Corporate / Professional</option>
                   <option value="Playful / Casual">Playful / Casual</option>
                   <option value="Dark Mode Preferred">Dark Mode Preferred</option>
                   <option value="Other">Other</option>
-                </select>
+                </Select>
               </div>
 
               <div>
@@ -419,23 +401,23 @@ const AppDevelopmentEnquiry = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gray-500 mb-1 block">Preferred Tech</label>
-                  <select name="preferredTech" value={formData.preferredTech} onChange={handleInputChange} className="w-full px-3 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                  <Select name="preferredTech" value={formData.preferredTech} onChange={handleInputChange} className="w-full px-3 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                     <option value="Flutter">Flutter</option>
                     <option value="React Native">React Native</option>
                     <option value="Native Android (Kotlin/Java)">Native Android</option>
                     <option value="Native iOS (Swift)">Native iOS</option>
                     <option value="No Preference">No Preference</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-gray-500 mb-1 block">Preferred Backend</label>
-                  <select name="preferredBackend" value={formData.preferredBackend} onChange={handleInputChange} className="w-full px-3 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                  <Select name="preferredBackend" value={formData.preferredBackend} onChange={handleInputChange} className="w-full px-3 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                     <option value="Firebase">Firebase</option>
                     <option value="Node.js">Node.js</option>
                     <option value="PHP / Laravel">PHP / Laravel</option>
                     <option value="Python / Django">Python / Django</option>
                     <option value="No Preference">No Preference</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
@@ -473,17 +455,17 @@ const AppDevelopmentEnquiry = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-gray-500 mb-1 block">Project Urgency</label>
-                  <select name="projectUrgency" value={formData.projectUrgency} onChange={handleInputChange} className="w-full px-3 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                  <Select name="projectUrgency" value={formData.projectUrgency} onChange={handleInputChange} className="w-full px-3 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                     <option value="ASAP">ASAP</option>
                     <option value="Within 1 Month">Within 1 Month</option>
                     <option value="1–3 Months">1–3 Months</option>
                     <option value="3–6 Months">3–6 Months</option>
                     <option value="Flexible">Flexible</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-gray-500 mb-1 block">Budget Range</label>
-                  <select name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-3 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                  <Select name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-3 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                     <option value="Below ₹25,000">Below ₹25,000</option>
                     <option value="₹25,000 – ₹50,000">₹25,000 – ₹50,000</option>
                     <option value="₹50,000 – ₹1,00,000">₹50,000 – ₹1,00,000</option>
@@ -491,18 +473,18 @@ const AppDevelopmentEnquiry = () => {
                     <option value="₹2,50,000 – ₹5,00,000">₹2,50,000 – ₹5,00,000</option>
                     <option value="Above ₹5,00,000">Above ₹5,00,000</option>
                     <option value="To be discussed">To be discussed</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-1 block">How did you hear about us?</label>
-                <select name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                <Select name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                   <option value="Google">Google</option>
                   <option value="Social Media">Social Media</option>
                   <option value="Referral">Referral</option>
                   <option value="Other">Other</option>
-                </select>
+                </Select>
               </div>
             </div>
           </section>
@@ -560,23 +542,7 @@ const AppDevelopmentEnquiry = () => {
 
           {/* Submit Button */}
           <div className="pt-4 pb-8">
-            <button 
-              type="submit"
-              disabled={loading || uploading}
-              className="w-full py-4 rounded-2xl text-white font-bold text-[15px] flex items-center justify-center gap-2 bg-[#10AFA5] hover:bg-[#0C8F87] active:scale-[0.98] transition-all shadow-[0_8px_20px_rgba(16,175,165,0.3)] disabled:opacity-70 disabled:active:scale-100"
-            >
-              {loading || uploading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>{uploading ? 'Uploading Files...' : 'Submitting...'}</span>
-                </>
-              ) : (
-                <>
-                  <FiCheckCircle className="w-5 h-5" />
-                  <span>Submit Enquiry — Our team will contact you within 24 hours</span>
-                </>
-              )}
-            </button>
+            <SubmitBar busy={loading || uploading} />
             <p className="text-center text-[10px] text-gray-500 mt-3 font-medium flex items-center justify-center gap-1">
               <FiInfo /> 100% Secure & Confidential
             </p>

@@ -6,7 +6,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
-import BottomNav from '../../components/layout/BottomNav';
+import FormHeader from '../../../../components/common/FormHeader';
+import SubmitBar from '../../../../components/common/SubmitBar';
+import Select from '../../../../components/common/Select';
 
 const MultipleServicesEnquiry = () => {
   const navigate = useNavigate();
@@ -120,25 +122,9 @@ const MultipleServicesEnquiry = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      <div className="bg-white sticky top-0 z-40 border-b border-gray-100">
-        <div className="flex items-center justify-between px-4 h-16">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors"><FiArrowLeft className="text-xl" /></button>
-          <h1 className="text-lg font-bold text-gray-800 truncate px-2">Multiple Services</h1>
-          <div className="w-10"></div>
-        </div>
-      </div>
+      <FormHeader title="Multiple Services" subtitle="Bundle multiple security services into a single, cohesive request." />
 
-      <div className="bg-gradient-to-br from-[#E8F5F1] to-[#D1EBE5] px-6 py-8">
-        <div className="max-w-4xl mx-auto flex items-center gap-4">
-          <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm"><FiLayers className="text-2xl text-[#10AFA5]" /></div>
-          <div>
-            <h2 className="text-xl font-bold text-gray-800">Comprehensive Solutions</h2>
-            <p className="text-gray-600 text-sm">Bundle multiple security services into a single, cohesive request.</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto p-4 -mt-4 relative z-10">
+      <div className="max-w-3xl mx-auto p-4 ">
         <form onSubmit={handleSubmit} className="space-y-4">
           
           {/* Section 1 */}
@@ -176,10 +162,10 @@ const MultipleServicesEnquiry = () => {
             </div>
 
             <div className="space-y-4">
-              <select required name="priorityService" value={formData.priorityService} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="priorityService" value={formData.priorityService} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Priority Service (Most urgent) *</option>
                 {priorities.map(p => <option key={p} value={p}>{p}</option>)}
-              </select>
+              </Select>
 
               <textarea name="servicesDescription" value={formData.servicesDescription} onChange={handleInputChange} rows="3" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Brief description of each service needed..."></textarea>
             </div>
@@ -189,18 +175,18 @@ const MultipleServicesEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiBox className="text-purple-500" /> 3. Site Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="siteType" value={formData.siteType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="siteType" value={formData.siteType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Site Type *</option>
                 {siteTypes.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
+              </Select>
               <input required type="text" name="numberOfSites" value={formData.numberOfSites} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Number of Sites (Single/Multiple/How many?) *" />
               <input required type="text" name="siteSize" value={formData.siteSize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Site Size / Area *" />
               <input required type="number" name="numberOfFloors" value={formData.numberOfFloors} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Number of Floors *" />
-              <select required name="siteOperational" value={formData.siteOperational} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="siteOperational" value={formData.siteOperational} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Is site currently operational? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -236,19 +222,19 @@ const MultipleServicesEnquiry = () => {
               </div>
               <div>
                 <label className="text-sm text-gray-600 block mb-1">Time Slot *</label>
-                <select required name="preferredTimeSlot" value={formData.preferredTimeSlot} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+                <Select required name="preferredTimeSlot" value={formData.preferredTimeSlot} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                   <option value="">Select Time Slot</option>
                   {timeSlots.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
+                </Select>
               </div>
               <input type="text" name="siteContactName" value={formData.siteContactName} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Site Contact Person Name" />
               <input type="text" name="siteContactNumber" value={formData.siteContactNumber} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Site Contact Number" />
               <div className="md:col-span-2">
                 <label className="text-sm text-gray-600 block mb-1">Overall Project Urgency *</label>
-                <select required name="projectUrgency" value={formData.projectUrgency} onChange={handleInputChange} className="w-full px-4 py-3 bg-red-50 text-red-900 border border-red-300 rounded-xl font-bold focus:ring-[#10AFA5] outline-none">
+                <Select required name="projectUrgency" value={formData.projectUrgency} onChange={handleInputChange} className="w-full px-4 py-3 bg-red-50 text-red-900 border border-red-300 rounded-xl font-bold focus:ring-[#10AFA5] outline-none">
                   <option value="">Select Urgency</option>
                   {urgencies.map(u => <option key={u} value={u}>{u}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
           </div>
@@ -257,28 +243,28 @@ const MultipleServicesEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiDollarSign className="text-green-500" /> 6. Budget & Additional Info</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              <Select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Overall Budget Range *</option>
                 {budgets.map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
-              <select required name="needCombinedAmc" value={formData.needCombinedAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needCombinedAmc" value={formData.needCombinedAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Need combined AMC for all services? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="Want to discuss">Want to discuss</option>
-              </select>
-              <select required name="needSinglePointOfContact" value={formData.needSinglePointOfContact} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needSinglePointOfContact" value={formData.needSinglePointOfContact} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">Need single point of contact? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none">
                 <option value="">How did you hear about us? *</option>
                 <option value="Social Media">Social Media</option>
                 <option value="Referral">Referral</option>
                 <option value="Google">Google</option>
                 <option value="Other">Other</option>
-              </select>
+              </Select>
             </div>
             <textarea name="additionalNotes" value={formData.additionalNotes} onChange={handleInputChange} rows="2" className="w-full mt-4 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-[#10AFA5] outline-none" placeholder="Additional Notes / Special Requirements"></textarea>
           </div>
@@ -305,18 +291,11 @@ const MultipleServicesEnquiry = () => {
           </div>
 
           <div className="pt-4 pb-8">
-            <button type="submit" disabled={isSubmitting || uploading} className="w-full bg-[#10AFA5] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#0c8e86] shadow-lg shadow-teal-500/30 transition-all flex justify-center items-center gap-2">
-              {isSubmitting || uploading ? (
-                <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> {uploading ? 'Uploading...' : 'Submitting...'}</>
-              ) : (
-                <><FiLayers className="text-xl" /> Submit Enquiry</>
-              )}
-            </button>
+            <SubmitBar busy={isSubmitting || uploading} />
             <p className="text-center text-xs text-gray-500 mt-3">Our team will contact you within 24 hours.</p>
           </div>
         </form>
       </div>
-      <BottomNav />
     </div>
   );
 };

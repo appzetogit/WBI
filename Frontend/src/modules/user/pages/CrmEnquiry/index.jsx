@@ -7,7 +7,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
-import BottomNav from '../../components/layout/BottomNav';
+import FormHeader from '../../../../components/common/FormHeader';
+import SubmitBar from '../../../../components/common/SubmitBar';
+import Select from '../../../../components/common/Select';
 
 const CrmEnquiry = () => {
   const navigate = useNavigate();
@@ -162,39 +164,10 @@ const CrmEnquiry = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      {/* Header */}
-      <div className="bg-white sticky top-0 z-40 border-b border-gray-100">
-        <div className="flex items-center justify-between px-4 h-16">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
-            <FiArrowLeft className="text-xl" />
-          </button>
-          <h1 className="text-lg font-bold text-gray-800">CRM Development</h1>
-          <div className="flex items-center gap-1">
-            <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
-              <FiHeart className="text-xl" />
-            </button>
-            <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
-              <FiShare2 className="text-xl" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Hero Banner */}
-      <div className="bg-gradient-to-br from-[#E8F5F1] to-[#D1EBE5] px-6 py-8">
-        <div className="flex justify-between items-center max-w-4xl mx-auto">
-          <div className="flex-1">
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm">
-              <FiBriefcase className="text-2xl text-[#10AFA5]" />
-            </div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">Custom CRM Solutions</h2>
-            <p className="text-gray-600 text-sm max-w-sm">Tailor-made Customer Relationship Management software to streamline your business operations.</p>
-          </div>
-        </div>
-      </div>
+      <FormHeader title="CRM Development" subtitle="Tailor-made Customer Relationship Management software to streamline your business operations." />
 
       {/* Form Container */}
-      <div className="max-w-3xl mx-auto p-4 -mt-4 relative z-10">
+      <div className="max-w-3xl mx-auto p-4 ">
         <form onSubmit={handleSubmit} className="space-y-4">
           
           {/* Section 1: Client Info */}
@@ -215,7 +188,7 @@ const CrmEnquiry = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Business / Company Name</label>
                 <input type="text" name="companyName" value={formData.companyName} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none" placeholder="Your company name" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
                   <input required type="email" name="email" value={formData.email} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none" placeholder="Email address" />
@@ -245,17 +218,17 @@ const CrmEnquiry = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Business Type *</label>
-                  <select required name="businessType" value={formData.businessType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
+                  <Select required name="businessType" value={formData.businessType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
                     <option value="">Select industry</option>
                     {businessTypes.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Current CRM Used? *</label>
-                  <select required name="currentCrm" value={formData.currentCrm} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
+                  <Select required name="currentCrm" value={formData.currentCrm} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
                     <option value="">Select current system</option>
                     {currentCrms.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                  </Select>
                 </div>
               </div>
               
@@ -266,10 +239,10 @@ const CrmEnquiry = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Number of Team Members *</label>
-                <select required name="teamSize" value={formData.teamSize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
+                <Select required name="teamSize" value={formData.teamSize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
                   <option value="">Select team size</option>
                   {teamSizes.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
           </div>
@@ -334,10 +307,10 @@ const CrmEnquiry = () => {
             <div className="space-y-5">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Deployment Type *</label>
-                <select required name="deploymentType" value={formData.deploymentType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
+                <Select required name="deploymentType" value={formData.deploymentType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
                   <option value="">Select type</option>
                   {deploymentTypes.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
+                </Select>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -394,24 +367,24 @@ const CrmEnquiry = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Project Urgency *</label>
-                <select required name="projectUrgency" value={formData.projectUrgency} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
+                <Select required name="projectUrgency" value={formData.projectUrgency} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
                   <option value="">Select urgency</option>
                   {urgencies.map(u => <option key={u} value={u}>{u}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Budget Range *</label>
-                <select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
+                <Select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
                   <option value="">Select budget</option>
                   {budgetRanges.map(b => <option key={b} value={b}>{b}</option>)}
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">How did you hear about us? *</label>
-                <select required name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
+                <Select required name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent outline-none">
                   <option value="">Select source</option>
                   {sources.map(s => <option key={s} value={s}>{s}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
           </div>
@@ -460,23 +433,7 @@ const CrmEnquiry = () => {
           </div>
 
           <div className="pt-4 pb-8">
-            <button 
-              type="submit" 
-              disabled={isSubmitting || uploading}
-              className="w-full bg-[#10AFA5] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#0c8e86] shadow-lg shadow-teal-500/30 transition-all active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 flex justify-center items-center gap-2"
-            >
-              {isSubmitting || uploading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  {uploading ? 'Uploading Files...' : 'Submitting...'}
-                </>
-              ) : (
-                <>
-                  <FiCheckCircle className="text-xl" />
-                  Submit Enquiry — Our team will contact you within 24 hours
-                </>
-              )}
-            </button>
+            <SubmitBar busy={isSubmitting || uploading} />
             <p className="text-center text-xs text-gray-400 mt-4 flex items-center justify-center gap-1">
               <FiLock /> 100% Secure & Confidential
             </p>
@@ -484,7 +441,6 @@ const CrmEnquiry = () => {
         </form>
       </div>
       
-      <BottomNav />
     </div>
   );
 };

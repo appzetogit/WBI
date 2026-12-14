@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { FiCheckCircle } from 'react-icons/fi';
 
 import { toast } from 'react-hot-toast';
+import Select from './Select';
+import SubmitBar from './SubmitBar';
 
-const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLabel = 'Submit' }) => {
+const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLabel = 'Submit', pinnedSubmit = false }) => {
   const [formData, setFormData] = useState(() => initialData || {});
 
   // Only reset when schema identity changes — NOT on every render (default {} was wiping inputs)
@@ -22,6 +24,12 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
     (field.options || []).map((opt) =>
       typeof opt === 'string' ? { value: opt, label: opt } : opt
     );
+
+  const isEmpty = (val) =>
+    val === undefined || val === null || (Array.isArray(val) ? val.length === 0 : String(val).trim() === '');
+  const missing = config.fields.filter(
+    (field) => field.visible !== false && isRequired(field) && isEmpty(formData[fieldKey(field)])
+  ).length;
 
   const handleChange = (e, field) => {
     const key = fieldKey(field);
@@ -149,11 +157,13 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
               )}
 
               {(field.type === 'dropdown' || field.type === 'select') && (
-                <select
+                <Select
+                  name={key}
+                  required={pinnedSubmit && isRequired(field)}
                   value={formData[key] || ''}
                   onChange={(e) => handleChange(e, field)}
                   disabled={field.editable === false}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5] transition-all text-sm appearance-none"
+                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 focus:border-[#10AFA5] transition-all text-sm"
                 >
                   <option value="">Select {field.label}</option>
                   {opts.map((opt) => (
@@ -161,7 +171,7 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
                       {opt.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
 
               {field.type === 'radio' && (
@@ -217,24 +227,28 @@ const DynamicForm = ({ config, initialData = null, onSubmit, onCancel, submitLab
         })}
       </div>
 
-      <div className="flex gap-4 pt-6 border-t border-gray-100">
-        {onCancel && (
+      {pinnedSubmit ? (
+        <SubmitBar missing={missing} label={submitLabel} />
+      ) : (
+        <div className="flex gap-4 pt-6 border-t border-gray-100">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="flex-1 py-3 px-4 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all text-sm text-center"
+            >
+              Cancel
+            </button>
+          )}
           <button
-            type="button"
-            onClick={onCancel}
-            className="flex-1 py-3 px-4 bg-gray-100 text-gray-700 rounded-xl font-bold hover:bg-gray-200 transition-all text-sm text-center"
+            type="submit"
+            className="flex-[2] py-3 px-4 text-white rounded-xl font-bold hover:opacity-90 active:scale-[0.98] transition-all flex justify-center items-center gap-2 text-sm"
+            style={{ backgroundColor: '#00a6a6' }}
           >
-            Cancel
+            {submitLabel} <FiCheckCircle className="text-lg" />
           </button>
-        )}
-        <button
-          type="submit"
-          className="flex-[2] py-3 px-4 text-white rounded-xl font-bold hover:opacity-90 active:scale-[0.98] transition-all flex justify-center items-center gap-2 text-sm"
-          style={{ backgroundColor: '#00a6a6' }}
-        >
-          {submitLabel} <FiCheckCircle className="text-lg" />
-        </button>
-      </div>
+        </div>
+      )}
     </form>
   );
 };

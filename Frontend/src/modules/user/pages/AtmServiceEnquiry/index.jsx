@@ -6,7 +6,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
-import BottomNav from '../../components/layout/BottomNav';
+import FormHeader from '../../../../components/common/FormHeader';
+import SubmitBar from '../../../../components/common/SubmitBar';
+import Select from '../../../../components/common/Select';
 
 const AtmServiceEnquiry = () => {
   const navigate = useNavigate();
@@ -114,25 +116,9 @@ const AtmServiceEnquiry = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      <div className="bg-white sticky top-0 z-40 border-b border-gray-100">
-        <div className="flex items-center justify-between px-4 h-16">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors"><FiArrowLeft className="text-xl" /></button>
-          <h1 className="text-lg font-bold text-gray-800 truncate px-2">ATM Service</h1>
-          <div className="w-10"></div>
-        </div>
-      </div>
+      <FormHeader title="ATM Service" subtitle="Fast, reliable FLM & SLM services for ATM networks." />
 
-      <div className="bg-gradient-to-br from-[#E8F5F1] to-[#D1EBE5] px-6 py-8">
-        <div className="max-w-4xl mx-auto flex items-center gap-4">
-          <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm"><FiCpu className="text-2xl text-[#10AFA5]" /></div>
-          <div>
-            <h2 className="text-xl font-bold text-gray-800">ATM Maintenance & Repair</h2>
-            <p className="text-gray-600 text-sm">Fast, reliable FLM & SLM services for ATM networks.</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto p-4 -mt-4 relative z-10">
+      <div className="max-w-3xl mx-auto p-4 ">
         <form onSubmit={handleSubmit} className="space-y-4">
           
           {/* Section 1 */}
@@ -161,14 +147,14 @@ const AtmServiceEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiCpu className="text-[#10AFA5]" /> 2. ATM Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="atmType" value={formData.atmType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="atmType" value={formData.atmType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">ATM Type *</option>
                 {atmTypes.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
-              <select required name="atmBrand" value={formData.atmBrand} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="atmBrand" value={formData.atmBrand} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">ATM Brand / OEM *</option>
                 {atmBrands.map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
+              </Select>
               <input type="text" name="atmModelNumber" value={formData.atmModelNumber} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="ATM Model Number (optional)" />
               <input required type="text" name="atmTerminalId" value={formData.atmTerminalId} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="ATM ID / Terminal ID *" />
               <input type="text" name="atmSerialNumber" value={formData.atmSerialNumber} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="ATM Serial Number (optional)" />
@@ -180,22 +166,22 @@ const AtmServiceEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiTool className="text-[#10AFA5]" /> 3. Service Type Required</h3>
             <div className="space-y-4">
-              <select required name="serviceRequired" value={formData.serviceRequired} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="serviceRequired" value={formData.serviceRequired} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Service Required *</option>
                 {serviceTypes.map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              </Select>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <select required name="isAtmWorking" value={formData.isAtmWorking} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+                <Select required name="isAtmWorking" value={formData.isAtmWorking} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                   <option value="">Is ATM currently working? *</option>
                   <option value="Yes">Yes</option>
                   <option value="Partial">Partial</option>
                   <option value="No — completely down">No — completely down</option>
-                </select>
-                <select required name="typeOfFault" value={formData.typeOfFault} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+                </Select>
+                <Select required name="typeOfFault" value={formData.typeOfFault} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                   <option value="">Type of Fault *</option>
                   {faultTypes.map(f => <option key={f} value={f}>{f}</option>)}
-                </select>
+                </Select>
               </div>
 
               <textarea required name="issueDescription" value={formData.issueDescription} onChange={handleInputChange} rows="3" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Issue / Fault Description *"></textarea>
@@ -207,37 +193,37 @@ const AtmServiceEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiActivity className="text-[#10AFA5]" /> 4. ATM Status & History</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="issueStartTime" value={formData.issueStartTime} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="issueStartTime" value={formData.issueStartTime} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">When did the issue start? *</option>
                 {issueStarts.map(i => <option key={i} value={i}>{i}</option>)}
-              </select>
-              <select required name="atmServiceStatus" value={formData.atmServiceStatus} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="atmServiceStatus" value={formData.atmServiceStatus} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">ATM Status *</option>
                 <option value="In service">In service</option>
                 <option value="Out of service">Out of service</option>
                 <option value="Intermittent">Intermittent</option>
-              </select>
-              <select required name="isCashLoaded" value={formData.isCashLoaded} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="isCashLoaded" value={formData.isCashLoaded} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Is cash loaded in ATM currently? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="underWarranty" value={formData.underWarranty} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="underWarranty" value={formData.underWarranty} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Under warranty? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="Not sure">Not sure</option>
-              </select>
+              </Select>
               
               <div>
                 <label className="text-xs text-gray-500 mb-1 block px-1">Last Maintenance Done</label>
                 <input type="date" name="lastMaintenanceDone" value={formData.lastMaintenanceDone} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" />
               </div>
-              <select required name="existingAmc" value={formData.existingAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none self-end">
+              <Select required name="existingAmc" value={formData.existingAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none self-end">
                 <option value="">Existing AMC / Service contract? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
             </div>
             {formData.existingAmc === 'Yes' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 animate-fade-in">
@@ -260,22 +246,22 @@ const AtmServiceEnquiry = () => {
               </div>
               <div>
                 <label className="text-xs text-gray-500 mb-1 block px-1">Preferred Time Slot *</label>
-                <select required name="preferredTimeSlot" value={formData.preferredTimeSlot} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+                <Select required name="preferredTimeSlot" value={formData.preferredTimeSlot} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                   <option value="">Select Slot</option>
                   {timeSlots.map(t => <option key={t} value={t}>{t}</option>)}
-                </select>
+                </Select>
               </div>
-              <select required name="urgency" value={formData.urgency} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-[#E8F5F1] text-[#10AFA5] border border-[#10AFA5] font-bold rounded-xl outline-none">
+              <Select required name="urgency" value={formData.urgency} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-[#E8F5F1] text-[#10AFA5] border border-[#10AFA5] font-bold rounded-xl outline-none">
                 <option value="">Urgency *</option>
                 {urgencies.map(u => <option key={u} value={u}>{u}</option>)}
-              </select>
+              </Select>
               <input type="text" name="siteContactName" value={formData.siteContactName} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Site Contact Person Name" />
               <input type="tel" name="siteContactNumber" value={formData.siteContactNumber} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Site Contact Number" />
-              <select required name="siteSecurityAvailable" value={formData.siteSecurityAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="siteSecurityAvailable" value={formData.siteSecurityAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Security / access available at site? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
               <input required type="text" name="specialEntryRequirement" value={formData.specialEntryRequirement} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Any special entry requirement? (Yes-describe / No) *" />
             </div>
           </div>
@@ -284,34 +270,34 @@ const AtmServiceEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiDollarSign className="text-[#10AFA5]" /> 6. Additional Info</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="needCompletionReport" value={formData.needCompletionReport} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="needCompletionReport" value={formData.needCompletionReport} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Do you need job completion report? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="needSpareParts" value={formData.needSpareParts} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needSpareParts" value={formData.needSpareParts} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Need spare parts replacement if required? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="Depends on cost">Depends on cost</option>
-              </select>
-              <select required name="interestedInAmc" value={formData.interestedInAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="interestedInAmc" value={formData.interestedInAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Interested in AMC after service? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="Already have">Already have</option>
-              </select>
-              <select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Budget Range *</option>
                 {budgets.map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
-              <select required name="source" value={formData.source} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="source" value={formData.source} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">How did you hear about us? *</option>
                 <option value="Social Media">Social Media</option>
                 <option value="Referral">Referral</option>
                 <option value="Google">Google</option>
                 <option value="Other">Other</option>
-              </select>
+              </Select>
             </div>
             <textarea name="additionalNotes" value={formData.additionalNotes} onChange={handleInputChange} rows="2" className="w-full mt-4 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Additional Notes"></textarea>
           </div>
@@ -338,18 +324,11 @@ const AtmServiceEnquiry = () => {
           </div>
 
           <div className="pt-4 pb-8">
-            <button type="submit" disabled={isSubmitting || uploading} className="w-full bg-[#10AFA5] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#0c8e86] shadow-lg shadow-teal-500/30 transition-all flex justify-center items-center gap-2">
-              {isSubmitting || uploading ? (
-                <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> {uploading ? 'Uploading...' : 'Submitting...'}</>
-              ) : (
-                <><FiCheckCircle className="text-xl" /> Submit Enquiry</>
-              )}
-            </button>
+            <SubmitBar busy={isSubmitting || uploading} />
             <p className="text-center text-xs text-gray-500 mt-3">Our engineer will contact you within 1 hour.</p>
           </div>
         </form>
       </div>
-      <BottomNav />
     </div>
   );
 };

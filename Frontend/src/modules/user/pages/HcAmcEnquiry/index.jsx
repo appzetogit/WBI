@@ -6,7 +6,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
-import BottomNav from '../../components/layout/BottomNav';
+import FormHeader from '../../../../components/common/FormHeader';
+import SubmitBar from '../../../../components/common/SubmitBar';
+import Select from '../../../../components/common/Select';
 
 const HcAmcEnquiry = () => {
   const navigate = useNavigate();
@@ -119,25 +121,9 @@ const HcAmcEnquiry = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      <div className="bg-white sticky top-0 z-40 border-b border-gray-100">
-        <div className="flex items-center justify-between px-4 h-16">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors"><FiArrowLeft className="text-xl" /></button>
-          <h1 className="text-lg font-bold text-gray-800 truncate px-2">Annual Maintenance Contract</h1>
-          <div className="w-10"></div>
-        </div>
-      </div>
+      <FormHeader title="Annual Maintenance Contract" subtitle="Comprehensive AMC for all medical equipment." />
 
-      <div className="bg-gradient-to-br from-[#E8F5F1] to-[#D1EBE5] px-6 py-8">
-        <div className="max-w-4xl mx-auto flex items-center gap-4">
-          <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-sm"><FiFileText className="text-2xl text-[#10AFA5]" /></div>
-          <div>
-            <h2 className="text-xl font-bold text-gray-800">Annual Maintenance Contract</h2>
-            <p className="text-gray-600 text-sm">Comprehensive AMC for all medical equipment.</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto p-4 -mt-4 relative z-10">
+      <div className="max-w-3xl mx-auto p-4 ">
         <form onSubmit={handleSubmit} className="space-y-4">
           
           {/* Section 1 */}
@@ -161,22 +147,22 @@ const HcAmcEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiShield className="text-[#10AFA5]" /> 2. Facility Details</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="facilityType" value={formData.facilityType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="facilityType" value={formData.facilityType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Facility Type *</option>
                 {['Government Hospital', 'Private Hospital', 'Nursing Home', 'Diagnostic Center', 'Dental', 'Research Center', 'Other'].map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
-              <select required name="facilitySize" value={formData.facilitySize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="facilitySize" value={formData.facilitySize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Facility Size *</option>
                 {['Below 20 beds', '20–100 beds', '100–300 beds', '300+ beds', 'No beds'].map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
+              </Select>
               <input required type="number" name="departmentsCount" value={formData.departmentsCount} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Number of Departments *" />
               <input required type="text" name="branchesCount" value={formData.branchesCount} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Number of Branches / Locations *" />
-              <select required name="isAccredited" value={formData.isAccredited} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="isAccredited" value={formData.isAccredited} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Is facility NABH / NABL accredited? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="In process">In process</option>
-              </select>
+              </Select>
               <input required type="number" name="totalEquipmentCount" value={formData.totalEquipmentCount} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Total number of medical equipment *" />
             </div>
           </div>
@@ -195,30 +181,30 @@ const HcAmcEnquiry = () => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <input required type="text" name="equipmentBrands" value={formData.equipmentBrands} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Major Equipment Brands *" />
-              <select required name="equipmentAgeRange" value={formData.equipmentAgeRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="equipmentAgeRange" value={formData.equipmentAgeRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Equipment Age Range *</option>
                 {['Mostly New (0-2 yrs)', 'Mixed (2-5 yrs)', 'Mostly Old (5+ yrs)', 'Various ages'].map(a => <option key={a} value={a}>{a}</option>)}
-              </select>
-              <select required name="inventoryAvailable" value={formData.inventoryAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="inventoryAvailable" value={formData.inventoryAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Is complete inventory list available? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No - Needs assessment">No - Needs assessment</option>
-              </select>
-              <select required name="equipmentNotWorking" value={formData.equipmentNotWorking} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="equipmentNotWorking" value={formData.equipmentNotWorking} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Any equipment currently NOT working? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
             </div>
           </div>
 
           {/* Section 4 */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiTool className="text-[#10AFA5]" /> 4. AMC Type & Coverage</h3>
-            <select required name="amcTypeRequired" value={formData.amcTypeRequired} onChange={handleInputChange} className="w-full mb-4 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+            <Select required name="amcTypeRequired" value={formData.amcTypeRequired} onChange={handleInputChange} className="w-full mb-4 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
               <option value="">AMC Type Required *</option>
               {['Comprehensive AMC (CAMC - Includes Spares)', 'Non-Comprehensive AMC (NAMC - Excludes Spares)', 'Labor Only AMC', 'Need suggestion / quote for both'].map(o => <option key={o} value={o}>{o}</option>)}
-            </select>
+            </Select>
             <p className="text-sm font-medium text-gray-700 mb-2">Coverage Required *</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
               {['Preventive Maintenance Visits', 'Unlimited Breakdown Calls', 'Calibration & Certification', 'Electrical Safety Testing', 'Software Updates', 'Resident / Dedicated Engineer on-site', 'Consumables management', '24x7 Support'].map(s => (
@@ -229,14 +215,14 @@ const HcAmcEnquiry = () => {
               ))}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="responseTimeExpected" value={formData.responseTimeExpected} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="responseTimeExpected" value={formData.responseTimeExpected} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Response Time Expected *</option>
                 {['Within 4 hours', 'Same Day', 'Next Business Day', 'Within 48 hours'].map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
-              <select required name="pmVisitsPerYear" value={formData.pmVisitsPerYear} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="pmVisitsPerYear" value={formData.pmVisitsPerYear} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Number of PM visits per year *</option>
                 {['2 Visits', '3 Visits', '4 Visits (Quarterly)', 'Monthly', 'As per OEM guidelines'].map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -244,11 +230,11 @@ const HcAmcEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiClock className="text-[#10AFA5]" /> 5. Current AMC Status</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="haveExistingAmc" value={formData.haveExistingAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="haveExistingAmc" value={formData.haveExistingAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Do you have an existing AMC? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
               {formData.haveExistingAmc === 'Yes' && (
                 <>
                   <input type="text" name="currentAmcProvider" value={formData.currentAmcProvider} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Current AMC Provider Name" />
@@ -256,17 +242,17 @@ const HcAmcEnquiry = () => {
                   <input type="text" name="whySwitching" value={formData.whySwitching} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Reason for switching" />
                 </>
               )}
-              <select required name="maintainedByOem" value={formData.maintainedByOem} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="maintainedByOem" value={formData.maintainedByOem} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Was equipment maintained by OEM so far? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
                 <option value="Mix of OEM & Third party">Mix of OEM & Third party</option>
-              </select>
-              <select required name="pendingBreakdowns" value={formData.pendingBreakdowns} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="pendingBreakdowns" value={formData.pendingBreakdowns} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Any pending breakdown calls? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
               <input required type="text" name="breakdownCallsLastYear" value={formData.breakdownCallsLastYear} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Number of breakdown calls last year (approx) *" />
             </div>
           </div>
@@ -275,36 +261,36 @@ const HcAmcEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiFileText className="text-[#10AFA5]" /> 6. Compliance & Documentation</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="needNabhRecords" value={formData.needNabhRecords} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="needNabhRecords" value={formData.needNabhRecords} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Need NABH compliant records? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="needCalibrationCertificates" value={formData.needCalibrationCertificates} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needCalibrationCertificates" value={formData.needCalibrationCertificates} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Need calibration certificates? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="needSafetyTestCertificates" value={formData.needSafetyTestCertificates} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needSafetyTestCertificates" value={formData.needSafetyTestCertificates} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Need electrical safety test certificates? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="needEquipmentHistory" value={formData.needEquipmentHistory} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needEquipmentHistory" value={formData.needEquipmentHistory} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Need equipment-wise service history? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="needMisReports" value={formData.needMisReports} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needMisReports" value={formData.needMisReports} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Need MIS / Uptime reports? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
-              <select required name="needDedicatedEngineer" value={formData.needDedicatedEngineer} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="needDedicatedEngineer" value={formData.needDedicatedEngineer} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Need dedicated biomedical engineer on-site? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No">No</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -316,15 +302,15 @@ const HcAmcEnquiry = () => {
                 <label className="text-xs text-gray-500 mb-1 block px-1">Preferred AMC Start Date *</label>
                 <input required type="date" name="preferredAmcStartDate" value={formData.preferredAmcStartDate} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" />
               </div>
-              <select required name="amcDurationRequired" value={formData.amcDurationRequired} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none mt-5">
+              <Select required name="amcDurationRequired" value={formData.amcDurationRequired} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none mt-5">
                 <option value="">AMC Duration Required *</option>
                 {['1 Year', '2 Years', '3 Years', '5 Years'].map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
-              <select required name="preAmcInspectionNeeded" value={formData.preAmcInspectionNeeded} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="preAmcInspectionNeeded" value={formData.preAmcInspectionNeeded} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Pre-AMC inspection needed? *</option>
                 <option value="Yes">Yes</option>
                 <option value="No - quote based on list">No - quote based on list</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -332,18 +318,18 @@ const HcAmcEnquiry = () => {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
             <h3 className="text-lg font-bold flex items-center gap-2 mb-4 border-b pb-2"><FiFileText className="text-[#10AFA5]" /> 8. Budget & Additional Info</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <select required name="annualAmcBudget" value={formData.annualAmcBudget} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              <Select required name="annualAmcBudget" value={formData.annualAmcBudget} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Annual AMC Budget *</option>
                 {['Below ₹50,000', '₹50,000 – ₹2 Lakhs', '₹2 Lakhs – ₹5 Lakhs', '₹5 Lakhs – ₹10 Lakhs', 'Above ₹10 Lakhs', 'To be discussed'].map(b => <option key={b} value={b}>{b}</option>)}
-              </select>
-              <select required name="paymentPreference" value={formData.paymentPreference} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="paymentPreference" value={formData.paymentPreference} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">Payment Preference *</option>
                 {['100% Advance', '50% Advance, 50% End of year', 'Quarterly Payments', 'To be discussed'].map(o => <option key={o} value={o}>{o}</option>)}
-              </select>
-              <select required name="howDidYouHear" value={formData.howDidYouHear} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
+              </Select>
+              <Select required name="howDidYouHear" value={formData.howDidYouHear} onChange={handleInputChange} className="w-full md:col-span-2 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none">
                 <option value="">How did you hear about us? *</option>
                 {['Social Media', 'Referral', 'Google', 'Other'].map(s => <option key={s} value={s}>{s}</option>)}
-              </select>
+              </Select>
             </div>
             <textarea name="additionalNotes" value={formData.additionalNotes} onChange={handleInputChange} rows="2" className="w-full mt-4 px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] outline-none" placeholder="Additional Notes"></textarea>
           </div>
@@ -370,17 +356,10 @@ const HcAmcEnquiry = () => {
           </div>
 
           <div className="pt-4 pb-8">
-            <button type="submit" disabled={isSubmitting || uploading} className="w-full bg-[#10AFA5] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#0c8e86] shadow-lg shadow-teal-500/30 transition-all flex justify-center items-center gap-2">
-              {isSubmitting || uploading ? (
-                <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> {uploading ? 'Uploading...' : 'Submitting...'}</>
-              ) : (
-                <><FiCheckCircle className="text-xl" /> Submit Enquiry</>
-              )}
-            </button>
+            <SubmitBar busy={isSubmitting || uploading} extra={[formData.equipmentCategory, formData.coverageRequired].filter((picked) => !picked.length).length} />
           </div>
         </form>
       </div>
-      <BottomNav />
     </div>
   );
 };

@@ -7,7 +7,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
-import BottomNav from '../../components/layout/BottomNav';
+import FormHeader from '../../../../components/common/FormHeader';
+import SubmitBar from '../../../../components/common/SubmitBar';
+import Select from '../../../../components/common/Select';
 
 const InstallationEnquiry = () => {
   const navigate = useNavigate();
@@ -135,31 +137,10 @@ const InstallationEnquiry = () => {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
-      {/* Header */}
-      <div className="bg-white sticky top-0 z-40 border-b border-gray-100">
-        <div className="flex items-center justify-between px-4 h-16">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors"><FiArrowLeft className="text-xl" /></button>
-          <h1 className="text-lg font-bold text-gray-800 truncate px-2">Installation & Dismantle</h1>
-          <div className="flex items-center gap-1">
-            <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors"><FiHeart className="text-xl" /></button>
-            <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-full transition-colors"><FiShare2 className="text-xl" /></button>
-          </div>
-        </div>
-      </div>
-
-      {/* Hero Banner */}
-      <div className="bg-gradient-to-br from-[#E8F5F1] to-[#D1EBE5] px-6 py-8">
-        <div className="flex justify-between items-center max-w-4xl mx-auto">
-          <div className="flex-1">
-            <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm"><FiShield className="text-2xl text-[#10AFA5]" /></div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">Professional Setup</h2>
-            <p className="text-gray-600 text-sm max-w-sm">Expert installation and dismantling services for all your security systems.</p>
-          </div>
-        </div>
-      </div>
+      <FormHeader title="Installation & Dismantle" subtitle="Expert installation and dismantling services for all your security systems." />
 
       {/* Form */}
-      <div className="max-w-3xl mx-auto p-4 -mt-4 relative z-10">
+      <div className="max-w-3xl mx-auto p-4 ">
         <form onSubmit={handleSubmit} className="space-y-4">
           
           {/* Section 1: Client Info */}
@@ -190,14 +171,14 @@ const InstallationEnquiry = () => {
               <h3 className="text-lg font-bold">2. Site Details</h3>
             </div>
             <div className="space-y-4">
-              <select required name="siteType" value={formData.siteType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+              <Select required name="siteType" value={formData.siteType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                 <option value="">Site Type *</option>
                 {siteTypes.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
-              <select required name="siteSize" value={formData.siteSize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+              </Select>
+              <Select required name="siteSize" value={formData.siteSize} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                 <option value="">Site Size / Area *</option>
                 {siteSizes.map(t => <option key={t} value={t}>{t}</option>)}
-              </select>
+              </Select>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Number of Floors *</label>
@@ -205,11 +186,11 @@ const InstallationEnquiry = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Is site currently occupied? *</label>
-                  <select required name="isSiteOccupied" value={formData.isSiteOccupied} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                  <Select required name="isSiteOccupied" value={formData.isSiteOccupied} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
               <input required type="text" name="accessRestrictions" value={formData.accessRestrictions} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none" placeholder="Any access restrictions at site? (Yes / No) *" />
@@ -248,23 +229,23 @@ const InstallationEnquiry = () => {
 
               <div>
                 <label className="block text-sm font-medium mb-2">Is equipment already purchased? *</label>
-                <select required name="equipmentPurchased" value={formData.equipmentPurchased} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                <Select required name="equipmentPurchased" value={formData.equipmentPurchased} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                   <option value="">Select</option>
                   <option value="Yes">Yes</option>
                   <option value="No">No</option>
                   <option value="Need vendor to supply">Need vendor to supply</option>
-                </select>
+                </Select>
               </div>
 
               {formData.equipmentPurchased === 'Yes' && (
                 <div>
                   <label className="block text-sm font-medium mb-2">Equipment Condition</label>
-                  <select name="equipmentCondition" value={formData.equipmentCondition} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                  <Select name="equipmentCondition" value={formData.equipmentCondition} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                     <option value="">Select Condition</option>
                     <option value="Brand new / unboxed">Brand new / unboxed</option>
                     <option value="Used / existing">Used / existing</option>
                     <option value="Mix of both">Mix of both</option>
-                  </select>
+                  </Select>
                 </div>
               )}
             </div>
@@ -292,52 +273,52 @@ const InstallationEnquiry = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Is cabling/wiring done? *</label>
-                  <select required name="cablingDone" value={formData.cablingDone} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                  <Select required name="cablingDone" value={formData.cablingDone} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
                     <option value="Partial">Partial</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Power supply available? *</label>
-                  <select required name="powerSupplyAvailable" value={formData.powerSupplyAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                  <Select required name="powerSupplyAvailable" value={formData.powerSupplyAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Network/Internet available? *</label>
-                  <select required name="networkAvailable" value={formData.networkAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                  <Select required name="networkAvailable" value={formData.networkAvailable} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                     <option value="">Select</option>
                     <option value="Yes">Yes</option>
                     <option value="No">No</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Civil work needed? *</label>
-                  <select required name="civilWorkNeeded" value={formData.civilWorkNeeded} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                  <Select required name="civilWorkNeeded" value={formData.civilWorkNeeded} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                     <option value="">Select</option>
                     <option value="Yes">Yes (drilling, conduits)</option>
                     <option value="No">No</option>
                     <option value="Not Sure">Not Sure</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">Indoor / Outdoor? *</label>
-                  <select required name="installationLocation" value={formData.installationLocation} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                  <Select required name="installationLocation" value={formData.installationLocation} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                     <option value="">Select</option>
                     <option value="Indoor">Indoor</option>
                     <option value="Outdoor">Outdoor</option>
                     <option value="Both">Both</option>
-                  </select>
+                  </Select>
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Height of Install (Optional)</label>
@@ -358,18 +339,18 @@ const InstallationEnquiry = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium mb-2">Remove old equipment? *</label>
-                    <select required name="removeOldEquipment" value={formData.removeOldEquipment} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                    <Select required name="removeOldEquipment" value={formData.removeOldEquipment} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                       <option value="">Select</option>
                       <option value="Yes">Yes</option>
                       <option value="No">No</option>
-                    </select>
+                    </Select>
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2">Disposal Plan *</label>
-                    <select required name="disposalPlan" value={formData.disposalPlan} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                    <Select required name="disposalPlan" value={formData.disposalPlan} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                       <option value="">Select Plan</option>
                       {disposalPlans.map(d => <option key={d} value={d}>{d}</option>)}
-                    </select>
+                    </Select>
                   </div>
                 </div>
                 <input type="text" name="multipleSites" value={formData.multipleSites} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none" placeholder="Multiple sites for dismantling? (Yes — how many / No)" />
@@ -391,10 +372,10 @@ const InstallationEnquiry = () => {
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2">Preferred Time Slot *</label>
-                  <select required name="preferredTimeSlot" value={formData.preferredTimeSlot} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                  <Select required name="preferredTimeSlot" value={formData.preferredTimeSlot} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                     <option value="">Select Slot</option>
                     {timeSlots.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
+                  </Select>
                 </div>
               </div>
               
@@ -405,10 +386,10 @@ const InstallationEnquiry = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <input required type="text" name="expectedStartDate" value={formData.expectedStartDate} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none" placeholder="Expected Start Date *" />
-                <select required name="urgency" value={formData.urgency} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                <Select required name="urgency" value={formData.urgency} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                   <option value="">Project Urgency *</option>
                   {urgencies.map(u => <option key={u} value={u}>{u}</option>)}
-                </select>
+                </Select>
               </div>
             </div>
           </div>
@@ -421,25 +402,25 @@ const InstallationEnquiry = () => {
             </div>
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                <Select required name="budgetRange" value={formData.budgetRange} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                   <option value="">Budget Range *</option>
                   {budgets.map(b => <option key={b} value={b}>{b}</option>)}
-                </select>
-                <select required name="needAmc" value={formData.needAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+                </Select>
+                <Select required name="needAmc" value={formData.needAmc} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                   <option value="">Need AMC after install? *</option>
                   <option value="Yes">Yes</option>
                   <option value="No">No</option>
                   <option value="Want to discuss">Want to discuss</option>
-                </select>
+                </Select>
               </div>
               <input type="text" name="brandPreference" value={formData.brandPreference} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none" placeholder="Any specific brand preference? (Optional)" />
-              <select required name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
+              <Select required name="source" value={formData.source} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none">
                 <option value="">How did you hear about us? *</option>
                 <option value="Social Media">Social Media</option>
                 <option value="Referral">Referral</option>
                 <option value="Google">Google</option>
                 <option value="Other">Other</option>
-              </select>
+              </Select>
               <textarea name="additionalNotes" value={formData.additionalNotes} onChange={handleInputChange} rows="2" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#10AFA5] focus:border-transparent transition-all outline-none" placeholder="Additional Notes / Special Requirements (Optional)"></textarea>
             </div>
           </div>
@@ -469,23 +450,10 @@ const InstallationEnquiry = () => {
           </div>
 
           <div className="pt-4 pb-8">
-            <button type="submit" disabled={isSubmitting || uploading} className="w-full bg-[#10AFA5] text-white py-4 rounded-2xl font-bold text-lg hover:bg-[#0c8e86] shadow-lg shadow-teal-500/30 transition-all active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 flex justify-center items-center gap-2">
-              {isSubmitting || uploading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  {uploading ? 'Uploading Files...' : 'Submitting...'}
-                </>
-              ) : (
-                <>
-                  <FiCheckCircle className="text-xl" />
-                  Submit Enquiry — Our team will reach out within 24 hours
-                </>
-              )}
-            </button>
+            <SubmitBar busy={isSubmitting || uploading} />
           </div>
         </form>
       </div>
-      <BottomNav />
     </div>
   );
 };

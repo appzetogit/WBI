@@ -154,7 +154,7 @@ const DynamicServiceRequest = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white pb-24">
+    <div className="min-h-screen bg-white pb-6">
       <header className="sticky top-0 z-20 bg-white px-4 py-2 flex items-center gap-2 border-b border-slate-100">
         <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="p-2 -ml-2 text-[#0F172A]">
           <FiChevronLeft className="w-5 h-5" />
@@ -172,6 +172,7 @@ const DynamicServiceRequest = () => {
           initialData={draft || prefill}
           onSubmit={handleFormSubmit}
           submitLabel="Review"
+          pinnedSubmit
         />
       </div>
     </div>

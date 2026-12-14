@@ -8,6 +8,9 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
+import FormHeader from '../../../../components/common/FormHeader';
+import SubmitBar from '../../../../components/common/SubmitBar';
+import Select from '../../../../components/common/Select';
 
 const BankingEnquiry = () => {
   const navigate = useNavigate();
@@ -116,30 +119,9 @@ const BankingEnquiry = () => {
 
   return (
     <div className="bg-[#F8FCFC] min-h-screen pb-[100px]">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#F8FCFC]/90 backdrop-blur-md px-4 py-4 flex items-center shadow-sm">
-        <button 
-          onClick={() => navigate(-1)}
-          className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm border border-gray-100 active:scale-95 transition-transform"
-        >
-          <FiChevronLeft className="w-5 h-5 text-gray-800" />
-        </button>
-        <div className="flex-1 text-center pr-10">
-          <h1 className="text-[17px] font-bold text-[#0F172A]">Banking Solutions</h1>
-        </div>
-      </header>
+      <FormHeader title="Banking Solutions" subtitle="Tell us what you need and our team will get back to you." />
 
-      <div className="px-4 mt-6">
-        <motion.div 
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-gradient-to-br from-[#10AFA5] to-[#0A8D84] rounded-3xl p-6 text-white mb-8 shadow-lg"
-        >
-          <h2 className="text-2xl font-bold mb-2">Secure & Reliable</h2>
-          <p className="text-sm text-teal-50 opacity-90 leading-relaxed">
-            Fill out this form to request ATM, POS, or other banking infrastructure services. Our specialized team will review your requirements and respond promptly.
-          </p>
-        </motion.div>
+      <div className="px-4 mt-4">
 
         <form onSubmit={handleSubmit} className="space-y-8">
           
@@ -214,14 +196,14 @@ const BankingEnquiry = () => {
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-1 block">Service Type *</label>
-                <select name="serviceType" value={formData.serviceType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                <Select name="serviceType" value={formData.serviceType} onChange={handleInputChange} className="w-full px-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                   <option value="ATM Maintenance">ATM Maintenance</option>
                   <option value="POS Machine Installation & Repair">POS Machine Installation & Repair</option>
                   <option value="Biometric Device Setup">Biometric Device Setup</option>
                   <option value="Cash Recycler / Kiosk Support">Cash Recycler / Kiosk Support</option>
                   <option value="Passbook Printer Service">Passbook Printer Service</option>
                   <option value="Currency Counting Machine Repair">Currency Counting Machine Repair</option>
-                </select>
+                </Select>
               </div>
               <div>
                 <label className="text-xs font-semibold text-gray-500 mb-2 block">Number of Units / Locations</label>
@@ -267,12 +249,12 @@ const BankingEnquiry = () => {
                   <label className="text-xs font-semibold text-gray-500 mb-1 block">Urgency</label>
                   <div className="relative">
                     <FiClock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                    <select name="urgency" value={formData.urgency} onChange={handleInputChange} className="w-full pl-10 pr-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
+                    <Select name="urgency" value={formData.urgency} onChange={handleInputChange} className="w-full pl-10 pr-4 py-3 bg-gray-50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#10AFA5]/20 border border-transparent focus:border-[#10AFA5] transition-all text-gray-700">
                       <option value="Low">Low</option>
                       <option value="Medium">Medium</option>
                       <option value="High">High</option>
                       <option value="Critical">Critical</option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
                 <div>
@@ -339,23 +321,7 @@ const BankingEnquiry = () => {
 
           {/* Submit Button */}
           <div className="pt-4 pb-8">
-            <button 
-              type="submit"
-              disabled={loading || uploading}
-              className="w-full py-4 rounded-2xl text-white font-bold text-[15px] flex items-center justify-center gap-2 bg-[#10AFA5] hover:bg-[#0C8F87] active:scale-[0.98] transition-all shadow-[0_8px_20px_rgba(16,175,165,0.3)] disabled:opacity-70 disabled:active:scale-100"
-            >
-              {loading || uploading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>{uploading ? 'Uploading Files...' : 'Submitting...'}</span>
-                </>
-              ) : (
-                <>
-                  <FiCheckCircle className="w-5 h-5" />
-                  <span>Submit Request</span>
-                </>
-              )}
-            </button>
+            <SubmitBar busy={loading || uploading} />
             <p className="text-center text-[10px] text-gray-500 mt-3 font-medium flex items-center justify-center gap-1">
               <FiInfo /> Our team will contact you within 24 hours.
             </p>
