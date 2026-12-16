@@ -9,7 +9,7 @@ import adminVendorService from '../../../../services/adminVendorService';
 
 const PAGE_SIZE = 20;
 const TONES = { approved: 'green', pending: 'amber', rejected: 'red', suspended: 'red' };
-const FILTERS = [['all', 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['suspended', 'Suspended'], ['rejected', 'Rejected']];
+const FILTERS = [['all', 'All'], ['pending', 'Pending'], ['pending_services', 'Service Requests'], ['approved', 'Approved'], ['suspended', 'Suspended'], ['rejected', 'Rejected']];
 
 const AllVendors = () => {
   const [vendors, setVendors] = useState([]);
@@ -51,6 +51,8 @@ const AllVendors = () => {
           phone: vendor.phone,
           businessName: vendor.businessName,
           service: vendor.service,
+          approvedServices: vendor.approvedServices || [],
+          pendingServicesCount: (vendor.approvedServices || []).filter((s) => s.status === 'pending').length,
           approvalStatus: vendor.approvalStatus,
           createdAt: vendor.createdAt,
           isActive: vendor.isActive,
@@ -75,7 +77,9 @@ const AllVendors = () => {
         ? vendor.service.join(' ')
         : (vendor.service || '');
 
-      const matchesStatus = filterStatus === 'all' || vendor.approvalStatus === filterStatus;
+      const matchesStatus =
+        filterStatus === 'all' ||
+        (filterStatus === 'pending_services' ? vendor.pendingServicesCount > 0 : vendor.approvalStatus === filterStatus);
       const q = searchQuery.toLowerCase();
       const matchesSearch =
         (vendor.name || '').toLowerCase().includes(q) ||
@@ -171,7 +175,11 @@ const AllVendors = () => {
     }
   };
 
-  const count = (status) => (status === 'all' ? vendors.length : vendors.filter((v) => v.approvalStatus === status).length);
+  const count = (status) => {
+    if (status === 'all') return vendors.length;
+    if (status === 'pending_services') return vendors.filter((v) => v.pendingServicesCount > 0).length;
+    return vendors.filter((v) => v.approvalStatus === status).length;
+  };
   const pages = Math.ceil(filteredVendors.length / PAGE_SIZE);
   const current = Math.min(page, Math.max(pages, 1));
   const rows = filteredVendors.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
@@ -182,6 +190,7 @@ const AllVendors = () => {
     { key: 'status', label: 'Status', render: (v) => (
       <div className="flex flex-wrap gap-1">
         <Badge tone={TONES[v.approvalStatus] || 'gray'}>{v.approvalStatus}</Badge>
+        {v.pendingServicesCount > 0 && <Badge tone="amber">{v.pendingServicesCount} service pending</Badge>}
         {!v.isActive && <Badge tone="gray">login off</Badge>}
       </div>) },
     { key: 'actions', label: 'Actions', render: (v) => (

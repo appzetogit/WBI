@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { FiSearch } from 'react-icons/fi';
+import { FiEye, FiSearch } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import { Page, Card, Table, Badge, Loading, Empty, Button, Tabs, Pager } from '../../pages/ControlCenter/ui';
 import { inputCls } from '../../pages/ControlCenter/helpers';
@@ -89,12 +89,16 @@ const PeopleList = ({ noun, path, api, toRow, filters = [] }) => {
     { key: 'serviceCategory', label: 'Service', render: (p) => p.serviceCategory || '—' },
     { key: 'status', label: 'Status', render: (p) => (
       <div className="flex flex-wrap gap-1">
-        <Badge tone={TONES[p.approvalStatus] || 'gray'}>{p.approvalStatus}</Badge>
+        <Badge tone={TONES[p.approvalStatus] || 'gray'} className="capitalize">{p.approvalStatus}</Badge>
         {!p.isActive && <Badge tone="gray">login off</Badge>}
       </div>) },
-    { key: 'actions', label: 'Actions', render: (p) => (
+    { key: 'actions', label: 'Actions', align: 'right', render: (p) => (
       // Buttons must not also open the profile
       <div className="flex flex-wrap justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+        <Button variant="ghost" onClick={() => navigate(`${path}/${p.id}`)}>
+          <FiEye className="w-3.5 h-3.5" />
+          View Details
+        </Button>
         {p.approvalStatus === 'pending' && <>
           <Button onClick={() => approve(p)}>Approve</Button>
           <Button variant="ghost" onClick={() => reject(p)}>Reject</Button>
@@ -111,7 +115,7 @@ const PeopleList = ({ noun, path, api, toRow, filters = [] }) => {
           onChange={(key) => setParam({ status: key })} />
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           {filters.map((f) => (
-            <Select key={f.key} value={params.get(f.key) || 'all'} onChange={(e) => setParam({ [f.key]: e.target.value })} className={`${inputCls} !w-auto`}>
+            <Select key={f.key} value={params.get(f.key) || 'all'} onChange={(e) => setParam({ [f.key]: e.target.value })} className="w-auto h-9 border border-gray-200 rounded-lg px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-200">
               {f.options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
           ))}

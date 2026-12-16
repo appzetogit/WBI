@@ -194,6 +194,7 @@ const vendorSchema = new mongoose.Schema({
     categoryCode: String,
     categoryName: String,
     subServices: [String],
+    requestedAt: { type: Date, default: null },
     approvedAt: Date,
     approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', default: null },
     status: { type: String, enum: ['pending', 'active', 'suspended'], default: 'pending' }
@@ -509,6 +510,10 @@ const vendorSchema = new mongoose.Schema({
     language: {
       type: String,
       default: 'en'
+    },
+    useDefaultRadius: {
+      type: Boolean,
+      default: true
     },
     serviceRange: {
       type: Number,

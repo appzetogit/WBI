@@ -71,8 +71,18 @@ const addWorker = async (req, res) => {
       phone,
       aadhar,
       serviceCategories,
-      address
+      address,
+      phoneVerificationToken,
+      useDefaultRadius,
+      serviceRadiusKm
     } = req.body;
+
+    const { verifyPhoneProofToken, getPlatformDefaultRadiusKm } = require('../../services/partnerPhoneOtp.service');
+    const isPhoneVerified = verifyPhoneProofToken(phone, phoneVerificationToken);
+    const useDefault = useDefaultRadius !== false;
+    const resolvedRadius = useDefault
+      ? await getPlatformDefaultRadiusKm()
+      : Math.min(200, Math.max(1, Number(serviceRadiusKm) || 10));
 
     // Upload Aadhar document to Cloudinary if it's a base64 string
     let aadharUrl = aadhar && aadhar.document ? aadhar.document : null;
@@ -98,6 +108,13 @@ const addWorker = async (req, res) => {
         }
         if (serviceCategories) worker.serviceCategories = serviceCategories;
         if (address) worker.address = address;
+        if (isPhoneVerified) worker.isPhoneVerified = true;
+        const currentWL = worker.workLocations?.toObject ? worker.workLocations.toObject() : (worker.workLocations || {});
+        worker.workLocations = {
+          ...currentWL,
+          useDefaultRadius: useDefault,
+          serviceRadius: resolvedRadius
+        };
         worker.status = WORKER_STATUS.ACTIVE;
 
         await worker.save();
@@ -132,6 +149,12 @@ const addWorker = async (req, res) => {
       vendorId,
       serviceCategories: serviceCategories || [],
       address: address || {},
+      isPhoneVerified,
+      workLocations: {
+        primaryArea: address?.city || '',
+        useDefaultRadius: useDefault,
+        serviceRadius: resolvedRadius
+      },
       status: WORKER_STATUS.ACTIVE
     });
     
@@ -238,8 +261,25 @@ const updateWorker = async (req, res) => {
     if (updateData.name) worker.name = updateData.name;
     if (updateData.email !== undefined) worker.email = updateData.email || null;
     if (updateData.serviceCategories) worker.serviceCategories = updateData.serviceCategories;
-    if (updateData.address) worker.address = { ...worker.address, ...updateData.address };
+    if (updateData.address) {
+      const currentAddr = worker.address?.toObject ? worker.address.toObject() : (worker.address || {});
+      worker.address = { ...currentAddr, ...updateData.address };
+    }
     if (updateData.status) worker.status = updateData.status;
+
+    if (updateData.useDefaultRadius !== undefined || updateData.serviceRadiusKm !== undefined) {
+      const { getPlatformDefaultRadiusKm } = require('../../services/partnerPhoneOtp.service');
+      const currentWL = worker.workLocations?.toObject ? worker.workLocations.toObject() : (worker.workLocations || {});
+      const useDefault = updateData.useDefaultRadius === true;
+      const resolvedRadius = useDefault
+        ? await getPlatformDefaultRadiusKm()
+        : Math.min(200, Math.max(1, Number(updateData.serviceRadiusKm) || currentWL.serviceRadius || 10));
+      worker.workLocations = {
+        ...currentWL,
+        useDefaultRadius: useDefault,
+        serviceRadius: resolvedRadius
+      };
+    }
 
     // Update Aadhar if provided
     if (updateData.aadhar) {
@@ -453,6 +493,24 @@ module.exports = {
   linkWorker,
   updateWorker,
   removeWorker,
-  getWorkerPerformance
+  getWorkerPerformance,
+  sendWorkerPhoneOtp: async (req, res) => {
+    try {
+      const { sendPartnerPhoneOtp } = require('../../services/partnerPhoneOtp.service');
+      const result = await sendPartnerPhoneOtp({ phone: req.body?.phone, roleType: 'worker' });
+      return res.status(result.statusCode).json({ success: result.ok, ...result });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to send OTP' });
+    }
+  },
+  verifyWorkerPhoneOtp: async (req, res) => {
+    try {
+      const { verifyPartnerPhoneOtp } = require('../../services/partnerPhoneOtp.service');
+      const result = await verifyPartnerPhoneOtp({ phone: req.body?.phone, otp: req.body?.otp });
+      return res.status(result.statusCode).json({ success: result.ok, ...result });
+    } catch (err) {
+      return res.status(500).json({ success: false, message: 'Failed to verify OTP' });
+    }
+  }
 };
 

@@ -5,7 +5,8 @@ import AddressSelectionModal from '../../../user/pages/Checkout/components/Addre
 import { vendorTheme as themeColors } from '../../../../theme';
 import Header from '../../components/layout/Header';
 import BottomNav from '../../components/layout/BottomNav';
-import { createWorker, updateWorker, getWorkerById, linkWorker } from '../../services/workerService';
+import { createWorker, updateWorker, getWorkerById, linkWorker, sendWorkerPhoneOtp, verifyWorkerPhoneOtp } from '../../services/workerService';
+import { fetchDefaultRadius } from '../../services/vendorJobsService';
 import { publicCatalogService } from '../../../../services/catalogService';
 import { toast } from 'react-hot-toast';
 import { z } from "zod";
@@ -56,7 +57,19 @@ const AddEditWorker = () => {
     },
     status: 'active',
     profilePhoto: '', // URL
+    useDefaultRadius: true,
+    serviceRadiusKm: 10,
   });
+  const [defaultRadiusKm, setDefaultRadiusKm] = useState(10);
+  const [otpState, setOtpState] = useState({
+    sent: false,
+    otp: '',
+    sending: false,
+    verifying: false,
+    verifiedPhone: '',
+    proofToken: ''
+  });
+  const isPhoneVerified = Boolean(otpState.proofToken && otpState.verifiedPhone === formData.phone);
 
   const [photoPreview, setPhotoPreview] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
@@ -88,7 +101,12 @@ const AddEditWorker = () => {
   useEffect(() => {
     const initData = async () => {
       try {
-        const catRes = await publicCatalogService.getCategories();
+        const [catRes, defRes] = await Promise.all([
+          publicCatalogService.getCategories(),
+          fetchDefaultRadius().catch(() => null)
+        ]);
+        const defKm = defRes?.data?.defaultRadiusKm || 10;
+        setDefaultRadiusKm(defKm);
         if (catRes.success) {
           console.log('Loaded Categories:', catRes.categories || []);
           setCategories(catRes.categories || []);
@@ -115,7 +133,9 @@ const AddEditWorker = () => {
                 pincode: w.address?.pincode || ''
               },
               status: w.status || 'active',
-              profilePhoto: w.profilePhoto || ''
+              profilePhoto: w.profilePhoto || '',
+              useDefaultRadius: w.workLocations?.useDefaultRadius !== false,
+              serviceRadiusKm: w.workLocations?.serviceRadius || defKm
             });
 
             if (w.profilePhoto) {
@@ -300,6 +320,9 @@ const AddEditWorker = () => {
       // Clean payload
       const payload = {
         ...formData,
+        useDefaultRadius: formData.useDefaultRadius,
+        serviceRadiusKm: formData.useDefaultRadius ? defaultRadiusKm : (Number(formData.serviceRadiusKm) || defaultRadiusKm),
+        ...(!isEdit && isPhoneVerified ? { phoneVerificationToken: otpState.proofToken } : {}),
         profilePhoto: photoUrl,
         aadhar: {
           ...formData.aadhar,
@@ -482,14 +505,85 @@ const AddEditWorker = () => {
                   className={`w-full px-4 py-3 bg-gray-50 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-100 ${errors.name ? 'border-red-500' : 'border-gray-100'}`}
                 />
 
-                <input
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => handleInputChange('phone', e.target.value)}
-                  placeholder="Mobile Number *"
-                  className={`w-full px-4 py-3 bg-gray-50 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-100 ${errors.phone ? 'border-red-500' : 'border-gray-100'}`}
-                  maxLength={10}
-                />
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="tel"
+                      value={formData.phone}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/[^0-9]/g, '').slice(0, 10);
+                        handleInputChange('phone', val);
+                        if (otpState.verifiedPhone !== val) {
+                          setOtpState({ sent: false, otp: '', sending: false, verifying: false, verifiedPhone: '', proofToken: '' });
+                        }
+                      }}
+                      placeholder="Mobile Number *"
+                      className={`flex-1 px-4 py-3 bg-gray-50 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-100 ${errors.phone ? 'border-red-500' : 'border-gray-100'}`}
+                      maxLength={10}
+                    />
+                    {!isEdit && (
+                      isPhoneVerified ? (
+                        <span className="px-3 py-2.5 rounded-xl bg-green-50 border border-green-200 text-green-700 text-xs font-bold shrink-0">
+                          Verified
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={otpState.sending || !/^[6-9][0-9]{9}$/.test(formData.phone)}
+                          onClick={async () => {
+                            setOtpState((p) => ({ ...p, sending: true }));
+                            try {
+                              const res = await sendWorkerPhoneOtp(formData.phone);
+                              setOtpState((p) => ({ ...p, sent: true, sending: false }));
+                              toast.success(res.devOtp ? `OTP sent (Dev OTP: ${res.devOtp})` : (res.message || 'OTP sent'));
+                            } catch (err) {
+                              setOtpState((p) => ({ ...p, sending: false }));
+                              toast.error(err.response?.data?.message || 'Failed to send OTP');
+                            }
+                          }}
+                          className="px-3 py-2.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold shrink-0 disabled:opacity-40"
+                        >
+                          {otpState.sending ? 'Sending...' : otpState.sent ? 'Resend OTP' : 'Send OTP'}
+                        </button>
+                      )
+                    )}
+                  </div>
+                  {!isEdit && otpState.sent && !isPhoneVerified && (
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="tel"
+                        maxLength={6}
+                        value={otpState.otp}
+                        onChange={(e) => setOtpState((p) => ({ ...p, otp: e.target.value.replace(/[^0-9]/g, '').slice(0, 6) }))}
+                        placeholder="Enter 6-digit OTP"
+                        className="flex-1 px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-200 text-sm"
+                      />
+                      <button
+                        type="button"
+                        disabled={otpState.verifying || otpState.otp.length !== 6}
+                        onClick={async () => {
+                          setOtpState((p) => ({ ...p, verifying: true }));
+                          try {
+                            const res = await verifyWorkerPhoneOtp(formData.phone, otpState.otp);
+                            setOtpState((p) => ({
+                              ...p,
+                              verifying: false,
+                              verifiedPhone: formData.phone,
+                              proofToken: res.phoneVerificationToken || ''
+                            }));
+                            toast.success('Mobile verified');
+                          } catch (err) {
+                            setOtpState((p) => ({ ...p, verifying: false }));
+                            toast.error(err.response?.data?.message || 'Invalid OTP');
+                          }
+                        }}
+                        className="px-3.5 py-2.5 rounded-xl bg-gray-900 text-white text-xs font-bold shrink-0 disabled:opacity-40"
+                      >
+                        {otpState.verifying ? 'Verifying...' : 'Verify'}
+                      </button>
+                    </div>
+                  )}
+                </div>
 
                 <input
                   type="email"
@@ -519,6 +613,62 @@ const AddEditWorker = () => {
                 <FiMapPin className="w-4 h-4" />
                 Select Address on Map
               </button>
+
+              {/* Service Distance Toggle */}
+              <div className="pt-2 space-y-2.5">
+                <div className="flex items-center justify-between gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
+                  <div>
+                    <p className="text-xs font-bold text-gray-800">Use Platform Default Distance ({defaultRadiusKm} km)</p>
+                    <p className="text-[11px] text-gray-500">
+                      {formData.useDefaultRadius ? 'Follows Admin default distance' : 'Custom distance active'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFormData((p) => ({ ...p, useDefaultRadius: !p.useDefaultRadius }))}
+                    className={`relative w-11 h-6 rounded-full transition-colors shrink-0 ${formData.useDefaultRadius ? 'bg-blue-600' : 'bg-gray-300'}`}
+                  >
+                    <span
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${
+                        formData.useDefaultRadius ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {!formData.useDefaultRadius && (
+                  <div className="p-3 bg-gray-50 rounded-xl border border-gray-100 space-y-2">
+                    <div className="flex items-center justify-between text-xs font-bold text-gray-700">
+                      <span>Custom Service Radius</span>
+                      <span>{formData.serviceRadiusKm} km</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="number"
+                        min="1"
+                        max="200"
+                        value={formData.serviceRadiusKm}
+                        onChange={(e) => setFormData((p) => ({ ...p, serviceRadiusKm: Number(e.target.value) || 10 }))}
+                        className="w-24 px-3 py-1.5 bg-white border border-gray-200 rounded-lg text-sm"
+                      />
+                      {[5, 10, 25, 50].map((km) => (
+                        <button
+                          type="button"
+                          key={km}
+                          onClick={() => setFormData((p) => ({ ...p, serviceRadiusKm: km }))}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                            Number(formData.serviceRadiusKm) === km
+                              ? 'bg-blue-600 text-white border-blue-600'
+                              : 'bg-white text-gray-700 border-gray-200'
+                          }`}
+                        >
+                          {km} km
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Work Profile */}

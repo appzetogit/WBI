@@ -158,13 +158,13 @@ const workerService = {
     return response.data;
   },
 
-  respondToJob: async (id, status) => {
-    const response = await api.put(`/workers/jobs/${id}/respond`, { status });
+  respondToJob: async (id, status, offerId = null) => {
+    const response = await api.put(`/workers/jobs/${id}/respond`, { status, ...(offerId ? { offerId } : {}) });
     return response.data;
   },
 
-  acceptBroadcastJob: async (id) => {
-    const response = await api.patch(`/worker/bookings/${id}/accept`);
+  acceptBroadcastJob: async (id, offerId = null) => {
+    const response = await api.patch(`/worker/bookings/${id}/accept`, offerId ? { offerId } : {});
     return response.data;
   },
 

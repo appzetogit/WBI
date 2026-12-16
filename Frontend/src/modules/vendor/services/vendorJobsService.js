@@ -61,6 +61,9 @@ export const getReassignable = () => api.get(v('/assignments/reassignable')).the
 
 // ── Services ──────────────────────────────────────────────────────────────
 export const getMyServices = () => api.get(v('/services')).then(data);
+export const getServiceCatalog = () => api.get(v('/services/catalog')).then(data);
+export const requestService = (body) => api.post(v('/services/request'), body).then(data);
+export const withdrawServiceRequest = (serviceKey) => api.delete(v(`/services/request/${encodeURIComponent(serviceKey)}`)).then(data);
 export const getServiceKeys = () => api.get(v('/service-keys')).then(data);
 export const resolveServiceName = (params) => api.get(v('/service-keys/resolve'), { params }).then(data);
 export const getServiceAreas = () => api.get(v('/service-areas')).then(data);
@@ -81,6 +84,9 @@ export const cancelJobPart = (id, reason) => api.post(v(`/parts/jobs/${id}/cance
 
 // ── Engineers ─────────────────────────────────────────────────────────────
 export const addEngineer = (body) => api.post('/vendor/engineers', body).then(data);
+export const sendEngineerPhoneOtp = (phone) => api.post('/vendor/engineers/phone-otp/send', { phone }).then(data);
+export const verifyEngineerPhoneOtp = (phone, otp) => api.post('/vendor/engineers/phone-otp/verify', { phone, otp }).then(data);
+export const fetchDefaultRadius = () => api.get('/vendor/engineers/default-radius').then(data);
 export const updateEngineer = (id, body) => api.patch(`/vendor/engineers/${id}`, body).then(data);
 export const getEngineer = (id) => api.get(v(`/engineers/${id}`)).then(data);
 export const getEngineerSkills = () => api.get(v('/engineers/skills')).then(data);

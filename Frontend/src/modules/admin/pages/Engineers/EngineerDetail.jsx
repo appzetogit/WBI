@@ -6,6 +6,7 @@ import adminEngineerService from '../../../../services/adminEngineerService';
 import verificationService from '../../../../services/verificationService';
 import DocumentPreviewModal from '../../../../components/documents/DocumentPreviewModal';
 import EngineerAdminControls from '../../components/people/EngineerAdminControls';
+import RadiusSettingBadge from '../../components/people/RadiusSettingBadge';
 import PersonDetail from '../../components/people/PersonDetail';
 import { DetailField, Section, FieldGrid, EmailValue, DocThumb } from '../../components/people/detailUi';
 import { display, longDate } from '../../utils/detailFormat';
@@ -167,7 +168,18 @@ const EngineerDetail = () => {
           <DetailField label="Pincode">{display(engineer.address?.pincode)}</DetailField>
           <DetailField label="Landmark">{display(engineer.address?.landmark)}</DetailField>
           <DetailField label="Primary Area">{display(engineer.workLocations?.primaryArea)}</DetailField>
-          <DetailField label="Service Radius (km)">{display(engineer.workLocations?.serviceRadius)}</DetailField>
+          <DetailField label="Service Radius (km)">
+            <RadiusSettingBadge
+              roleType="engineer"
+              partnerId={engineer._id || engineerId}
+              useDefaultRadius={engineer.workLocations?.useDefaultRadius !== false}
+              radiusKm={engineer.workLocations?.serviceRadius}
+              onUpdated={load}
+            />
+          </DetailField>
+          <DetailField label="Phone Verified">{display(engineer.isPhoneVerified)}</DetailField>
+          <DetailField label="Emergency Call-outs">{display(engineer.emergencyService)}</DetailField>
+          <DetailField label="Working Days">{engineer.workingDays?.length ? engineer.workingDays.join(', ') : 'All Days'}</DetailField>
           <DetailField label="Available Cities">{display(engineer.workLocations?.availableCities)}</DetailField>
         </FieldGrid>
       </Section>

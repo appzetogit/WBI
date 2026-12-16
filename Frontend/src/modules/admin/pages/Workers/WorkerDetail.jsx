@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import adminWorkerService from '../../../../services/adminWorkerService';
 import DocumentPreviewModal from '../../../../components/documents/DocumentPreviewModal';
 import EngineerAdminControls from '../../components/people/EngineerAdminControls';
+import RadiusSettingBadge from '../../components/people/RadiusSettingBadge';
 import PersonDetail from '../../components/people/PersonDetail';
 import { DetailField, Section, FieldGrid, EmailValue, DocThumb } from '../../components/people/detailUi';
 import { display, longDate } from '../../utils/detailFormat';
@@ -90,7 +91,16 @@ const WorkerDetail = () => {
             <DetailField label="City">{display(worker.address?.city)}</DetailField>
             <DetailField label="State">{display(worker.address?.state)}</DetailField>
             <DetailField label="Pincode">{display(worker.address?.pincode)}</DetailField>
-            <DetailField label="Service Radius (km)">{display(worker.workLocations?.serviceRadius)}</DetailField>
+            <DetailField label="Service Radius (km)">
+              <RadiusSettingBadge
+                roleType="worker"
+                partnerId={worker._id || workerId}
+                useDefaultRadius={worker.workLocations?.useDefaultRadius !== false}
+                radiusKm={worker.workLocations?.serviceRadius}
+                onUpdated={load}
+              />
+            </DetailField>
+            <DetailField label="Phone Verified">{display(worker.isPhoneVerified)}</DetailField>
             <DetailField label="Available Cities">{display(worker.workLocations?.availableCities)}</DetailField>
           </FieldGrid>
         </Section>

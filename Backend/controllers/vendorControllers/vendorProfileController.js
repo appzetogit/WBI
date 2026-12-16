@@ -51,7 +51,8 @@ const getProfile = async (req, res) => {
         isEmailVerified: vendor.isEmailVerified || false,
         profilePhoto: vendor.profilePhoto || null,
         aadharDocument: vendor.aadhar?.document || null,
-        settings: vendor.settings || { serviceRange: 10 },
+        settings: vendor.settings || { serviceRange: 10, useDefaultRadius: true },
+        defaultRadiusKm: await (require('../../services/partnerPhoneOtp.service').getPlatformDefaultRadiusKm()),
         operatingCities: vendor.operatingCities || vendor.operationalCities || [],
         operationalCities: vendor.operationalCities || vendor.operatingCities || [],
         createdAt: vendor.createdAt,
@@ -82,7 +83,7 @@ const updateProfile = async (req, res) => {
     }
 
     const vendorId = req.user._id || req.user.id;
-    const { name, businessName, address, profilePhoto, serviceCategory, skills, aadharNumber, aadharDocument, panNumber, panDocument, serviceRange, operatingCities } = req.body;
+    const { name, businessName, address, profilePhoto, serviceCategory, skills, aadharNumber, aadharDocument, panNumber, panDocument, serviceRange, useDefaultRadius, operatingCities } = req.body;
 
     console.log('Update Vendor Profile Body:', JSON.stringify(req.body, null, 2));
 
@@ -153,10 +154,21 @@ const updateProfile = async (req, res) => {
       }
     }
 
-    // Handle service range
-    if (serviceRange !== undefined) {
+    // Handle service range (with Platform Default vs Custom Override)
+    if (useDefaultRadius !== undefined || serviceRange !== undefined) {
       if (!vendor.settings) vendor.settings = {};
-      vendor.settings.serviceRange = Number(serviceRange) || 10;
+      if (useDefaultRadius === true) {
+        const { getPlatformDefaultRadiusKm } = require('../../services/partnerPhoneOtp.service');
+        const defKm = await getPlatformDefaultRadiusKm();
+        vendor.settings.useDefaultRadius = true;
+        vendor.settings.serviceRange = defKm;
+        vendor.serviceRadiusKm = defKm;
+      } else if (serviceRange !== undefined || useDefaultRadius === false) {
+        const customKm = Math.min(200, Math.max(1, Number(serviceRange) || vendor.settings.serviceRange || 10));
+        vendor.settings.useDefaultRadius = false;
+        vendor.settings.serviceRange = customKm;
+        vendor.serviceRadiusKm = customKm;
+      }
     }
 
     if (operatingCities !== undefined) {

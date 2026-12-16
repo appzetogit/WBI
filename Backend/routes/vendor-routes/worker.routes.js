@@ -10,7 +10,9 @@ const {
   linkWorker,
   updateWorker,
   removeWorker,
-  getWorkerPerformance
+  getWorkerPerformance,
+  sendWorkerPhoneOtp,
+  verifyWorkerPhoneOtp
 } = require('../../controllers/vendorControllers/vendorWorkerController');
 
 // Validation rules
@@ -36,6 +38,8 @@ const updateWorkerValidation = [
 
 // Routes
 router.get('/', authenticate, isVendor, getVendorWorkers);
+router.post('/phone-otp/send', authenticate, isVendor, sendWorkerPhoneOtp);
+router.post('/phone-otp/verify', authenticate, isVendor, verifyWorkerPhoneOtp);
 router.post('/link', authenticate, isVendor, linkWorker);
 router.post('/', authenticate, isVendor, addWorkerValidation, addWorker);
 router.get('/:id', authenticate, isVendor, getVendorWorkerById);

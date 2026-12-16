@@ -10,7 +10,10 @@ const {
   updateEngineerStatus,
   syncEngineers,
   createEngineer,
-  updateEngineerProfile
+  updateEngineerProfile,
+  sendEngineerPhoneOtp,
+  verifyEngineerPhoneOtp,
+  getDefaultRadius
 } = require('../../controllers/vendorControllers/vendorEngineersController');
 
 // All routes require vendor authentication
@@ -19,6 +22,9 @@ router.use(isVendor);
 
 router.get('/', getEngineers);
 router.post('/', createEngineer);
+router.get('/default-radius', getDefaultRadius);
+router.post('/phone-otp/send', sendEngineerPhoneOtp);
+router.post('/phone-otp/verify', verifyEngineerPhoneOtp);
 router.get('/assignable-jobs', getAssignableJobs);
 router.post('/sync', syncEngineers);
 router.get('/:id', getEngineerDetails);

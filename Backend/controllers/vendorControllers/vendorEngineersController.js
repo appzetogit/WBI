@@ -159,7 +159,7 @@ exports.getEngineers = async (req, res) => {
 
     const linkedIds = allEngineers.map((e) => e.linkedEngineerId).filter(Boolean);
     const linkedDocs = linkedIds.length
-      ? await Engineer.find({ _id: { $in: linkedIds } }).select('rating completedJobs totalJobs').lean()
+      ? await Engineer.find({ _id: { $in: linkedIds } }).select('rating completedJobs totalJobs approvalStatus isActive').lean()
       : [];
     const linkedById = new Map(linkedDocs.map((d) => [String(d._id), d]));
 
@@ -205,6 +205,8 @@ exports.getEngineers = async (req, res) => {
           availability: calculatedAvailability,
           activeJob: activeJob || null,
           linkedEngineerId: eng.linkedEngineerId || null,
+          approvalStatus: eng.linkedEngineerId ? (linkedById.get(String(eng.linkedEngineerId))?.approvalStatus || null) : null,
+          isActive: eng.linkedEngineerId ? (linkedById.get(String(eng.linkedEngineerId))?.isActive !== false) : true,
           walletBalance: eng.walletBalance || 0,
           attendanceStatus: eng.attendanceStatus || 'checked_out',
           createdAt: eng.createdAt,
@@ -798,6 +800,15 @@ exports.createEngineer = async (req, res) => {
     const cities = cleanList(b.cities);
     const city = b.city ? String(b.city).trim() : cities[0] || '';
     if (!city) return res.status(400).json({ success: false, message: 'A base city is required so routing knows where the engineer works' });
+
+    const { verifyPhoneProofToken, getPlatformDefaultRadiusKm } = require('../../services/partnerPhoneOtp.service');
+    const isPhoneVerified = verifyPhoneProofToken(phone, b.phoneVerificationToken);
+    const useDefaultRadius = b.useDefaultRadius !== false;
+    const defaultRadius = useDefaultRadius ? await getPlatformDefaultRadiusKm() : 10;
+    const effectiveRadius = useDefaultRadius
+      ? defaultRadius
+      : Math.min(200, Math.max(1, Number(b.serviceRadiusKm) || 10));
+
     const schedule = scheduleFrom(b);
     const engineer = await Engineer.create({
       name,
@@ -811,6 +822,7 @@ exports.createEngineer = async (req, res) => {
       approvalStatus: 'pending',
       verificationStatus: 'pending',
       isActive: true,
+      isPhoneVerified,
       primarySkill: skills[0],
       secondarySkills: skills.slice(1),
       serviceCategories: cleanList(b.serviceCategories).length ? cleanList(b.serviceCategories) : skills,
@@ -818,7 +830,8 @@ exports.createEngineer = async (req, res) => {
       workLocations: {
         primaryArea: city,
         availableCities: cities,
-        serviceRadius: Math.min(200, Math.max(1, Number(b.serviceRadiusKm) || 10))
+        useDefaultRadius,
+        serviceRadius: effectiveRadius
       },
       workingDays: [],
       ...schedule
@@ -858,8 +871,16 @@ exports.createEngineer = async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Engineer added. They can start receiving jobs once WBI verifies their documents.',
-      data: { id: String(engineer._id), name: engineer.name, phone: engineer.phone, status: 'PENDING' }
+      message: isPhoneVerified
+        ? 'Engineer added with verified mobile. They can start receiving jobs once WBI verifies their documents.'
+        : 'Engineer added. They must verify their mobile OTP and documents before receiving jobs.',
+      data: {
+        id: String(engineer._id),
+        name: engineer.name,
+        phone: engineer.phone,
+        isPhoneVerified: engineer.isPhoneVerified,
+        status: 'PENDING'
+      }
     });
   } catch (error) {
     if (error?.code === 11000) {
@@ -910,18 +931,26 @@ exports.updateEngineerProfile = async (req, res) => {
       engineer.serviceCategories = cleanList(b.serviceCategories);
       changes.serviceCategories = engineer.serviceCategories;
     }
-    if (b.cities !== undefined || b.serviceRadiusKm !== undefined || b.city !== undefined) {
+    if (b.cities !== undefined || b.serviceRadiusKm !== undefined || b.city !== undefined || b.useDefaultRadius !== undefined) {
       if (b.cities !== undefined) engineer.set('workLocations.availableCities', cleanList(b.cities));
       if (b.city !== undefined) {
         engineer.set('workLocations.primaryArea', String(b.city).trim());
         engineer.set('address.city', String(b.city).trim());
       }
-      if (b.serviceRadiusKm !== undefined) {
+      if (b.useDefaultRadius !== undefined) {
+        engineer.set('workLocations.useDefaultRadius', Boolean(b.useDefaultRadius));
+      }
+      if (b.useDefaultRadius === true) {
+        const { getPlatformDefaultRadiusKm } = require('../../services/partnerPhoneOtp.service');
+        engineer.set('workLocations.serviceRadius', await getPlatformDefaultRadiusKm());
+      } else if (b.serviceRadiusKm !== undefined) {
+        engineer.set('workLocations.useDefaultRadius', false);
         engineer.set('workLocations.serviceRadius', Math.min(200, Math.max(1, Number(b.serviceRadiusKm) || 10)));
       }
       changes.coverage = {
         cities: engineer.workLocations?.availableCities,
         city: engineer.workLocations?.primaryArea,
+        useDefaultRadius: engineer.workLocations?.useDefaultRadius,
         radiusKm: engineer.workLocations?.serviceRadius
       };
     }
@@ -959,5 +988,37 @@ exports.updateEngineerProfile = async (req, res) => {
     if (error?.status === 400) return res.status(400).json({ success: false, message: error.message });
     console.error('updateEngineerProfile error:', error);
     return res.status(500).json({ success: false, message: 'Failed to update engineer' });
+  }
+};
+
+exports.sendEngineerPhoneOtp = async (req, res) => {
+  try {
+    const { sendPartnerPhoneOtp } = require('../../services/partnerPhoneOtp.service');
+    const result = await sendPartnerPhoneOtp({ phone: req.body?.phone, roleType: 'engineer' });
+    return res.status(result.statusCode).json({ success: result.ok, ...result });
+  } catch (err) {
+    console.error('sendEngineerPhoneOtp error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to send OTP' });
+  }
+};
+
+exports.verifyEngineerPhoneOtp = async (req, res) => {
+  try {
+    const { verifyPartnerPhoneOtp } = require('../../services/partnerPhoneOtp.service');
+    const result = await verifyPartnerPhoneOtp({ phone: req.body?.phone, otp: req.body?.otp });
+    return res.status(result.statusCode).json({ success: result.ok, ...result });
+  } catch (err) {
+    console.error('verifyEngineerPhoneOtp error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to verify OTP' });
+  }
+};
+
+exports.getDefaultRadius = async (req, res) => {
+  try {
+    const { getPlatformDefaultRadiusKm } = require('../../services/partnerPhoneOtp.service');
+    const defaultRadiusKm = await getPlatformDefaultRadiusKm();
+    return res.status(200).json({ success: true, data: { defaultRadiusKm } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: 'Failed to load default radius' });
   }
 };

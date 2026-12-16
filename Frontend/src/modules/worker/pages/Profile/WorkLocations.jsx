@@ -12,12 +12,14 @@ const WorkLocations = () => {
   const [saving, setSaving] = useState(false);
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   
+  const [defaultRadiusKm, setDefaultRadiusKm] = useState(10);
   const [formData, setFormData] = useState({
     addressLine1: '',
     city: '',
     state: '',
     pincode: '',
     fullAddress: '',
+    useDefaultRadius: true,
     serviceRadius: 10,
     lat: null,
     lng: null
@@ -29,19 +31,22 @@ const WorkLocations = () => {
         const res = await workerService.getProfile();
         if (res.success && res.worker) {
           const w = res.worker;
+          const defKm = w.defaultRadiusKm || 10;
+          setDefaultRadiusKm(defKm);
           setFormData({
             addressLine1: w.address?.addressLine1 || '',
             city: w.address?.city || '',
             state: w.address?.state || '',
             pincode: w.address?.pincode || '',
             fullAddress: w.address?.fullAddress || '',
-            serviceRadius: w.workLocations?.serviceRadius || 10,
+            useDefaultRadius: w.workLocations?.useDefaultRadius !== false,
+            serviceRadius: w.workLocations?.serviceRadius || defKm,
             lat: w.address?.lat || w.location?.coordinates?.[1] || null,
             lng: w.address?.lng || w.location?.coordinates?.[0] || null
           });
         }
       } catch (err) {
-        toast.error('Failed to load locations');
+        toast.error(err.response?.data?.message || 'Failed to load locations');
       } finally {
         setLoading(false);
       }
@@ -94,7 +99,8 @@ const WorkLocations = () => {
           lng: formData.lng
         },
         workLocations: {
-          serviceRadius: formData.serviceRadius
+          useDefaultRadius: formData.useDefaultRadius,
+          serviceRadius: formData.useDefaultRadius ? defaultRadiusKm : formData.serviceRadius
         }
       });
       toast.success('Work location updated successfully');
@@ -158,23 +164,49 @@ const WorkLocations = () => {
           <div className="h-px bg-gray-100 my-2"></div>
 
           {/* Service Radius */}
-          <div>
-            <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1 flex items-center justify-between">
-              <span>Service Radius</span>
-              <span className="text-gray-900 font-black text-sm">{formData.serviceRadius} km</span>
-            </label>
-            <input
-              type="range"
-              min="1"
-              max="50"
-              value={formData.serviceRadius}
-              onChange={(e) => setFormData({...formData, serviceRadius: Number(e.target.value)})}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-gray-900"
-            />
-            <div className="flex justify-between text-[10px] font-bold text-gray-400 mt-2 px-1">
-              <span>1 km</span>
-              <span>50 km</span>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3 p-3.5 bg-[#F8F9FA] rounded-2xl">
+              <div>
+                <p className="text-xs font-bold text-gray-900">Use Platform Default Distance</p>
+                <p className="text-[11px] text-gray-500">
+                  {formData.useDefaultRadius
+                    ? `Using Admin default (${defaultRadiusKm} km)`
+                    : 'Custom distance active — Admin default will not overwrite it'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFormData((p) => ({ ...p, useDefaultRadius: !p.useDefaultRadius }))}
+                className={`relative w-12 h-7 rounded-full transition-colors ${formData.useDefaultRadius ? 'bg-gray-900' : 'bg-gray-300'}`}
+              >
+                <span
+                  className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${
+                    formData.useDefaultRadius ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
             </div>
+
+            {!formData.useDefaultRadius && (
+              <div>
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1 flex items-center justify-between">
+                  <span>Custom Service Radius</span>
+                  <span className="text-gray-900 font-black text-sm">{formData.serviceRadius} km</span>
+                </label>
+                <input
+                  type="range"
+                  min="1"
+                  max="100"
+                  value={formData.serviceRadius}
+                  onChange={(e) => setFormData({ ...formData, serviceRadius: Number(e.target.value) })}
+                  className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-gray-900"
+                />
+                <div className="flex justify-between text-[10px] font-bold text-gray-400 mt-2 px-1">
+                  <span>1 km</span>
+                  <span>100 km</span>
+                </div>
+              </div>
+            )}
           </div>
 
         </div>

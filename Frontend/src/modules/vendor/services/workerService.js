@@ -65,6 +65,16 @@ export const createWorker = async (workerData) => {
   }
 };
 
+export const sendWorkerPhoneOtp = async (phone) => {
+  const response = await api.post('/vendors/workers/phone-otp/send', { phone });
+  return response.data;
+};
+
+export const verifyWorkerPhoneOtp = async (phone, otp) => {
+  const response = await api.post('/vendors/workers/phone-otp/verify', { phone, otp });
+  return response.data;
+};
+
 /**
  * Update worker
  * @param {string} workerId - Worker ID

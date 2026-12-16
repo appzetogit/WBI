@@ -45,8 +45,10 @@ const EditProfile = () => {
     profilePhoto: '', // URL
     aadharDocument: '', // URL
     serviceRange: 10,
+    useDefaultRadius: true,
     operatingCities: '',
   });
+  const [defaultRadiusKm, setDefaultRadiusKm] = useState(10);
 
   const [photoPreview, setPhotoPreview] = useState(null);
   const [photoFile, setPhotoFile] = useState(null);
@@ -140,6 +142,7 @@ const EditProfile = () => {
             addressData = {};
           }
 
+          setDefaultRadiusKm(v.defaultRadiusKm || 10);
           setFormData({
             name: v.name || '',
             businessName: v.businessName || '',
@@ -149,7 +152,8 @@ const EditProfile = () => {
             serviceCategories: Array.isArray(v.service) ? v.service : (v.service ? [v.service] : []),
             profilePhoto: v.profilePhoto || '',
             aadharDocument: v.aadharDocument || (v.aadhar && v.aadhar.document) || '',
-            serviceRange: v.settings?.serviceRange || 10,
+            useDefaultRadius: v.settings?.useDefaultRadius !== false,
+            serviceRange: v.settings?.serviceRange || v.defaultRadiusKm || 10,
             operatingCities: (v.operatingCities || v.operationalCities || []).join(', '),
           });
 
@@ -361,7 +365,8 @@ const EditProfile = () => {
         serviceCategory: formData.serviceCategories,
         profilePhoto: photoUrl,
         aadharDocument: aadharUrl,
-        serviceRange: formData.serviceRange,
+        useDefaultRadius: formData.useDefaultRadius,
+        serviceRange: formData.useDefaultRadius ? defaultRadiusKm : formData.serviceRange,
         operatingCities: String(formData.operatingCities || '')
           .split(',')
           .map((c) => c.trim())
@@ -651,28 +656,57 @@ const EditProfile = () => {
           </div>
 
           {/* Service Range */}
-          <div>
-            <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-              <div
-                className="p-2 rounded-lg"
-                style={{
-                  background: `linear-gradient(135deg, ${themeColors.icon}25 0%, ${themeColors.icon}15 100%)`,
-                }}
-              >
-                <FiMapPin className="w-4 h-4" style={{ color: themeColors.icon }} />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+              <div>
+                <p className="text-sm font-semibold text-gray-800">Use Platform Default Distance</p>
+                <p className="text-xs text-gray-500">
+                  {formData.useDefaultRadius
+                    ? `Currently using platform default (${defaultRadiusKm} km)`
+                    : 'Custom distance active — platform default will not overwrite yours'}
+                </p>
               </div>
-              <span>Service Range (Km) <span className="text-red-500">*</span></span>
-            </label>
-            <input
-              type="number"
-              value={formData.serviceRange}
-              onChange={(e) => handleInputChange('serviceRange', e.target.value)}
-              placeholder="e.g. 10"
-              min="1"
-              className="w-full px-4 py-3 bg-white rounded-xl border border-gray-200 focus:outline-none focus:ring-2"
-              style={{ focusRingColor: themeColors.button }}
-            />
-            <p className="text-[10px] text-gray-400 mt-1">Distance from your location where you can provide services</p>
+              <button
+                type="button"
+                onClick={() => setFormData((p) => ({ ...p, useDefaultRadius: !p.useDefaultRadius }))}
+                className={`relative w-12 h-7 rounded-full transition-colors shrink-0 ${
+                  formData.useDefaultRadius ? 'bg-blue-600' : 'bg-gray-300'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${
+                    formData.useDefaultRadius ? 'translate-x-5' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+            </div>
+
+            {!formData.useDefaultRadius && (
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                  <div
+                    className="p-2 rounded-lg"
+                    style={{
+                      background: `linear-gradient(135deg, ${themeColors.icon}25 0%, ${themeColors.icon}15 100%)`,
+                    }}
+                  >
+                    <FiMapPin className="w-4 h-4" style={{ color: themeColors.icon }} />
+                  </div>
+                  <span>Custom Service Range (Km) <span className="text-red-500">*</span></span>
+                </label>
+                <input
+                  type="number"
+                  value={formData.serviceRange}
+                  onChange={(e) => handleInputChange('serviceRange', e.target.value)}
+                  placeholder="e.g. 10"
+                  min="1"
+                  max="200"
+                  className="w-full px-4 py-3 bg-white rounded-xl border border-gray-200 focus:outline-none focus:ring-2"
+                  style={{ focusRingColor: themeColors.button }}
+                />
+                <p className="text-[10px] text-gray-400 mt-1">Custom distance from your location where you accept requests</p>
+              </div>
+            )}
           </div>
 
           <div>

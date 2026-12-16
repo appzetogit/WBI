@@ -227,6 +227,7 @@ const vendorTeam = async (vid, { engineerIds = null } = {}) => {
       coverage: {
         city: eng.workLocations?.primaryArea || eng.address?.city || null,
         cities: eng.workLocations?.availableCities || [],
+        useDefaultRadius: eng.workLocations?.useDefaultRadius !== false,
         radiusKm: eng.workLocations?.serviceRadius ?? null
       },
       schedule: {

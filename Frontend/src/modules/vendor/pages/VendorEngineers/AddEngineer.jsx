@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { Loader2, Link2, Copy, RefreshCw, UserPlus, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '../../components/ops/OpsUi';
 import { formatDateTime } from '../../components/ops/opsFormat';
-import { addEngineer, errorMessage } from '../../services/vendorJobsService';
+import { addEngineer, fetchDefaultRadius, errorMessage } from '../../services/vendorJobsService';
 import { fetchCompanyCode, generateInviteLink } from '../../services/companyCodeService';
 import useVendorBasePath from '../../hooks/useVendorBasePath';
 import { EngineerForm } from './components/EngineerUi';
@@ -91,6 +91,15 @@ const AddEngineer = () => {
   const { basePath } = useVendorBasePath();
   const services = useTeamServices();
   const [busy, setBusy] = useState(false);
+  const [defaultRadiusKm, setDefaultRadiusKm] = useState(10);
+
+  useEffect(() => {
+    fetchDefaultRadius()
+      .then((res) => {
+        if (res?.data?.defaultRadiusKm) setDefaultRadiusKm(res.data.defaultRadiusKm);
+      })
+      .catch(() => {});
+  }, []);
 
   const submit = async (body) => {
     setBusy(true);
@@ -115,7 +124,7 @@ const AddEngineer = () => {
       />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         <section className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 p-5 space-y-5">
-          <EngineerForm id="add-engineer-form" services={services} onSubmit={submit} />
+          <EngineerForm id="add-engineer-form" services={services} defaultRadiusKm={defaultRadiusKm} onSubmit={submit} />
           <div className="flex items-center justify-between gap-3 pt-3 border-t border-gray-100">
             <p className="text-[11px] text-gray-500 flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" /> Verification by WBI is required before routing sends them work.</p>
             <button type="submit" form="add-engineer-form" disabled={busy} className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold flex items-center gap-2 disabled:opacity-50">

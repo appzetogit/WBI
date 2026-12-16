@@ -292,6 +292,10 @@ const workerSchema = new mongoose.Schema({
     primaryArea: String,
     secondaryAreas: [String],
     availableCities: [String],
+    useDefaultRadius: {
+      type: Boolean,
+      default: true
+    },
     serviceRadius: {
       type: Number,
       default: 10

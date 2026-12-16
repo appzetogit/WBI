@@ -49,6 +49,7 @@ const getProfile = async (req, res) => {
         bankDetails: worker.bankDetails || {},
         documents: worker.documents || {},
         workLocations: worker.workLocations || {},
+        defaultRadiusKm: await (require('../../services/partnerPhoneOtp.service').getPlatformDefaultRadiusKm()),
         customFields: worker.customFields || {},
         createdAt: worker.createdAt,
         updatedAt: worker.updatedAt
@@ -164,7 +165,17 @@ const updateProfile = async (req, res) => {
     }
     
     if (workLocations) {
-      worker.workLocations = { ...worker.workLocations, ...workLocations };
+      const currentWL = worker.workLocations?.toObject ? worker.workLocations.toObject() : (worker.workLocations || {});
+      const nextWL = { ...currentWL, ...workLocations };
+      if (workLocations.useDefaultRadius === true) {
+        const { getPlatformDefaultRadiusKm } = require('../../services/partnerPhoneOtp.service');
+        nextWL.useDefaultRadius = true;
+        nextWL.serviceRadius = await getPlatformDefaultRadiusKm();
+      } else if (workLocations.useDefaultRadius === false || workLocations.serviceRadius !== undefined) {
+        nextWL.useDefaultRadius = false;
+        nextWL.serviceRadius = Math.min(200, Math.max(1, Number(workLocations.serviceRadius) || currentWL.serviceRadius || 10));
+      }
+      worker.workLocations = nextWL;
     }
     
     if (uploadedDocuments) {
@@ -383,7 +394,22 @@ const updateBankDetails = async (req, res) => {
 const updateWorkLocations = async (req, res) => {
   try {
     const workerId = req.user.id;
-    const worker = await Worker.findByIdAndUpdate(workerId, { workLocations: req.body }, { new: true });
+    const worker = await Worker.findById(workerId);
+    if (!worker) return res.status(404).json({ success: false, message: 'Worker not found' });
+
+    const b = req.body || {};
+    const currentWL = worker.workLocations?.toObject ? worker.workLocations.toObject() : (worker.workLocations || {});
+    const nextWL = { ...currentWL, ...b };
+    if (b.useDefaultRadius === true) {
+      const { getPlatformDefaultRadiusKm } = require('../../services/partnerPhoneOtp.service');
+      nextWL.useDefaultRadius = true;
+      nextWL.serviceRadius = await getPlatformDefaultRadiusKm();
+    } else if (b.useDefaultRadius === false || b.serviceRadius !== undefined) {
+      nextWL.useDefaultRadius = false;
+      nextWL.serviceRadius = Math.min(200, Math.max(1, Number(b.serviceRadius) || currentWL.serviceRadius || 10));
+    }
+    worker.workLocations = nextWL;
+    await worker.save();
     res.status(200).json({ success: true, message: 'Work locations updated', worker });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Server error' });
