@@ -179,12 +179,11 @@ exports.updateSettings = async (req, res, next) => {
       );
     }
 
-    // Propagate searchRadius to all existing vendors if it was changed
+    // Only propagate searchRadius to vendors following the platform default (never overwrite custom overrides)
     if (searchRadius !== undefined) {
-      console.log(`Updating all vendors with new service range: ${searchRadius}`);
       await Vendor.updateMany(
-        {},
-        { $set: { 'settings.serviceRange': searchRadius } }
+        { 'settings.useDefaultRadius': { $ne: false } },
+        { $set: { 'settings.serviceRange': searchRadius, serviceRadiusKm: searchRadius } }
       );
     }
 

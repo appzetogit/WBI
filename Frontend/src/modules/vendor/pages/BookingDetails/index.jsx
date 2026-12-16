@@ -125,7 +125,11 @@ export default function BookingDetails() {
         },
         status: apiData.status,
         description: apiData.description || apiData.notes || 'No description provided',
-        assignedTo: apiData.workerId ? { name: apiData.workerId.name } : (apiData.assignedAt ? { name: 'You (Self)' } : null),
+        assignedTo: apiData.workerId
+          ? { name: apiData.workerId.name, phone: apiData.workerId.phone, roleLabel: 'Field Worker' }
+          : apiData.engineerId
+            ? { name: apiData.engineerId.name, phone: apiData.engineerId.phone, roleLabel: 'Vendor Engineer' }
+            : (apiData.assignedAt ? { name: 'You (Self)' } : null),
         workerResponse: apiData.workerResponse,
         workerResponseAt: apiData.workerResponseAt,
         paymentMethod: apiData.paymentMethod,
@@ -1126,7 +1130,7 @@ export default function BookingDetails() {
                 </div>
                 <div>
                   <h3 className="font-bold text-gray-900 text-sm">{booking.assignedTo.name}</h3>
-                  <p className="text-xs text-gray-500 font-medium">Service Partner</p>
+                  <p className="text-xs text-gray-500 font-medium">{booking.assignedTo.roleLabel || 'Service Partner'}</p>
                 </div>
               </div>
 

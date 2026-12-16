@@ -85,36 +85,20 @@ exports.createBooking = async (req, res) => {
       bookingType: 'scheduled'
     });
 
+    if (!address?.lat || !address?.lng) {
+      return res.status(400).json({ success: false, message: 'Address must contain lat and lng for auto-assignment' });
+    }
+
     await booking.save();
 
-    const WaveManagerService = require('../../services/WaveManagerService');
-
-    // Notify the worker(s) via Socket.IO and Auto-Assignment Engine
+    const orchestrator = require('../../services/bookingDispatchOrchestrator');
     if (workerId) {
-      // If user specifically picked a worker, put them in a wave of 1
-      const io = getIO();
-      io.to(`worker:${workerId.toString()}`).emit('worker:newBookingRequest', {
-        bookingId: booking._id,
-        serviceName: booking.serviceName,
-        address: booking.address,
-        scheduledDate,
-        scheduledTime,
-        price: basePrice,
-        waveNumber: 1
+      await orchestrator.startDispatch(booking._id.toString(), {
+        specificTarget: { targetRole: 'worker', targetId: workerId },
+        bypassAdminGate: true
       });
-      
-      booking.potentialWorkers = [{ workerId: workerId, distance: 0 }];
-      await booking.save();
-      
-      // Start auto-assignment fallback timer (re-using dispatchWave logic for queueing)
-      await WaveManagerService.dispatchWave(booking._id.toString(), 0);
-      // Trigger new Dispatch Engine directly
-      if (!address.lat || !address.lng) {
-        return res.status(400).json({ success: false, message: 'Address must contain lat and lng for auto-assignment' });
-      }
-
-      // Dispatch Wave 1 (index 0)
-      await WaveManagerService.dispatchWave(booking._id.toString(), 0);
+    } else {
+      await orchestrator.startDispatch(booking._id.toString());
     }
 
     res.status(201).json({ success: true, data: booking, message: 'Booking created and worker assignment started' });

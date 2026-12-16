@@ -506,6 +506,7 @@ app.use('/api/admin', require('./routes/admin-routes/vendorCatalogManagement.rou
 app.use('/api/admin', require('./routes/admin-routes/homePageManagement.routes'));
 app.use('/api/admin', require('./routes/admin-routes/homeSectionsAdmin.routes'));
 app.use('/api/admin', require('./routes/admin-routes/bookingManagement.routes'));
+app.use('/api/admin/booking-dispatch-config', require('./routes/admin-routes/bookingDispatchConfig.routes'));
 app.use('/api/admin', require('./routes/admin-routes/paymentManagement.routes'));
 app.use('/api/admin/payment-config', require('./routes/admin-routes/adminPaymentConfig.routes'));
 app.use('/api/admin', require('./routes/admin-routes/transactionManagement.routes'));
@@ -735,15 +736,9 @@ if (process.env.VERCEL !== '1' && !process.env.VERCEL_ENV) {
         const { isClusterLeader } = require('./utils/clusterLeader');
 
         if (isClusterLeader()) {
-        // Initialize Booking Scheduler for Wave-Based Alerting
-        const { initializeScheduler } = require('./services/bookingScheduler');
-        initializeScheduler(getIO());
-        console.log('[Server] Booking Scheduler initialized for wave-based alerting');
-
-        // Initialize Urgency Scheduler for 3-tier booking timeouts
-        const { startUrgencyScheduler } = require('./services/urgencyScheduler');
-        startUrgencyScheduler();
-        console.log('[Server] Urgency Scheduler initialized');
+        // Legacy polling wave scheduler & random urgency auto-assigner are retired in favor of
+        // the config-driven BookingDispatchOrchestrator (prevents double-dispatch & race conflicts).
+        console.log('[Server] Legacy BookingScheduler & UrgencyScheduler disabled (using BookingDispatchOrchestrator)');
 
         // B2B assignment expiry + SLA breach sweeper
         const { startB2BTimeoutScheduler } = require('./services/b2bJobTimeouts.service');

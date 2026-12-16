@@ -45,6 +45,11 @@ const bookingSchema = new mongoose.Schema({
     default: null,
     index: true
   },
+  assignedRole: {
+    type: String,
+    enum: ['worker', 'engineer', 'vendor', null],
+    default: null
+  },
   notifiedVendors: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Vendor'
@@ -53,6 +58,34 @@ const bookingSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Worker'
   }],
+  notifiedEngineers: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Engineer'
+  }],
+  dispatchStopReason: {
+    type: String,
+    default: null
+  },
+  currentOffer: {
+    offerId: { type: String, default: null },
+    poolType: { type: String, enum: ['independentEngineer', 'vendor', 'worker', null], default: null },
+    targetRole: { type: String, enum: ['engineer', 'vendor', 'worker', null], default: null },
+    targetIds: [{ type: mongoose.Schema.Types.ObjectId }],
+    deliveryMode: { type: String, enum: ['one_at_a_time', 'broadcast', null], default: null },
+    tierIndex: { type: Number, default: 0 },
+    round: { type: Number, default: 1 },
+    radiusKm: { type: Number, default: null },
+    sentAt: { type: Date, default: null },
+    expiresAt: { type: Date, default: null },
+    isSpecificTarget: { type: Boolean, default: false },
+    overridePolicy: { type: mongoose.Schema.Types.Mixed, default: null }
+  },
+  dispatchLock: {
+    isLocked: { type: Boolean, default: false },
+    lockedByRole: { type: String, default: null },
+    lockedById: { type: mongoose.Schema.Types.ObjectId, default: null },
+    lockedAt: { type: Date, default: null }
+  },
 
   // ==========================================
   // WAVE-BASED ALERTING
@@ -532,6 +565,9 @@ bookingSchema.index({ status: 1, waveStartedAt: 1 });
 // Reject/Accept: Booking.findOne({ notifiedVendors: vendorId, status: ... })
 bookingSchema.index({ notifiedVendors: 1, status: 1 });
 bookingSchema.index({ notifiedWorkers: 1, status: 1 });
+bookingSchema.index({ notifiedEngineers: 1, status: 1 });
+bookingSchema.index({ 'currentOffer.offerId': 1 });
+bookingSchema.index({ engineerId: 1, status: 1, createdAt: -1 });
 // Wave filter: potentialVendors.vendorId lookup
 bookingSchema.index({ 'potentialVendors.vendorId': 1 });
 // Dashboard: $or on { vendorId: null, serviceCategory: ..., status: ... }

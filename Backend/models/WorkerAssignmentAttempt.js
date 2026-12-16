@@ -7,10 +7,44 @@ const workerAssignmentAttemptSchema = new mongoose.Schema({
     required: true,
     index: true
   },
+  targetRole: {
+    type: String,
+    enum: ['worker', 'engineer', 'vendor'],
+    default: 'worker',
+    index: true
+  },
+  targetId: {
+    type: mongoose.Schema.Types.ObjectId,
+    default: null,
+    index: true
+  },
+  poolType: {
+    type: String,
+    enum: ['independentEngineer', 'vendor', 'worker', null],
+    default: null
+  },
+  offerId: {
+    type: String,
+    default: null,
+    index: true
+  },
   workerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Worker',
-    required: true,
+    required: false,
+    default: null,
+    index: true
+  },
+  engineerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Engineer',
+    default: null,
+    index: true
+  },
+  vendorId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Vendor',
+    default: null,
     index: true
   },
   roundNumber: { type: Number, default: 1 },
@@ -31,6 +65,8 @@ const workerAssignmentAttemptSchema = new mongoose.Schema({
 });
 
 workerAssignmentAttemptSchema.index({ bookingId: 1, workerId: 1 });
+workerAssignmentAttemptSchema.index({ bookingId: 1, targetRole: 1, targetId: 1 });
+workerAssignmentAttemptSchema.index({ bookingId: 1, offerId: 1 });
 workerAssignmentAttemptSchema.index({ status: 1 });
 
 module.exports = mongoose.model('WorkerAssignmentAttempt', workerAssignmentAttemptSchema);

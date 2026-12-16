@@ -93,11 +93,20 @@ export const VendorConfigProvider = ({ children }) => {
       setRetryCount((c) => c + 1);
     };
 
+    const onRejected = (event) => {
+      const name = event?.detail?.categoryCode || 'Service';
+      console.info(`[VendorConfig] service-rejected: ${name}`);
+      setLoading(true);
+      setRetryCount((c) => c + 1);
+    };
+
     window.addEventListener('vendor-service-approved', onApproved);
     window.addEventListener('vendor-service-suspended', onSuspended);
+    window.addEventListener('vendor-service-rejected', onRejected);
     return () => {
       window.removeEventListener('vendor-service-approved', onApproved);
       window.removeEventListener('vendor-service-suspended', onSuspended);
+      window.removeEventListener('vendor-service-rejected', onRejected);
     };
   }, []);
 

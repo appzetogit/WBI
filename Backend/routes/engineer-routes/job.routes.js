@@ -21,7 +21,8 @@ const {
   addJobExpenses,
   getJobReport,
   getJobCompletionDetails,
-  shareJobReport
+  shareJobReport,
+  acceptBroadcastJob
 } = require('../../controllers/bookingControllers/workerBookingController');
 const {
   createOrUpdateBill,
@@ -71,6 +72,7 @@ const { engineerApiLimiter, engineerActionLimiter } = rateLimiter;
 router.get('/jobs', authenticate, isEngineer, engineerApiLimiter, getAssignedJobs);
 router.get('/jobs/:id', authenticate, isEngineer, engineerApiLimiter, getJobById);
 router.put('/jobs/:id/respond', authenticate, isEngineer, engineerActionLimiter, verifyAadhaarPanForJob, respondValidation, respondToJob);
+router.put('/jobs/:id/accept-broadcast', authenticate, isEngineer, engineerActionLimiter, verifyAadhaarPanForJob, acceptBroadcastJob);
 router.put('/jobs/:id/status', authenticate, isEngineer, engineerActionLimiter, verifyAadhaarPanForJob, updateStatusValidation, updateJobStatus);
 router.post('/jobs/:id/start', authenticate, isEngineer, engineerActionLimiter, verifyAadhaarPanForJob, startJob);
 router.post('/jobs/:id/reached', authenticate, isEngineer, engineerActionLimiter, workerReachedLocation);

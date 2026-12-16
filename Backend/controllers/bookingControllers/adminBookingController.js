@@ -98,7 +98,8 @@ const getBookingById = async (req, res) => {
       .populate('vendorId', 'name businessName phone email address')
       .populate('serviceId', 'title description iconUrl images')
       .populate('categoryId', 'title slug')
-      .populate('workerId', 'name phone rating totalJobs completedJobs');
+      .populate('workerId', 'name phone rating totalJobs completedJobs')
+      .populate('engineerId', 'name phone email rating engineerType totalJobs completedJobs');
 
     if (!booking) {
       return res.status(404).json({
@@ -307,20 +308,26 @@ const autoAssignProvider = async (req, res) => {
       });
     }
 
-    if (booking.status !== BOOKING_STATUS.PENDING) {
+    const dispatchableStatuses = [
+      BOOKING_STATUS.PENDING,
+      BOOKING_STATUS.ADMIN_ACTION_REQUIRED,
+      BOOKING_STATUS.SEARCHING,
+      BOOKING_STATUS.SEARCHING_WORKER
+    ];
+    if (!dispatchableStatuses.includes(booking.status)) {
       return res.status(400).json({
         success: false,
-        message: `Booking is currently in ${booking.status} status. Only PENDING bookings can be auto-assigned.`
+        message: `Booking is currently in ${booking.status} status and cannot be auto-dispatched.`
       });
     }
 
-    // Add to bookingDispatchQueue with 0 delay
-    const { bookingDispatchQueue } = require('../../jobs/queueSetup');
-    await bookingDispatchQueue.add('auto-escalate', { bookingId: booking._id }, { delay: 0 });
+    const orchestrator = require('../../services/bookingDispatchOrchestrator');
+    const result = await orchestrator.startDispatch(booking._id.toString(), { bypassAdminGate: true });
 
     res.status(200).json({
       success: true,
-      message: 'Booking successfully queued for auto-assignment. Workers will be notified immediately.'
+      message: result?.reason || 'Booking dispatch started using Booking Dispatch Settings.',
+      data: result
     });
   } catch (error) {
     console.error('Auto assign provider error:', error);
@@ -334,7 +341,10 @@ const autoAssignProvider = async (req, res) => {
 const getBookingMatchingStatus = async (req, res) => {
   try {
     const { bookingId } = req.params;
-    const booking = await Booking.findById(bookingId).populate('workerId', 'name phone rating status');
+    const booking = await Booking.findById(bookingId)
+      .populate('workerId', 'name phone rating status')
+      .populate('engineerId', 'name phone rating status engineerType')
+      .populate('vendorId', 'name businessName phone availability');
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Booking not found' });
     }
@@ -344,6 +354,8 @@ const getBookingMatchingStatus = async (req, res) => {
 
     const attempts = await WorkerAssignmentAttempt.find({ bookingId })
       .populate('workerId', 'name phone status')
+      .populate('engineerId', 'name phone status engineerType')
+      .populate('vendorId', 'name businessName phone availability')
       .sort({ createdAt: -1 });
 
     const logs = await BookingAssignmentLog.find({ bookingId }).sort({ createdAt: -1 });
@@ -352,7 +364,7 @@ const getBookingMatchingStatus = async (req, res) => {
     const requestsSentCount = attempts.length;
 
     const radiusLog = logs.find(l => l.metadata?.radiusKm);
-    const currentRadius = radiusLog ? radiusLog.metadata.radiusKm : 5;
+    const currentRadius = booking.currentOffer?.radiusKm || (radiusLog ? radiusLog.metadata.radiusKm : 10);
 
     const Worker = require('../../models/Worker');
     const eligibleWorkers = await Worker.find({ _id: { $in: eligibleWorkerIds } })
@@ -362,11 +374,16 @@ const getBookingMatchingStatus = async (req, res) => {
       success: true,
       data: {
         matchingStatus: booking.status,
+        assignedRole: booking.assignedRole || null,
+        dispatchStopReason: booking.dispatchStopReason || null,
+        currentOffer: booking.currentOffer || null,
         workersFound: eligibleWorkers.length,
-        eligibleWorkers: eligibleWorkers,
+        eligibleWorkers,
         requestsSent: requestsSentCount,
-        currentRadius: currentRadius,
+        currentRadius,
         assignedWorker: booking.workerId,
+        assignedEngineer: booking.engineerId,
+        assignedVendor: booking.vendorId,
         lastAttemptStatus: attempts[0] ? attempts[0].status : 'none',
         attempts
       }
@@ -380,103 +397,54 @@ const getBookingMatchingStatus = async (req, res) => {
 const assignWorker = async (req, res) => {
   try {
     const { bookingId } = req.params;
-    const { workerId } = req.body;
+    const { workerId, targetRole = 'worker' } = req.body;
 
-    const booking = await Booking.findById(bookingId);
-    if (!booking) {
-      return res.status(404).json({ success: false, message: 'Booking not found' });
+    if (!workerId || !['worker', 'engineer', 'vendor'].includes(targetRole)) {
+      return res.status(400).json({ success: false, message: 'Valid targetId/workerId is required' });
     }
 
-    const Worker = require('../../models/Worker');
-    const worker = await Worker.findById(workerId);
-    if (!worker) {
-      return res.status(404).json({ success: false, message: 'Worker not found' });
-    }
-
-    booking.workerId = workerId;
-    booking.status = 'worker_assigned';
-    booking.assignedAt = new Date();
-    await booking.save();
-
-    worker.status = 'BUSY';
-    await worker.save();
-
-    const BookingTimeline = require('../../models/BookingTimeline');
-    await BookingTimeline.create({
-      bookingId,
-      status: 'worker_assigned',
-      title: 'Technician Assigned',
-      message: `Admin manually assigned ${worker.name} for this service.`,
-      actorRole: 'admin'
+    const orchestrator = require('../../services/bookingDispatchOrchestrator');
+    const updated = await orchestrator.adminDirectAssign(bookingId, {
+      targetRole,
+      targetId: workerId,
+      adminId: req.userId || req.user?._id
     });
 
-    const { getIO } = require('../../sockets');
-    const io = getIO();
-    io.to(`booking_${bookingId}`).emit('booking:assigned', {
-      bookingId,
-      workerId,
-      workerName: worker.name
-    });
-    io.to('admin:wbi').emit('admin:workerAccepted', { bookingId, workerId });
-
-    res.status(200).json({ success: true, message: 'Worker assigned successfully', data: booking });
+    res.status(200).json({ success: true, message: 'Assigned successfully', data: updated });
   } catch (error) {
     console.error('Assign worker error:', error);
-    res.status(500).json({ success: false, message: 'Server error' });
+    const code = /not found/i.test(error.message) ? 404 : 500;
+    res.status(code).json({ success: false, message: error.message || 'Server error' });
   }
 };
 
 const reassignWorker = async (req, res) => {
   try {
     const { bookingId } = req.params;
-    const { workerId } = req.body;
+    const { workerId, targetRole = 'worker' } = req.body;
 
-    const booking = await Booking.findById(bookingId);
-    if (!booking) {
+    const existing = await Booking.findById(bookingId);
+    if (!existing) {
       return res.status(404).json({ success: false, message: 'Booking not found' });
     }
 
-    const Worker = require('../../models/Worker');
-    const oldWorkerId = booking.workerId;
-    if (oldWorkerId) {
-      await Worker.findByIdAndUpdate(oldWorkerId, { status: 'ONLINE' });
+    if (existing.workerId) {
+      const Worker = require('../../models/Worker');
+      await Worker.findByIdAndUpdate(existing.workerId, { status: 'ONLINE', availability: 'AVAILABLE' });
     }
 
-    const worker = await Worker.findById(workerId);
-    if (!worker) {
-      return res.status(404).json({ success: false, message: 'New worker not found' });
-    }
-
-    booking.workerId = workerId;
-    booking.status = 'worker_assigned';
-    booking.assignedAt = new Date();
-    await booking.save();
-
-    worker.status = 'BUSY';
-    await worker.save();
-
-    const BookingTimeline = require('../../models/BookingTimeline');
-    await BookingTimeline.create({
-      bookingId,
-      status: 'worker_assigned',
-      title: 'Technician Reassigned',
-      message: `Admin reassigned booking to ${worker.name}.`,
-      actorRole: 'admin'
+    const orchestrator = require('../../services/bookingDispatchOrchestrator');
+    const updated = await orchestrator.adminDirectAssign(bookingId, {
+      targetRole: ['worker', 'engineer', 'vendor'].includes(targetRole) ? targetRole : 'worker',
+      targetId: workerId,
+      adminId: req.userId || req.user?._id
     });
 
-    const { getIO } = require('../../sockets');
-    const io = getIO();
-    io.to(`booking_${bookingId}`).emit('booking:assigned', {
-      bookingId,
-      workerId,
-      workerName: worker.name
-    });
-    io.to('admin:wbi').emit('admin:workerAccepted', { bookingId, workerId });
-
-    res.status(200).json({ success: true, message: 'Worker reassigned successfully', data: booking });
+    res.status(200).json({ success: true, message: 'Reassigned successfully', data: updated });
   } catch (error) {
     console.error('Reassign worker error:', error);
-    res.status(500).json({ success: false, message: 'Server error' });
+    const code = /not found/i.test(error.message) ? 404 : 500;
+    res.status(code).json({ success: false, message: error.message || 'Server error' });
   }
 };
 

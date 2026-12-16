@@ -241,15 +241,20 @@ const DynamicDashboard = () => {
               key={svc.categoryCode}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-gray-200 text-xs font-medium text-gray-700 shadow-2xs shrink-0"
             >
-              <span className="h-2 w-2 rounded-full bg-[#0D8A72]" />
+              <span className={`h-2 w-2 rounded-full ${svc.status === 'pending' ? 'bg-amber-500' : 'bg-[#0D8A72]'}`} />
               <span className="font-semibold text-gray-900">{svc.categoryName}</span>
               <span className="text-[10px] font-mono text-gray-400 bg-gray-50 px-1.5 py-0.5 rounded">
                 {svc.categoryCode}
               </span>
+              {svc.status === 'pending' && (
+                <span className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
+                  Pending
+                </span>
+              )}
             </div>
           ))}
           <Link
-            to={path('settings')}
+            to={path('services')}
             className="text-xs font-semibold text-[#0D8A72] hover:underline shrink-0 ml-2"
           >
             + Manage Services

@@ -4,7 +4,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { vendorTheme as themeColors } from '../../../../theme';
 import { playAlertRing, stopAlertRing } from '../../../../utils/notificationSound';
 
-const BookingAlertCard = ({ booking, onAccept, onReject, onAssign, maxSearchTimeMins = 1 }) => {
+const BookingAlertCard = ({ booking, onAccept, onReject, onAssign, onTimeout, maxSearchTimeMins = 1 }) => {
+  const totalDurationSecs = Math.max(5, Number(booking?.timeoutSec) || (Number(maxSearchTimeMins) || 5) * 60);
+
   // Calculate initial time synchronously instead of relying solely on useEffect
   const calculateInitialRemaining = () => {
     try {
@@ -16,20 +18,17 @@ const BookingAlertCard = ({ booking, onAccept, onReject, onAssign, maxSearchTime
         }
       }
 
-      const totalDurationMins = Number(maxSearchTimeMins) || 5;
-      const initialDurationSecs = totalDurationMins * 60;
-
       if (booking?.createdAt) {
         const start = new Date(booking.createdAt).getTime();
         if (!isNaN(start)) {
           const elapsed = Math.floor((Date.now() - start) / 1000);
-          return Math.max(0, initialDurationSecs - elapsed);
+          return Math.max(0, totalDurationSecs - elapsed);
         }
       }
 
-      return initialDurationSecs;
+      return totalDurationSecs;
     } catch {
-      return (Number(maxSearchTimeMins) || 1) * 60;
+      return totalDurationSecs;
     }
   };
 
@@ -57,8 +56,7 @@ const BookingAlertCard = ({ booking, onAccept, onReject, onAssign, maxSearchTime
     if (!booking) return;
 
     const bookingId = booking.id || booking._id;
-    const totalDurationMins = Number(maxSearchTimeMins) || 5;
-    const initialDurationSecs = totalDurationMins * 60;
+    const initialDurationSecs = Math.max(5, Number(booking.timeoutSec) || (Number(maxSearchTimeMins) || 5) * 60);
 
     const calculateRemaining = () => {
       try {
@@ -85,12 +83,20 @@ const BookingAlertCard = ({ booking, onAccept, onReject, onAssign, maxSearchTime
       }
     };
 
+    const handleExpired = () => {
+      if (onTimeout) {
+        onTimeout(bookingId);
+      } else {
+        onReject?.(bookingId);
+      }
+      window.dispatchEvent(new CustomEvent('removeVendorBooking', { detail: { id: bookingId } }));
+    };
+
     const remaining = calculateRemaining();
     setTimeLeft(remaining);
 
     if (remaining <= 0) {
-      onReject?.(bookingId);
-      window.dispatchEvent(new CustomEvent('removeVendorBooking', { detail: { id: bookingId } }));
+      handleExpired();
       return;
     }
 
@@ -100,18 +106,16 @@ const BookingAlertCard = ({ booking, onAccept, onReject, onAssign, maxSearchTime
 
       if (currentRemaining <= 0) {
         clearInterval(timer);
-        onReject?.(bookingId);
-        window.dispatchEvent(new CustomEvent('removeVendorBooking', { detail: { id: bookingId } }));
+        handleExpired();
       }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [booking, onReject, booking.expiresAt, booking.createdAt, maxSearchTimeMins]);
+  }, [booking, onReject, onTimeout, booking.expiresAt, booking.createdAt, booking.timeoutSec, maxSearchTimeMins]);
 
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
-  // Progress relative to the total max search time to ensure the circle shrinks correctly
-  const totalDurationSecs = (Number(maxSearchTimeMins) || 5) * 60;
+  // Progress relative to the offer's timeout so the ring matches the real countdown
   const progress = (timeLeft / totalDurationSecs) * circumference;
   const dashoffset = circumference - progress;
 
@@ -249,7 +253,7 @@ const BookingAlertCard = ({ booking, onAccept, onReject, onAssign, maxSearchTime
   );
 };
 
-const BookingAlertModal = ({ isOpen, booking, bookings, onAccept, onReject, onAssign, onMinimize, maxSearchTimeMins = 1 }) => {
+const BookingAlertModal = ({ isOpen, booking, bookings, onAccept, onReject, onAssign, onTimeout, onMinimize, maxSearchTimeMins = 1 }) => {
   const alertsArray = bookings || (booking ? [booking] : []);
 
   return (
@@ -280,6 +284,7 @@ const BookingAlertModal = ({ isOpen, booking, bookings, onAccept, onReject, onAs
                   onAccept={onAccept}
                   onReject={onReject}
                   onAssign={onAssign}
+                  onTimeout={onTimeout}
                   maxSearchTimeMins={maxSearchTimeMins}
                 />
               ))}

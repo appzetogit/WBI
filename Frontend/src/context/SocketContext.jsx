@@ -359,6 +359,7 @@ export const SocketProvider = ({ children }) => {
         // Note: Even though we are moving to backend, keeping this for immediate UI responsiveness before potential refresh lag
         const newJob = {
           id: data.bookingId,
+          offerId: data.offerId || null,
           serviceType: data.serviceName,
           customerName: data.customerName,
           customerPhone: data.customerPhone,
@@ -380,7 +381,8 @@ export const SocketProvider = ({ children }) => {
           },
           status: 'requested',
           createdAt: data.createdAt || new Date().toISOString(),
-          expiresAt: data.expiresAt
+          expiresAt: data.expiresAt,
+          timeoutSec: data.timeoutSec || null
         };
 
         const pendingJobs = JSON.parse(localStorage.getItem('vendorPendingJobs') || '[]');
@@ -505,6 +507,8 @@ export const SocketProvider = ({ children }) => {
         const newJob = {
           id: data.bookingId,
           _id: data.bookingId,
+          offerId: data.offerId || null,
+          timeoutSec: data.timeoutSec || 30,
           orderId: data.orderId || data.bookingId,
           serviceType: data.serviceName || 'Service',
           customerName: data.customerName,
@@ -669,6 +673,55 @@ export const SocketProvider = ({ children }) => {
         window.dispatchEvent(new Event('engineerJobsUpdated'));
         window.dispatchEvent(new Event('workerNotificationsUpdated'));
       });
+
+      const handleEngineerNewBooking = (data) => {
+        if (isSoundEnabled('engineer')) {
+          playAlertRing();
+        }
+        const newJob = {
+          id: data.bookingId,
+          _id: data.bookingId,
+          offerId: data.offerId || null,
+          orderId: data.orderId || data.bookingId,
+          serviceName: data.serviceName || 'Service Request',
+          serviceType: data.serviceName || 'Service Request',
+          customerName: data.customerName,
+          customerPhone: data.customerPhoneMasked || data.customerPhone,
+          location: {
+            address: data.fullAddress || data.address || data.addressArea || 'Location shared',
+            area: data.addressArea,
+            distance: data.distanceKm || data.distance
+          },
+          price: data.totalAmount || data.price,
+          scheduledDate: data.scheduledDate,
+          scheduledTime: data.scheduledTime,
+          timeSlot: {
+            date: new Date(data.scheduledDate || new Date()).toLocaleDateString(),
+            time: data.scheduledTime
+          },
+          timeoutSec: data.timeoutSec || 30,
+          acceptExpiresAt: data.acceptExpiresAt,
+          status: 'request_sent',
+          createdAt: data.createdAt || new Date().toISOString()
+        };
+        window.dispatchEvent(new Event('engineerJobsUpdated'));
+        window.dispatchEvent(new CustomEvent('showWorkerJobAlert', { detail: newJob }));
+      };
+
+      newSocket.on('engineer:newBookingRequest', handleEngineerNewBooking);
+      newSocket.on('worker:newBookingRequest', handleEngineerNewBooking);
+
+      const handleEngineerOfferClosed = (data) => {
+        const bookingId = String(data.bookingId || data.id);
+        toast.error(data.message || 'This booking request is no longer available.', { icon: '⚡' });
+        window.dispatchEvent(new CustomEvent('removeWorkerJobAlert', { detail: { id: bookingId } }));
+        window.dispatchEvent(new Event('engineerJobsUpdated'));
+      };
+
+      newSocket.on('engineer:bookingExpired', handleEngineerOfferClosed);
+      newSocket.on('engineer:bookingAlreadyAssigned', handleEngineerOfferClosed);
+      newSocket.on('worker:bookingExpired', handleEngineerOfferClosed);
+      newSocket.on('worker:bookingAlreadyAssigned', handleEngineerOfferClosed);
     }
 
     return () => {

@@ -17,6 +17,10 @@ class WaveManagerService {
    * This is triggered initially by the booking creation, and subsequently by the timeout queue
    */
   async dispatchWave(bookingId, waveIndex = 0) {
+    if (waveIndex === 0) {
+      const orchestrator = require('./bookingDispatchOrchestrator');
+      return orchestrator.startDispatch(bookingId);
+    }
     try {
       console.log(`[WaveManager] Dispatching Wave ${waveIndex + 1} for Booking ${bookingId}`);
       

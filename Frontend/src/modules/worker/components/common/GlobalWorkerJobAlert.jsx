@@ -8,7 +8,16 @@ import { playAlertRing, stopAlertRing } from '../../../../utils/notificationSoun
 import workerService from '../../../../services/workerService';
 
 const WorkerAlertCard = ({ booking, onAccept, onReject, initialTimeLeft = 120 }) => {
-  const [timeLeft, setTimeLeft] = useState(initialTimeLeft);
+  const totalDuration = Math.max(5, Number(booking?.timeoutSec) || Number(initialTimeLeft) || 120);
+  const calcRemaining = () => {
+    const expiry = booking?.acceptExpiresAt || booking?.expiresAt;
+    if (expiry) {
+      const diff = Math.floor((new Date(expiry).getTime() - Date.now()) / 1000);
+      if (Number.isFinite(diff)) return Math.max(0, diff);
+    }
+    return totalDuration;
+  };
+  const [timeLeft, setTimeLeft] = useState(calcRemaining);
   const [loadingAction, setLoadingAction] = useState(null);
 
   const handleAction = async (actionFn, actionType) => {
@@ -26,16 +35,20 @@ const WorkerAlertCard = ({ booking, onAccept, onReject, initialTimeLeft = 120 })
 
   useEffect(() => {
     if (!booking) return;
+    const rem = calcRemaining();
+    setTimeLeft(rem);
+    if (rem <= 0) {
+      onReject?.(booking.id || booking._id, true);
+      return;
+    }
 
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          onReject?.(booking.id || booking._id, true); // true = auto-reject
-          return 0;
-        }
-        return prev - 1;
-      });
+      const next = calcRemaining();
+      setTimeLeft(next);
+      if (next <= 0) {
+        clearInterval(timer);
+        onReject?.(booking.id || booking._id, true);
+      }
     }, 1000);
 
     return () => clearInterval(timer);
@@ -43,7 +56,7 @@ const WorkerAlertCard = ({ booking, onAccept, onReject, initialTimeLeft = 120 })
 
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
-  const progress = (timeLeft / initialTimeLeft) * circumference;
+  const progress = (timeLeft / totalDuration) * circumference;
   const dashoffset = circumference - progress;
 
   return (
@@ -180,9 +193,9 @@ export default function GlobalWorkerJobAlert() {
       const bookingToAccept = activeAlerts.find(b => String(b.id || b._id) === String(id));
       
       if (bookingToAccept && !bookingToAccept.workerId && !bookingToAccept.vendorId) {
-        await workerService.acceptBroadcastJob(id);
+        await workerService.acceptBroadcastJob(id, bookingToAccept?.offerId || null);
       } else {
-        await workerService.respondToJob(id, 'ACCEPTED');
+        await workerService.respondToJob(id, 'ACCEPTED', bookingToAccept?.offerId || null);
       }
 
       // Clear from pending local storage
@@ -205,8 +218,12 @@ export default function GlobalWorkerJobAlert() {
   };
 
   const handleReject = async (id, isAutoReject = false) => {
+    const alert = activeAlerts.find(b => String(b.id || b._id) === String(id));
     try {
-      await workerService.respondToJob(id, 'REJECTED');
+      // When offerId is managed by the backend timer, skip duplicate reject call on auto-timeout
+      if (!(isAutoReject && alert?.offerId)) {
+        await workerService.respondToJob(id, 'REJECTED', alert?.offerId || null);
+      }
     } catch (error) {
       console.error("Failed to reject on backend", error);
     } finally {
@@ -240,6 +257,7 @@ export default function GlobalWorkerJobAlert() {
               <WorkerAlertCard
                 key={b.id || b._id}
                 booking={b}
+                initialTimeLeft={b.timeoutSec || 120}
                 onAccept={handleAccept}
                 onReject={handleReject}
               />

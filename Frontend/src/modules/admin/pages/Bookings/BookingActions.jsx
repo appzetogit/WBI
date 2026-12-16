@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { FiXCircle } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import { adminBookingService } from '../../../../services/adminBookingService';
-import adminWorkerService from '../../../../services/adminWorkerService';
+import { getBookingDispatchCandidates, manualDispatchBooking } from '../../services/bookingDispatchConfigService';
 import { Card, Button, Field, Loading, Empty, Badge } from '../ControlCenter/ui';
 import { inr, statusTone, inputCls } from '../ControlCenter/helpers';
 import Select from '../../components/common/Select';
@@ -49,6 +49,13 @@ const useLoad = (load) => {
   return state;
 };
 
+const formatRadiusTag = (item) => {
+  if (!item?.radiusInfo) return '';
+  return item.radiusInfo.useDefaultRadius
+    ? ` • Default (${item.radiusInfo.effectiveRadiusKm} km)`
+    : ` • Custom (${item.radiusInfo.customRadiusKm} km)`;
+};
+
 const WorkerRow = ({ worker, detail, button, onClick, disabled }) => (
   <div className="p-3 border border-gray-200 rounded-xl flex items-center justify-between gap-3">
     <div>
@@ -60,42 +67,212 @@ const WorkerRow = ({ worker, detail, button, onClick, disabled }) => (
 );
 
 const Assign = ({ booking, busy, run }) => {
-  const { loading, data } = useLoad(() => adminBookingService.getMatchingStatus(booking._id));
+  const { loading, data } = useLoad(() => getBookingDispatchCandidates(booking._id, { includeOffline: false }));
+  const [poolType, setPoolType] = useState('auto');
+  const [deliveryMode, setDeliveryMode] = useState('one_at_a_time');
+  const [activeTab, setActiveTab] = useState('independentEngineers');
+
   if (loading) return <Loading />;
+
+  const ieList = data?.independentEngineers || [];
+  const vendorList = data?.vendors || [];
+  const workerList = data?.workers || [];
+
+  const handleDispatch = () => {
+    const payload = poolType === 'auto'
+      ? { mode: 'auto_policy', deliveryMode }
+      : { mode: 'pool_dispatch', poolType, deliveryMode };
+    run(() => manualDispatchBooking(booking._id, payload), 'Booking dispatch started');
+  };
+
+  const renderCandidateList = () => {
+    if (activeTab === 'independentEngineers') {
+      return ieList.length ? ieList.map((eng) => (
+        <WorkerRow
+          key={eng._id}
+          worker={eng}
+          detail={`★ ${eng.rating || 'N/A'} • ${eng.distance} km${formatRadiusTag(eng)} • ${label(eng.status)}`}
+          button="Assign Engineer"
+          disabled={busy}
+          onClick={() => run(
+            () => manualDispatchBooking(booking._id, { mode: 'direct_assign', targetRole: 'engineer', targetId: eng._id }),
+            'Independent engineer assigned'
+          )}
+        />
+      )) : <Empty>No matching independent engineers found nearby.</Empty>;
+    }
+    if (activeTab === 'vendors') {
+      return vendorList.length ? vendorList.map((vendor) => (
+        <WorkerRow
+          key={vendor._id}
+          worker={vendor}
+          detail={`★ ${vendor.rating || 'N/A'} • ${vendor.distance} km${formatRadiusTag(vendor)} • ${vendor.approvedEngineersCount || 0} engineers • ${vendor.isOnline ? 'Online' : 'Offline'}`}
+          button="Assign Vendor"
+          disabled={busy}
+          onClick={() => run(
+            () => manualDispatchBooking(booking._id, { mode: 'direct_assign', targetRole: 'vendor', targetId: vendor._id }),
+            'Vendor assigned'
+          )}
+        />
+      )) : <Empty>No matching vendors found nearby.</Empty>;
+    }
+    return workerList.length ? workerList.map((worker) => (
+      <WorkerRow
+        key={worker._id}
+        worker={worker}
+        detail={`★ ${worker.rating || 'N/A'} • ${worker.distance} km${formatRadiusTag(worker)} • ${label(worker.status)}`}
+        button="Assign Worker"
+        disabled={busy}
+        onClick={() => run(
+          () => manualDispatchBooking(booking._id, { mode: 'direct_assign', targetRole: 'worker', targetId: worker._id }),
+          'Field worker assigned'
+        )}
+      />
+    )) : <Empty>No matching field workers found nearby.</Empty>;
+  };
+
   return (
     <div className="space-y-4">
-      <Card title="Auto assign" right={(
-        <Button disabled={busy} onClick={() => run(() => adminBookingService.autoAssignProvider(booking._id), 'Search started in background')}>Start search</Button>
-      )}>
-        <p className="text-sm text-gray-500">Send this booking to nearby providers in the background.</p>
+      {booking.dispatchStopReason && (
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          <strong>Dispatch paused / routed to Admin: </strong>{booking.dispatchStopReason}
+        </div>
+      )}
+
+      <Card
+        title="Dispatch Booking Request"
+        right={<Button disabled={busy} onClick={handleDispatch}>Send Request</Button>}
+      >
+        <div className="grid sm:grid-cols-2 gap-3">
+          <Field label="Target Pool">
+            <Select value={poolType} onChange={(e) => setPoolType(e.target.value)} className={inputCls}>
+              <option value="auto">Follow Saved Dispatch Policy</option>
+              <option value="independentEngineer">Independent Engineers Only</option>
+              <option value="vendor">Vendors (with Engineers) Only</option>
+              <option value="worker">Field Workers Only</option>
+            </Select>
+          </Field>
+          <Field label="Delivery Mode">
+            <Select value={deliveryMode} onChange={(e) => setDeliveryMode(e.target.value)} className={inputCls}>
+              <option value="one_at_a_time">One-at-a-Time (Sequential)</option>
+              <option value="broadcast">Broadcast to Eligible</option>
+            </Select>
+          </Field>
+        </div>
       </Card>
-      <Card title={`Nearby providers (${data?.workersFound || 0})`}>
-        {data?.eligibleWorkers?.length ? (
-          <div className="space-y-2">
-            {data.eligibleWorkers.map((worker) => (
-              <WorkerRow key={worker._id} worker={worker} detail={`★ ${worker.rating || 'N/A'} • ${label(worker.status)}`} button="Assign" disabled={busy}
-                onClick={() => run(() => adminBookingService.assignWorker(booking._id, worker._id), 'Technician assigned')} />
-            ))}
-          </div>
-        ) : <Empty>No matching providers found nearby.</Empty>}
+
+      <Card title="Direct Assign Matching Provider">
+        <div className="flex flex-wrap gap-2 mb-3">
+          {[
+            ['independentEngineers', `Engineers (${ieList.length})`],
+            ['vendors', `Vendors (${vendorList.length})`],
+            ['workers', `Field Workers (${workerList.length})`]
+          ].map(([key, title]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setActiveTab(key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                activeTab === key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+        <div className="space-y-2">{renderCandidateList()}</div>
       </Card>
     </div>
   );
 };
 
 const Reassign = ({ booking, busy, run }) => {
-  const { loading, data } = useLoad(() => adminWorkerService.getAllWorkers());
+  const { loading, data } = useLoad(() =>
+    getBookingDispatchCandidates(booking._id, { includeOffline: true, includeBusy: true })
+  );
+  const [activeTab, setActiveTab] = useState(
+    booking.engineerId ? 'independentEngineers' : booking.vendorId ? 'vendors' : 'workers'
+  );
   const [search, setSearch] = useState('');
   if (loading) return <Loading />;
-  const workers = (data?.data || data || []).filter((w) => `${w.name} ${w.phone}`.toLowerCase().includes(search.trim().toLowerCase()));
+
+  const term = search.trim().toLowerCase();
+  const filterList = (list = []) =>
+    list.filter((item) => `${item.name || ''} ${item.phone || ''}`.toLowerCase().includes(term));
+
+  const ieList = filterList(data?.independentEngineers);
+  const vendorList = filterList(data?.vendors);
+  const workerList = filterList(data?.workers);
+
+  const renderList = () => {
+    if (activeTab === 'independentEngineers') {
+      return ieList.length ? ieList.map((eng) => (
+        <WorkerRow
+          key={eng._id}
+          worker={eng}
+          detail={`★ ${eng.rating || 'N/A'} • ${eng.distance} km${formatRadiusTag(eng)} • ${label(eng.status)}`}
+          button="Select Engineer"
+          disabled={busy}
+          onClick={() => run(
+            () => manualDispatchBooking(booking._id, { mode: 'direct_assign', targetRole: 'engineer', targetId: eng._id }),
+            'Reassigned to independent engineer'
+          )}
+        />
+      )) : <Empty>No matching independent engineers found.</Empty>;
+    }
+    if (activeTab === 'vendors') {
+      return vendorList.length ? vendorList.map((vendor) => (
+        <WorkerRow
+          key={vendor._id}
+          worker={vendor}
+          detail={`★ ${vendor.rating || 'N/A'} • ${vendor.distance} km • ${vendor.approvedEngineersCount || 0} engineers`}
+          button="Select Vendor"
+          disabled={busy}
+          onClick={() => run(
+            () => manualDispatchBooking(booking._id, { mode: 'direct_assign', targetRole: 'vendor', targetId: vendor._id }),
+            'Reassigned to vendor'
+          )}
+        />
+      )) : <Empty>No matching vendors found.</Empty>;
+    }
+    return workerList.length ? workerList.map((worker) => (
+      <WorkerRow
+        key={worker._id}
+        worker={worker}
+        detail={`★ ${worker.rating || 'N/A'} • ${worker.distance} km${formatRadiusTag(worker)} • ${label(worker.status)}`}
+        button="Select Worker"
+        disabled={busy}
+        onClick={() => run(
+          () => manualDispatchBooking(booking._id, { mode: 'direct_assign', targetRole: 'worker', targetId: worker._id }),
+          'Reassigned to field worker'
+        )}
+      />
+    )) : <Empty>No matching field workers found.</Empty>;
+  };
+
   return (
-    <Card title="Choose a new worker">
-      <div className="space-y-2">
+    <Card title="Reassign provider">
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2">
+          {[
+            ['independentEngineers', `Engineers (${ieList.length})`],
+            ['vendors', `Vendors (${vendorList.length})`],
+            ['workers', `Field Workers (${workerList.length})`]
+          ].map(([key, title]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setActiveTab(key)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                activeTab === key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or phone" className={inputCls} />
-        {workers.length ? workers.map((worker) => (
-          <WorkerRow key={worker._id} worker={worker} detail={`Experience: ${worker.experience || 'N/A'}`} button="Select" disabled={busy}
-            onClick={() => run(() => adminBookingService.reassignWorker(booking._id, worker._id), 'Technician reassigned')} />
-        )) : <Empty>No workers found.</Empty>}
+        <div className="space-y-2">{renderList()}</div>
       </div>
     </Card>
   );
@@ -124,9 +301,19 @@ const Track = ({ booking }) => {
   if (!data) return <Card><Empty>Matching details are not available.</Empty></Card>;
   return (
     <div className="space-y-4">
+      {data.dispatchStopReason && (
+        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          <strong>Dispatch note: </strong>{data.dispatchStopReason}
+        </div>
+      )}
       <Card title="Matching">
         <div className="grid sm:grid-cols-4 gap-3 text-sm">
-          {[['Status', label(data.matchingStatus)], ['Radius scanned', `${data.currentRadius} km`], ['Broadcast attempts', data.requestsSent], ['Last attempt', label(data.lastAttemptStatus)]].map(([k, v]) => (
+          {[
+            ['Status', label(data.matchingStatus)],
+            ['Radius scanned', `${data.currentRadius} km`],
+            ['Dispatch attempts', data.requestsSent],
+            ['Assigned role', label(data.assignedRole || data.lastAttemptStatus)]
+          ].map(([k, v]) => (
             <div key={k}>
               <div className="text-xs font-bold uppercase text-gray-400">{k}</div>
               <div className="font-semibold text-gray-900 capitalize">{v}</div>
@@ -137,17 +324,27 @@ const Track = ({ booking }) => {
       <Card title={`Routing history (${data.attempts?.length || 0})`}>
         {data.attempts?.length ? (
           <div className="space-y-2">
-            {data.attempts.map((att, index) => (
-              <div key={index} className="p-3 border border-gray-200 rounded-xl flex justify-between items-center">
-                <div>
-                  <p className="text-sm font-bold text-gray-800">{att.workerId?.name || `Worker ID: ${att.workerId}`}</p>
-                  <p className="text-xs text-gray-500">Radius: {att.radiusKm} km • Round: {att.roundNumber}</p>
+            {data.attempts.map((att, index) => {
+              const actorName =
+                att.engineerId?.name ||
+                att.vendorId?.businessName ||
+                att.vendorId?.name ||
+                att.workerId?.name ||
+                `${att.targetRole || 'Target'} (${att.targetId || att.workerId || 'N/A'})`;
+              return (
+                <div key={index} className="p-3 border border-gray-200 rounded-xl flex justify-between items-center">
+                  <div>
+                    <p className="text-sm font-bold text-gray-800">{actorName}</p>
+                    <p className="text-xs text-gray-500 capitalize">
+                      Role: {att.targetRole || 'worker'} • Radius: {att.radiusKm} km • Round: {att.roundNumber}
+                    </p>
+                  </div>
+                  <Badge tone={statusTone(att.status === 'accepted' ? 'success' : att.status)}>{att.status}</Badge>
                 </div>
-                <Badge tone={statusTone(att.status === 'accepted' ? 'success' : att.status)}>{att.status}</Badge>
-              </div>
-            ))}
+              );
+            })}
           </div>
-        ) : <Empty>No broadcast attempts logged yet.</Empty>}
+        ) : <Empty>No dispatch attempts logged yet.</Empty>}
       </Card>
     </div>
   );

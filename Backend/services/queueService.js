@@ -87,6 +87,14 @@ const bookingAssignmentWorker = new BullWorker(
       } catch (err) {
         console.error(`[Queue] Error processing wave timeout:`, err);
       }
+    } else if (job.name === 'processDispatchOfferTimeout') {
+      const { bookingId, offerId } = job.data;
+      try {
+        const orchestrator = require('./bookingDispatchOrchestrator');
+        await orchestrator.handleOfferTimeout(bookingId, offerId);
+      } catch (err) {
+        console.error('[Queue] Error processing dispatch offer timeout:', err);
+      }
     }
   },
   { connection }

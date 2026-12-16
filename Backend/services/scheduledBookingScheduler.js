@@ -68,75 +68,25 @@ class ScheduledBookingScheduler {
       for (const booking of bookingsToMatch) {
         try {
           console.log(`[ScheduledBookingScheduler] Dispatching scheduled booking ${booking.bookingNumber} (Starts at: ${booking.scheduledStartAt})`);
-          
-          // Get dynamic search radius (default to 10km if not set on the service)
-          let radius = 10;
-          try {
-            const OneTimeService = require('../models/OneTimeService');
-            const service = await OneTimeService.findById(booking.serviceId);
-            if (service && service.defaultRadiusKm) {
-              radius = service.defaultRadiusKm;
-            }
-          } catch (err) {
-            console.error('[ScheduledBookingScheduler] Error reading service radius config:', err.message);
-          }
 
-          // Group nearby available workers
-          let waves = [];
-          try {
-            waves = await WaveManagerService.findAndGroupWorkers(
-              booking.address.lat,
-              booking.address.lng,
-              radius,
-              booking.serviceId
-            );
-          } catch (waveErr) {
-            console.error('[ScheduledBookingScheduler] Wave finding error:', waveErr.message);
-          }
+          const orchestrator = require('./bookingDispatchOrchestrator');
+          const result = await orchestrator.startDispatch(booking._id.toString());
 
-          if (waves.length === 0) {
-            // No workers found
-            booking.status = 'admin_action_required';
-            if (!booking.adminLog) booking.adminLog = [];
-            booking.adminLog.push({
-              action: 'No Workers Found',
-              reason: 'No online workers found within radius upon schedule execution.',
-              timestamp: new Date()
-            });
-            await booking.save();
-            
-            console.log(`[ScheduledBookingScheduler] Booking ${booking.bookingNumber}: No workers available near client coordinates. Set to admin action required.`);
-
-            // Notify user & admin
-            if (io) {
+          if (io) {
+            if (result?.status === 'admin_action_required') {
               io.to(`user_${booking.userId}`).emit('booking:scheduledMatchingFailed', {
                 bookingId: booking._id,
-                message: 'We could not find any technicians nearby for your scheduled slot. Admin has been notified to manually assign.'
+                message: 'We are assigning a professional for your scheduled slot. Admin has been notified.'
               });
               io.to('admin:wbi').emit('admin:bookingUpdated', {
                 bookingId: booking._id,
                 status: 'admin_action_required'
               });
-            }
-          } else {
-            // Workers found! Transition status and trigger wave dispatching
-            booking.potentialWorkers = waves.flat();
-            booking.status = 'searching_worker';
-            booking.currentWave = 1;
-            booking.waveStartedAt = new Date();
-            await booking.save();
-
-            console.log(`[ScheduledBookingScheduler] Booking ${booking.bookingNumber}: Worker matching started. Dispatched Wave 1.`);
-
-            // Dispatch Wave 1
-            await WaveManagerService.dispatchWave(booking._id.toString(), 0);
-
-            // Notify User & Admin
-            if (io) {
+            } else {
               io.to(`user_${booking.userId}`).emit('booking:scheduledMatchingStarted', {
                 bookingId: booking._id,
                 bookingNumber: booking.bookingNumber,
-                message: 'Worker matching has started for your scheduled booking. A technician will be assigned shortly!'
+                message: 'Professional matching has started for your scheduled booking.'
               });
               io.to('admin:wbi').emit('admin:bookingUpdated', {
                 bookingId: booking._id,

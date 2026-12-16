@@ -10,7 +10,7 @@ const bookingTimelineSchema = new mongoose.Schema({
   status: { type: String, required: true },
   title: { type: String, required: true },
   message: { type: String, default: '' },
-  actorRole: { type: String, enum: ['user', 'worker', 'admin', 'vendor', 'system'], default: 'system' },
+  actorRole: { type: String, enum: ['user', 'worker', 'engineer', 'admin', 'vendor', 'system'], default: 'system' },
   actorId: { type: mongoose.Schema.Types.ObjectId, default: null },
 }, {
   timestamps: true

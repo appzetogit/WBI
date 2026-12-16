@@ -9,7 +9,16 @@ import engineerService from '../../../../services/engineerService';
 import api from '../../../../services/api';
 
 const WorkerAlertCard = ({ booking, onAccept, onReject, initialTimeLeft = 120 }) => {
-  const [timeLeft, setTimeLeft] = useState(initialTimeLeft);
+  const totalDuration = Math.max(5, Number(booking?.timeoutSec) || Number(initialTimeLeft) || 120);
+  const calcRemaining = () => {
+    const expiry = booking?.acceptExpiresAt || booking?.expiresAt;
+    if (expiry) {
+      const diff = Math.floor((new Date(expiry).getTime() - Date.now()) / 1000);
+      if (Number.isFinite(diff)) return Math.max(0, diff);
+    }
+    return totalDuration;
+  };
+  const [timeLeft, setTimeLeft] = useState(calcRemaining);
   const [loadingAction, setLoadingAction] = useState(null);
 
   const handleAction = async (actionFn, actionType) => {
@@ -27,16 +36,20 @@ const WorkerAlertCard = ({ booking, onAccept, onReject, initialTimeLeft = 120 })
 
   useEffect(() => {
     if (!booking) return;
+    const rem = calcRemaining();
+    setTimeLeft(rem);
+    if (rem <= 0) {
+      onReject?.(booking.id || booking._id, true);
+      return;
+    }
 
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          onReject?.(booking.id || booking._id, true); // true = auto-reject
-          return 0;
-        }
-        return prev - 1;
-      });
+      const next = calcRemaining();
+      setTimeLeft(next);
+      if (next <= 0) {
+        clearInterval(timer);
+        onReject?.(booking.id || booking._id, true);
+      }
     }, 1000);
 
     return () => clearInterval(timer);
@@ -44,7 +57,7 @@ const WorkerAlertCard = ({ booking, onAccept, onReject, initialTimeLeft = 120 })
 
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
-  const progress = (timeLeft / initialTimeLeft) * circumference;
+  const progress = (timeLeft / totalDuration) * circumference;
   const dashoffset = circumference - progress;
 
   return (
@@ -199,7 +212,7 @@ export default function GlobalWorkerJobAlert() {
         return;
       }
 
-      await engineerService.respondToJob(id, 'ACCEPTED');
+      await engineerService.respondToJob(id, 'ACCEPTED', alert?.offerId || null);
       toast.success('Job Accepted Successfully!');
       navigate(`/engineer/job/${id}`);
 
@@ -230,8 +243,8 @@ export default function GlobalWorkerJobAlert() {
         if (!isAutoReject) await engineerService.rejectB2BJob(id, { rejectionReason: 'Unavailable' });
       } else if (alert?.isOpsJob) {
         await api.post(`/engineers/ops-jobs/${id}/reject`, { reason: isAutoReject ? 'Timed out' : 'Unavailable' });
-      } else {
-        await engineerService.respondToJob(id, 'REJECTED');
+      } else if (!(isAutoReject && alert?.offerId)) {
+        await engineerService.respondToJob(id, 'REJECTED', alert?.offerId || null);
       }
     } catch (error) {
       failure = error;
@@ -272,6 +285,7 @@ export default function GlobalWorkerJobAlert() {
               <WorkerAlertCard
                 key={b.id || b._id}
                 booking={b}
+                initialTimeLeft={b.timeoutSec || 120}
                 onAccept={handleAccept}
                 onReject={handleReject}
               />

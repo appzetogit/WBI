@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FiSettings, FiGrid, FiDollarSign, FiSave, FiUser, FiMail, FiTrash2, FiPlus, FiUsers, FiShield, FiFileText, FiMapPin, FiPhone, FiHeadphones, FiMessageCircle, FiEdit, FiLock, FiUnlock, FiX } from 'react-icons/fi';
+import { FiSettings, FiGrid, FiDollarSign, FiSave, FiUser, FiMail, FiTrash2, FiPlus, FiUsers, FiShield, FiFileText, FiMapPin, FiPhone, FiHeadphones, FiMessageCircle, FiEdit, FiLock, FiUnlock, FiX, FiSliders } from 'react-icons/fi';
+import BookingDispatchSettings from './BookingDispatchSettings';
 import { getSettings, updateSettings, updateAdminProfile, getAdminProfile, getAllAdmins, createAdmin, deleteAdmin, updateAdminDetails, toggleAdminStatus } from '../../services/settingsService';
 import { cityService } from '../../services/cityService';
 import { toast } from 'react-hot-toast';
@@ -11,9 +12,7 @@ import PagedBody from '../../components/common/PagedBody';
 
 const AdminSettings = () => {
   const navigate = useNavigate();
-  const [settings, setSettings] = useState({
-    workerAutoAssignment: true,
-  });
+  const location = useLocation();
 
   const [financialSettings, setFinancialSettings] = useState({
     visitedCharges: 0,
@@ -90,7 +89,15 @@ const AdminSettings = () => {
 
   const [loading, setLoading] = useState(false);
   const [profileLoading, setProfileLoading] = useState(false);
-  const [activeView, setActiveView] = useState('main'); // 'main', 'profile', 'financial', 'system', 'admins'
+  const [activeView, setActiveView] = useState(() =>
+    location.pathname.includes('booking-dispatch') ? 'dispatch' : 'main'
+  ); // 'main', 'profile', 'financial', 'system', 'dispatch', 'admins'
+
+  useEffect(() => {
+    if (location.pathname.includes('booking-dispatch')) {
+      setActiveView('dispatch');
+    }
+  }, [location.pathname]);
 
   const isSuperAdmin = profile.role === 'super_admin';
 
@@ -112,17 +119,6 @@ const AdminSettings = () => {
         }
       } catch (error) {
         console.error('Error loading admin profile:', error);
-      }
-    };
-
-    const loadSettings = () => {
-      try {
-        const adminSettings = JSON.parse(localStorage.getItem('adminSettings') || '{}');
-        if (Object.keys(adminSettings).length > 0) {
-          setSettings(prev => ({ ...prev, ...adminSettings }));
-        }
-      } catch (error) {
-        console.error('Error loading admin settings:', error);
       }
     };
 
@@ -188,7 +184,6 @@ const AdminSettings = () => {
     };
 
     loadProfile();
-    loadSettings();
     loadFinancialSettings();
   }, []);
 
@@ -224,13 +219,6 @@ const AdminSettings = () => {
       loadCities(); // Fetch cities as well
     }
   }, [isSuperAdmin, activeView]);
-
-  const handleToggle = (key) => {
-    const updated = { ...settings, [key]: !settings[key] };
-    setSettings(updated);
-    localStorage.setItem('adminSettings', JSON.stringify(updated));
-    window.dispatchEvent(new Event('adminSettingsUpdated'));
-  };
 
   const handleFinancialChange = (e) => {
     const { name, value } = e.target;
@@ -481,6 +469,18 @@ const AdminSettings = () => {
           </div>
           <h3 className="text-lg font-bold text-gray-800 mb-2">Financial Info</h3>
           <p className="text-sm text-gray-500">Configure charges, commissions, and billing details</p>
+        </div>
+      )}
+
+      {/* Booking Dispatch Settings Card */}
+      {(isSuperAdmin || hasAdminPermission('settings.read')) && (
+        <div onClick={() => setActiveView('dispatch')}
+          className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer group">
+          <div className="w-12 h-12 bg-indigo-50 rounded-lg flex items-center justify-center mb-4 group-hover:bg-indigo-100 transition-colors">
+            <FiSliders className="w-6 h-6 text-indigo-600" />
+          </div>
+          <h3 className="text-lg font-bold text-gray-800 mb-2">Booking Dispatch Settings</h3>
+          <p className="text-sm text-gray-500">Control routing toggles for Engineers, Vendors, Field Workers, One-at-a-Time vs Broadcast, and Admin fallback</p>
         </div>
       )}
 
@@ -915,14 +915,19 @@ const AdminSettings = () => {
                 </div>
 
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100">
+                  <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100 gap-4">
                     <div className="flex-1">
-                      <p className="font-semibold text-gray-800">Auto-Assign Workers</p>
-                      <p className="text-xs text-gray-500 mt-1">Automatically find new worker if booking is rejected</p>
+                      <p className="font-semibold text-gray-800">Booking Dispatch &amp; Auto-Assign</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Controlled centrally in Booking Dispatch Settings (Engineer, Vendor, Worker toggles &amp; sequential/broadcast modes)
+                      </p>
                     </div>
-                    <button onClick={() => handleToggle('workerAutoAssignment')}
-                      className={`relative w-12 h-7 rounded-full transition-all duration-300 ${settings.workerAutoAssignment ? 'bg-blue-600' : 'bg-gray-200'}`}>
-                      <div className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full shadow-sm transition-transform duration-300 ${settings.workerAutoAssignment ? 'translate-x-5' : 'translate-x-0'}`} />
+                    <button
+                      type="button"
+                      onClick={() => setActiveView('dispatch')}
+                      className="px-3.5 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 shrink-0"
+                    >
+                      Configure Dispatch
                     </button>
                   </div>
 
@@ -1028,6 +1033,13 @@ const AdminSettings = () => {
             </motion.div>
           )
         }
+
+        {/* Booking Dispatch Settings View */}
+        {activeView === 'dispatch' && (
+          <motion.div key="dispatch" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.2 }}>
+            <BookingDispatchSettings />
+          </motion.div>
+        )}
 
         {/* Admin Management View - Super Admin Only */}
         {

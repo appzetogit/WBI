@@ -31,11 +31,13 @@ const getAssignedJobs = async (req, res) => {
 
     console.log('[ENGINEER_PROFILE_FOUND] ID:', workerId);
 
-    // Build query
+    // Build query (supports both Field Workers and Independent/Vendor Engineers)
     const baseQuery = {
       $or: [
         { workerId },
-        { workerId: null, notifiedWorkers: workerId, status: BOOKING_STATUS.CONFIRMED }
+        { engineerId: workerId },
+        { workerId: null, notifiedWorkers: workerId, status: BOOKING_STATUS.CONFIRMED },
+        { engineerId: null, notifiedEngineers: workerId, status: BOOKING_STATUS.CONFIRMED }
       ]
     };
     
@@ -138,7 +140,9 @@ const getJobById = async (req, res) => {
       _id: id,
       $or: [
         { workerId },
-        { notifiedWorkers: workerId }
+        { engineerId: workerId },
+        { notifiedWorkers: workerId },
+        { notifiedEngineers: workerId }
       ]
     })
       .populate('userId', 'name phone email')
@@ -186,7 +190,7 @@ const updateJobStatus = async (req, res) => {
     const { id } = req.params;
     const { status, finalSettlementStatus, workerPaymentStatus } = req.body;
 
-    const booking = await Booking.findOne({ _id: id, workerId });
+    const booking = await Booking.findOne({ _id: id, $or: [{ workerId }, { engineerId: workerId }] });
 
     if (!booking) {
       return res.status(404).json({
@@ -290,7 +294,7 @@ const startJob = async (req, res) => {
     const workerId = req.user.id;
     const { id } = req.params;
 
-    const booking = await Booking.findOne({ _id: id, workerId });
+    const booking = await Booking.findOne({ _id: id, $or: [{ workerId }, { engineerId: workerId }] });
 
     if (!booking) {
       return res.status(404).json({
@@ -390,7 +394,7 @@ const workerReachedLocation = async (req, res) => {
     const { id } = req.params;
 
     // Need visitOtp to resend it
-    const booking = await Booking.findOne({ _id: id, workerId }).select('+visitOtp');
+    const booking = await Booking.findOne({ _id: id, $or: [{ workerId }, { engineerId: workerId }] }).select('+visitOtp');
 
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Job not found' });
@@ -437,7 +441,7 @@ const verifyVisit = async (req, res) => {
     const { otp, location } = req.body;
 
     // Use query to select visitOtp which is usually hidden
-    const booking = await Booking.findOne({ _id: id, workerId }).select('+visitOtp');
+    const booking = await Booking.findOne({ _id: id, $or: [{ workerId }, { engineerId: workerId }] }).select('+visitOtp');
 
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Job not found' });
@@ -739,7 +743,7 @@ const collectCash = async (req, res) => {
     const { id } = req.params;
     const { otp } = req.body;
 
-    const booking = await Booking.findOne({ _id: id, workerId }).select('+paymentOtp');
+    const booking = await Booking.findOne({ _id: id, $or: [{ workerId }, { engineerId: workerId }] }).select('+paymentOtp');
 
     if (!booking) {
       return res.status(404).json({ success: false, message: 'Job not found' });

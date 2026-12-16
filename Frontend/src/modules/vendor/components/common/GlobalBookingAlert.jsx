@@ -32,7 +32,7 @@ export default function GlobalBookingAlert() {
               const serverJobs = response.data
                 .filter(b => {
                   const status = b.status?.toLowerCase();
-                  const isRelevant = status === 'searching' || status === 'requested';
+                  const isRelevant = status === 'searching' || status === 'requested' || status === 'searching_worker';
                   const isMine = !b.vendorId || String(b.vendorId?._id || b.vendorId) === vId;
                   return isRelevant && isMine;
                 })
@@ -152,8 +152,9 @@ export default function GlobalBookingAlert() {
       bookings={activeAlertBookings}
       maxSearchTimeMins={maxSearchTime}
       onAccept={async (id) => {
+        const targetBooking = activeAlertBookings.find(b => String(b.id || b._id) === String(id));
         try {
-          await acceptBooking(id);
+          await acceptBooking(id, targetBooking?.offerId || null);
           await assignWorker(id, 'SELF');
 
           // Remove from local storage
@@ -169,12 +170,13 @@ export default function GlobalBookingAlert() {
           window.dispatchEvent(new Event('vendorStatsUpdated'));
           toast.success('Job claimed successfully! Assigned to you.');
         } catch (e) {
-          toast.error('Failed to claim job');
+          toast.error(e.response?.data?.message || 'Failed to claim job');
         }
       }}
       onAssign={async (id) => {
+        const targetBooking = activeAlertBookings.find(b => String(b.id || b._id) === String(id));
         try {
-          await acceptBooking(id);
+          await acceptBooking(id, targetBooking?.offerId || null);
 
           // Remove from local storage
           const pendingJobs = JSON.parse(localStorage.getItem('vendorPendingJobs') || '[]');
@@ -190,13 +192,13 @@ export default function GlobalBookingAlert() {
           toast.success('Job claimed! Redirecting to assign...');
           navigate(`/vendor/booking/${id}/assign-worker`);
         } catch (e) {
-          toast.error('Failed to claim job');
+          toast.error(e.response?.data?.message || 'Failed to claim job');
         }
       }}
       onReject={async (id) => {
+        const targetBooking = activeAlertBookings.find(b => String(b.id || b._id) === String(id));
         try {
-          // Reject is often silent or via reject api
-          await rejectBooking(id);
+          await rejectBooking(id, '', targetBooking?.offerId || null);
         } catch (error) {
           console.error("Failed to reject job via API, removing locally");
         } finally {
@@ -207,9 +209,16 @@ export default function GlobalBookingAlert() {
           window.dispatchEvent(new CustomEvent('removeVendorBooking', { detail: { id } }));
           setActiveAlertBookings(prev => prev.filter(b => String(b.id || b._id) !== String(id)));
 
-          toast.success('Booking application rejected');
+          toast.success('Booking request declined');
           window.dispatchEvent(new Event('vendorJobsUpdated'));
         }
+      }}
+      onTimeout={(id) => {
+        const pendingJobs = JSON.parse(localStorage.getItem('vendorPendingJobs') || '[]');
+        const updated = pendingJobs.filter(b => String(b.id || b._id) !== String(id));
+        localStorage.setItem('vendorPendingJobs', JSON.stringify(updated));
+        setActiveAlertBookings(prev => prev.filter(b => String(b.id || b._id) !== String(id)));
+        window.dispatchEvent(new Event('vendorJobsUpdated'));
       }}
       onMinimize={() => {
         setActiveAlertBookings([]); // simply minimizes current visible ones. We can fetch them later from pending.

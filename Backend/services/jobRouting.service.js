@@ -161,6 +161,7 @@ const findEligibleVendors = async (job, { excludeVendorIds = [] } = {}) => {
       if (vendor.isActive === false) reasons.push('Vendor account is inactive');
       const svc = (vendor.approvedServices || []).find((s) => String(s.categoryCode || '').toUpperCase() === serviceKey);
       if (svc && svc.status === 'suspended') reasons.push(`${serviceKey} is suspended for this vendor`);
+      else if (svc && svc.status !== 'active') reasons.push(`${serviceKey} is pending WBI approval`);
     }
 
     const locationMatch = pin.length === 6 && (cov.coveragePincodes || []).includes(pin) ? 'pincode' : 'city';

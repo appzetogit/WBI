@@ -82,6 +82,10 @@ export const VendorSocketProvider = ({ children }) => {
       window.dispatchEvent(new CustomEvent('vendor-service-suspended', { detail: data }));
     });
 
+    newSocket.on('service-rejected', (data) => {
+      window.dispatchEvent(new CustomEvent('vendor-service-rejected', { detail: data }));
+    });
+
     setSocket(newSocket);
 
     return () => {

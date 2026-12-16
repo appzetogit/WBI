@@ -34,6 +34,12 @@ const getVendorBookings = async (req, res) => {
           status: { $in: [BOOKING_STATUS.REQUESTED, BOOKING_STATUS.SEARCHING] },
           serviceCategory: { $in: vendorCategories },
           'potentialVendors.vendorId': vId // Only show jobs where THIS vendor is within range
+        },
+        {
+          vendorId: null,
+          status: { $in: [BOOKING_STATUS.REQUESTED, BOOKING_STATUS.SEARCHING, BOOKING_STATUS.SEARCHING_WORKER] },
+          'currentOffer.targetRole': 'vendor',
+          'currentOffer.targetIds': vId
         }
       ]
     };
@@ -107,6 +113,7 @@ const getVendorBookings = async (req, res) => {
                 'address.city': 1,
                 userId: 1,
                 workerId: 1,
+                engineerId: 1,
                 serviceId: 1,
                 acceptedAt: 1,
                 assignedAt: 1,
@@ -128,6 +135,7 @@ const getVendorBookings = async (req, res) => {
     await Booking.populate(bookings, [
       { path: 'userId', select: 'name phone', options: { lean: true } },
       { path: 'workerId', select: 'name', options: { lean: true } },
+      { path: 'engineerId', select: 'name phone', options: { lean: true } },
       {
         path: 'serviceId',
         select: 'title iconUrl categoryId',
@@ -168,7 +176,7 @@ const getBookingById = async (req, res) => {
       _id: id,
       $or: [
         { vendorId },
-        { vendorId: null, status: { $in: ['requested', 'searching'] } }
+        { vendorId: null, status: { $in: ['requested', 'searching', 'searching_worker'] } }
       ]
     })
       .populate('userId', 'name phone email profilePhoto')
@@ -176,6 +184,7 @@ const getBookingById = async (req, res) => {
       .populate('serviceId', 'title description iconUrl images')
       .populate('categoryId', 'title slug')
       .populate('workerId', 'name phone rating totalJobs completedJobs')
+      .populate('engineerId', 'name phone email rating engineerType totalJobs completedJobs')
       .lean();
 
     if (!booking) {
@@ -205,138 +214,31 @@ const acceptBooking = async (req, res) => {
   try {
     const vendorId = req.user.id;
     const { id } = req.params;
+    const offerId = req.body?.offerId || req.query?.offerId || null;
 
-    // ATOMIC UPDATE: Check status and vendorId in query to prevent race conditions
-    // Only accept if status is REQUESTED/SEARCHING and NO vendor is assigned yet
-    const updatedBooking = await Booking.findOneAndUpdate(
-      {
-        _id: id,
-        status: { $in: [BOOKING_STATUS.REQUESTED, BOOKING_STATUS.SEARCHING] },
-        vendorId: null // Crucial: Ensures another request didn't just take it
-      },
-      {
-        $set: {
-          vendorId: vendorId,
-          acceptedAt: new Date(),
-          // Check payment method for optimized status update logic
-          status: BOOKING_STATUS.CONFIRMED // Default to confirmed
-        }
-      },
-      { new: true } // Return updated doc
-    );
-
-    if (!updatedBooking) {
-      // If update failed, check why (likely already taken)
-      const existing = await Booking.findById(id);
-      if (existing && existing.vendorId) {
-        return res.status(409).json({ // 409 Conflict
-          success: false,
-          message: 'Sorry, this job has already been accepted by another vendor.'
-        });
-      }
-      return res.status(400).json({
-        success: false,
-        message: 'Booking is no longer available.'
-      });
-    }
-
-    // Booking successfully accepted by THIS vendor
-    const booking = updatedBooking;
-
-    // Update vendor availability to ON_JOB
-    const Vendor = require('../../models/Vendor');
-    await Vendor.findByIdAndUpdate(vendorId, { availability: 'ON_JOB' });
-
-    // Update BookingRequest statuses
-    const BookingRequest = require('../../models/BookingRequest');
-
-    // Mark this vendor's request as ACCEPTED
-    await BookingRequest.findOneAndUpdate(
-      { bookingId: id, vendorId },
-      { status: 'ACCEPTED', respondedAt: new Date() }
-    );
-
-    // Mark all other vendors' requests as EXPIRED/CANCELLED
-    await BookingRequest.updateMany(
-      { bookingId: id, vendorId: { $ne: vendorId } },
-      { status: 'EXPIRED', respondedAt: new Date() }
-    );
-
-    // Check payment status correction (if needed, though we set CONFIRMED above)
-    if (booking.paymentMethod === 'plan_benefit' && booking.paymentStatus === PAYMENT_STATUS.SUCCESS) {
-      // already good
-    }
-
-    // NOTIFY OTHER VENDORS to remove this job
-    // Use the stored notifiedVendors list
-    const io = req.app.get('io');
-    if (io && booking.notifiedVendors && booking.notifiedVendors.length > 0) {
-      console.log(`[AcceptBooking] Notifying ${booking.notifiedVendors.length} other vendors that job ${booking._id} was taken`);
-      booking.notifiedVendors.forEach(otherVendorId => {
-        // Skip the current vendor
-        if (otherVendorId.toString() !== vendorId.toString()) {
-          const room = `vendor_${otherVendorId.toString()}`;
-          console.log(`[AcceptBooking] Emitting booking_taken to room: ${room}`);
-          io.to(room).emit('booking_taken', {
-            bookingId: booking._id.toString(), // Ensure string for frontend comparison
-            message: 'This job has been accepted by someone else.'
-          });
-        }
-      });
-    } else {
-      console.log('[AcceptBooking] No other vendors to notify or io not available');
-    }
-
-    // Emit real-time updates to USER
-    if (io) {
-      const message = 'Vendor has accepted your request. Your booking is confirmed!';
-
-      io.to(`user_${booking.userId}`).emit('booking_accepted', {
-        bookingId: booking._id,
-        bookingNumber: booking.bookingNumber,
-        vendor: {
-          id: vendorId,
-          name: req.user.name,
-          businessName: req.user.businessName
-        },
-        message
-      });
-
-      io.to(`user_${booking.userId}`).emit('booking_updated', {
-        bookingId: booking._id,
-        status: booking.status,
-        message: 'Vendor has accepted your request'
-      });
-    }
-
-    // Send notification to user
-    const notificationMessage = `Your booking ${booking.bookingNumber} is confirmed! ${req.user.businessName || req.user.name} will arrive at scheduled time.`;
-
-    await createNotification({
-      userId: booking.userId,
-      type: 'booking_accepted',
-      title: 'Booking Confirmed!',
-      message: notificationMessage,
-      relatedId: booking._id,
-      relatedType: 'booking',
-      pushData: {
-        type: 'booking_accepted',
-        bookingId: booking._id.toString(),
-        link: `/user/booking/${booking._id}`
-        // dataOnly: true // Ensure user sees this
-      }
+    const bookingOfferResponse = require('../../services/bookingOfferResponse.service');
+    const result = await bookingOfferResponse.acceptOffer({
+      bookingId: id,
+      actorRole: 'vendor',
+      actorId: vendorId,
+      offerId
     });
 
-    // Send Push Notification to user (handled by createNotification)
+    if (!result.ok) {
+      return res.status(result.statusCode || 409).json({
+        success: false,
+        message: result.message
+      });
+    }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: 'Booking accepted successfully',
-      data: booking
+      data: result.booking
     });
   } catch (error) {
     console.error('Accept booking error:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: 'Failed to accept booking. Please try again.'
     });
@@ -346,7 +248,7 @@ const acceptBooking = async (req, res) => {
 /**
  * Reject booking
  * IMPORTANT: This only marks the vendor's rejection, NOT the booking itself.
- * Booking stays SEARCHING so other vendors can accept.
+ * Booking advances via orchestrator or stays SEARCHING for other vendors.
  */
 const rejectBooking = async (req, res) => {
   try {
@@ -361,7 +263,32 @@ const rejectBooking = async (req, res) => {
 
     const vendorId = req.user.id;
     const { id } = req.params;
-    const { reason } = req.body;
+    const { reason, offerId } = req.body;
+
+    // Check if handled by the unified dispatch orchestrator
+    const existing = await Booking.findById(id).select('status currentOffer vendorId notifiedVendors potentialVendors bookingNumber userId').lean();
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Booking not found or not available for rejection' });
+    }
+
+    if (existing.currentOffer?.offerId || existing.status === BOOKING_STATUS.SEARCHING_WORKER) {
+      const bookingOfferResponse = require('../../services/bookingOfferResponse.service');
+      const result = await bookingOfferResponse.rejectOffer({
+        bookingId: id,
+        actorRole: 'vendor',
+        actorId: vendorId,
+        offerId: offerId || null,
+        reason: reason || 'Rejected by vendor'
+      });
+      if (!result.ok) {
+        return res.status(result.statusCode || 400).json({ success: false, message: result.message });
+      }
+      return res.status(200).json({
+        success: true,
+        message: 'Booking rejected successfully',
+        data: { bookingId: id }
+      });
+    }
 
     // Find booking
     const booking = await Booking.findOne({
@@ -486,6 +413,8 @@ const assignWorker = async (req, res) => {
     // Handle "Assign to Self"
     if (workerId === 'SELF') {
       booking.workerId = null; // null means vendor itself
+      booking.engineerId = null;
+      booking.assignedRole = 'vendor';
       booking.assignedAt = new Date();
 
       if (booking.status === BOOKING_STATUS.CONFIRMED || booking.status === BOOKING_STATUS.ACCEPTED) {
@@ -526,30 +455,72 @@ const assignWorker = async (req, res) => {
       });
     }
 
-    // Verify worker belongs to vendor
-    const worker = await Worker.findOne({ _id: workerId, vendorId });
+    // Verify worker or vendor_engineer belongs to vendor
+    const Engineer = require('../../models/Engineer');
+    const VendorWorkforceEngineer = require('../../models/VendorWorkforceEngineer');
+    let resolvedAssigneeId = workerId;
+    let worker = await Worker.findOne({ _id: workerId, vendorId });
+    let isVendorEngineer = false;
+    if (!worker) {
+      worker = await Engineer.findOne({ _id: workerId, vendorId, engineerType: 'vendor_engineer' });
+      isVendorEngineer = Boolean(worker);
+    }
+    if (!worker) {
+      const wfEng = await VendorWorkforceEngineer.findOne({ _id: workerId, vendorId });
+      if (wfEng?.linkedEngineerId) {
+        worker = await Engineer.findOne({ _id: wfEng.linkedEngineerId, vendorId, engineerType: 'vendor_engineer' });
+        if (worker) {
+          resolvedAssigneeId = worker._id;
+          isVendorEngineer = true;
+        }
+      }
+    }
     if (!worker) {
       return res.status(404).json({
         success: false,
-        message: 'Worker not found or does not belong to your vendor account'
+        message: 'Worker or vendor engineer not found or does not belong to your vendor account'
       });
     }
 
-    // Check if worker is active
-    const validStatuses = ['active', 'ONLINE', 'ACTIVE'];
-    if (!validStatuses.includes(worker.status)) {
-      return res.status(400).json({
-        success: false,
-        message: `Worker is not active (Status: ${worker.status})`
-      });
+    // Check eligibility & status before assigning
+    const normalizedStatus = String(worker.status || '').toLowerCase();
+    if (isVendorEngineer) {
+      if (worker.isActive === false || ['inactive', 'suspended'].includes(normalizedStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: `Engineer is not active (Status: ${worker.status})`
+        });
+      }
+      if (worker.approvalStatus !== 'approved' || worker.vendorApprovalStatus !== 'approved') {
+        return res.status(403).json({
+          success: false,
+          message: 'Engineer verification by WBI and vendor is required before assigning bookings'
+        });
+      }
+    } else {
+      const validStatuses = ['active', 'online', 'available'];
+      if (worker.isActive === false || !validStatuses.includes(normalizedStatus)) {
+        return res.status(400).json({
+          success: false,
+          message: `Technician is not active (Status: ${worker.status})`
+        });
+      }
     }
 
     // Update booking
-    booking.workerId = workerId;
+    if (isVendorEngineer) {
+      booking.engineerId = resolvedAssigneeId;
+      booking.workerId = null;
+      booking.assignedRole = 'engineer';
+    } else {
+      booking.workerId = resolvedAssigneeId;
+      booking.engineerId = null;
+      booking.assignedRole = 'worker';
+    }
     booking.assignedAt = new Date();
 
     // Set status to ASSIGNED immediately. 
-    // If worker rejects, respondToJob logic reverts it to CONFIRMED.
+    // If worker/engineer rejects, respondToJob logic reverts it to CONFIRMED.
     booking.status = BOOKING_STATUS.ASSIGNED;
 
     booking.workerResponse = 'PENDING';
@@ -570,32 +541,50 @@ const assignWorker = async (req, res) => {
         type: 'worker_assigned',
         bookingId: booking._id.toString(),
         link: `/user/booking/${booking._id}`
-        // dataOnly: false // Explicitly false
       }
     });
 
-    // Send notification to worker
-    await createNotification({
-      workerId,
-      type: 'booking_created',
-      title: 'New Job Assigned',
-      message: `You have been assigned to booking ${booking.bookingNumber}.`,
-      relatedId: booking._id,
-      relatedType: 'booking',
-      pushData: {
-        type: 'job_assigned',
-        bookingId: booking._id.toString(),
-        link: `/worker/job/${booking._id}`
-      }
-    });
-
-    // Send FCM push notification to worker
-    // Manual push removed - auto handled by createNotification
-    // sendNotificationToWorker(workerId, { ... });
+    const assigneeIdStr = String(resolvedAssigneeId);
+    if (isVendorEngineer) {
+      const { sendNotificationToEngineer } = require('../../services/firebaseAdmin');
+      await createNotification({
+        workerId: resolvedAssigneeId,
+        type: 'booking_created',
+        title: 'New Booking Assigned',
+        message: `Your vendor assigned you to booking ${booking.bookingNumber}.`,
+        relatedId: booking._id,
+        relatedType: 'booking',
+        skipPush: true
+      });
+      sendNotificationToEngineer(assigneeIdStr, {
+        title: 'New Booking Assigned',
+        body: `Your vendor assigned you to booking ${booking.bookingNumber}.`,
+        data: {
+          type: 'job_assigned',
+          bookingId: booking._id.toString(),
+          link: `/engineer/job/${booking._id}`
+        }
+      }).catch(() => {});
+    } else {
+      // Send notification to worker
+      await createNotification({
+        workerId: resolvedAssigneeId,
+        type: 'booking_created',
+        title: 'New Job Assigned',
+        message: `You have been assigned to booking ${booking.bookingNumber}.`,
+        relatedId: booking._id,
+        relatedType: 'booking',
+        pushData: {
+          type: 'job_assigned',
+          bookingId: booking._id.toString(),
+          link: `/worker/job/${booking._id}`
+        }
+      });
+    }
 
     const io = req.app.get('io');
     if (io) {
-      io.to(`worker_${workerId}`).emit('new_job_assigned', {
+      const jobSocketPayload = {
         bookingId: booking._id,
         serviceName: booking.serviceId?.title || booking.serviceName || 'Service',
         customerName: booking.userId?.name || 'Customer',
@@ -603,8 +592,15 @@ const assignWorker = async (req, res) => {
         address: booking.address,
         price: booking.finalAmount,
         scheduledDate: booking.scheduledDate,
-        scheduledTime: booking.scheduledTime,
-      });
+        scheduledTime: booking.scheduledTime
+      };
+      if (isVendorEngineer) {
+        io.to(`engineer:${assigneeIdStr}`).emit('booking:assigned', jobSocketPayload);
+        io.to(`engineer:${assigneeIdStr}`).emit('engineer:newBookingRequest', jobSocketPayload);
+        io.to(`worker_${assigneeIdStr}`).emit('new_job_assigned', jobSocketPayload);
+      } else {
+        io.to(`worker_${assigneeIdStr}`).emit('new_job_assigned', jobSocketPayload);
+      }
 
       // Notify User in real-time
       io.to(`user_${booking.userId}`).emit('booking_updated', {
@@ -616,7 +612,7 @@ const assignWorker = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Worker assigned successfully',
+      message: isVendorEngineer ? 'Engineer assigned successfully' : 'Worker assigned successfully',
       data: booking
     });
   } catch (error) {
@@ -1613,7 +1609,7 @@ const getPendingBookings = async (req, res) => {
     })
       .populate({
         path: 'bookingId',
-        match: { status: BOOKING_STATUS.SEARCHING, vendorId: null },
+        match: { status: { $in: [BOOKING_STATUS.SEARCHING, BOOKING_STATUS.SEARCHING_WORKER, BOOKING_STATUS.REQUESTED] }, vendorId: null },
         populate: [
           { path: 'userId', select: 'name phone' },
           {

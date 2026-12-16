@@ -45,9 +45,9 @@ export const getBookingById = async (bookingId) => {
  * @param {string} bookingId - Booking ID
  * @returns {Promise<Object>} Updated booking
  */
-export const acceptBooking = async (bookingId) => {
+export const acceptBooking = async (bookingId, offerId = null) => {
   try {
-    const response = await api.post(`/vendors/bookings/${bookingId}/accept`);
+    const response = await api.post(`/vendors/bookings/${bookingId}/accept`, offerId ? { offerId } : {});
     return response.data;
   } catch (error) {
     console.error('Error accepting booking:', error);
@@ -59,11 +59,15 @@ export const acceptBooking = async (bookingId) => {
  * Reject a booking
  * @param {string} bookingId - Booking ID
  * @param {string} reason - Rejection reason
+ * @param {string|null} offerId - Active dispatch offerId
  * @returns {Promise<Object>} Updated booking
  */
-export const rejectBooking = async (bookingId, reason = '') => {
+export const rejectBooking = async (bookingId, reason = '', offerId = null) => {
   try {
-    const response = await api.post(`/vendors/bookings/${bookingId}/reject`, { reason });
+    const response = await api.post(`/vendors/bookings/${bookingId}/reject`, {
+      reason,
+      ...(offerId ? { offerId } : {})
+    });
     return response.data;
   } catch (error) {
     console.error('Error rejecting booking:', error);

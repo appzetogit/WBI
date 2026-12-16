@@ -23,8 +23,9 @@ const CLOSED = ['completed', 'closed', 'cancelled', 'rejected', 'refunded'];
 /** Whether an action makes sense for this booking as it stands */
 const isAvailable = (key, booking) => {
   const closed = CLOSED.includes(String(booking.status).toLowerCase());
-  if (key === 'assign') return !closed && !booking.workerId;
-  if (key === 'reassign') return !closed && Boolean(booking.workerId);
+  const hasAssignee = Boolean(booking.workerId || booking.engineerId || booking.vendorId);
+  if (key === 'assign') return !closed && !hasAssignee;
+  if (key === 'reassign') return !closed && hasAssignee;
   if (key === 'cancel') return !closed;
   return true;
 };
@@ -139,7 +140,10 @@ const BookingDetail = () => {
           </Card>
           <Card title="Assigned to">
             {booking.vendorId && <Person person={booking.vendorId} to={`/admin/vendors/${booking.vendorId._id}`} />}
-            {(booking.workerId || !booking.vendorId) && <Person person={booking.workerId} empty="No one assigned yet." />}
+            {booking.engineerId && <Person person={booking.engineerId} />}
+            {(booking.workerId || (!booking.vendorId && !booking.engineerId)) && (
+              <Person person={booking.workerId} empty="No one assigned yet." />
+            )}
           </Card>
         </div>
 
