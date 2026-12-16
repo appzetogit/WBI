@@ -8,7 +8,7 @@ const BARE = 'px-3 py-2 text-sm bg-white border border-gray-300 rounded-lg';
 const split = (className) => {
   const layout = [];
   const look = [];
-  className.split(/\s+/).filter(Boolean).forEach((c) => (LAYOUT.test(c.split(':').pop()) ? layout : look).push(c));
+  className.split(/\s+/).filter(Boolean).forEach((c) => (LAYOUT.test(c.split(':').pop().replace(/^!/, '')) ? layout : look).push(c));
   return { layout, look: look.filter((c) => c !== 'appearance-none') };
 };
 
@@ -61,7 +61,7 @@ const Select = ({ children, className = '', id, title, onClick, autoFocus, 'aria
   };
 
   const { layout, look } = split(className);
-  const sized = layout.some((c) => /^(w-|flex-|grow|basis-|block$)/.test(c.split(':').pop()));
+  const sized = layout.some((c) => /^(w-|flex-|grow|basis-|block$)/.test(c.split(':').pop().replace(/^!/, '')));
 
   return (
     <span className={`relative ${sized ? 'flex' : 'inline-flex'} ${layout.join(' ')}`}>

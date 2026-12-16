@@ -192,7 +192,7 @@ const BreakdownEnquiries = () => {
       </div>
 
       {isModalOpen && selectedEnquiry && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-70 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
           <div className="bg-white rounded-3xl w-full max-w-6xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col border border-red-200">
             <div className="px-8 py-5 border-b flex justify-between items-center bg-red-50">
               <div className="flex flex-col">

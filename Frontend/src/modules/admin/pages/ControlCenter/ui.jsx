@@ -28,8 +28,8 @@ const TONES = {
   gray: 'bg-gray-100 text-gray-700', green: 'bg-green-50 text-green-700', red: 'bg-red-50 text-red-700',
   amber: 'bg-amber-50 text-amber-700', blue: 'bg-blue-50 text-blue-700', teal: 'bg-teal-50 text-teal-700'
 };
-export const Badge = ({ children, tone = 'gray' }) => (
-  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${TONES[tone] || TONES.gray}`}>{children}</span>
+export const Badge = ({ children, tone = 'gray', className = '' }) => (
+  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${TONES[tone] || TONES.gray} ${className}`}>{children}</span>
 );
 
 export const Button = ({ children, variant = 'primary', className = '', ...props }) => {
@@ -71,7 +71,7 @@ export const Table = ({ columns, rows, onRowClick, rowKey = (r) => r._id || r.id
     <table className="min-w-full text-sm">
       <thead>
         <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400 border-b border-gray-100">
-          {columns.map((c) => <th key={c.key} className="py-2 pr-4 font-bold whitespace-nowrap">{c.label}</th>)}
+          {columns.map((c) => <th key={c.key} className={`py-2 pr-4 font-bold whitespace-nowrap ${c.align === 'right' ? 'text-right' : ''}`}>{c.label}</th>)}
         </tr>
       </thead>
       <PagedBody pageSize={pageSize}>
@@ -79,7 +79,7 @@ export const Table = ({ columns, rows, onRowClick, rowKey = (r) => r._id || r.id
           <tr key={rowKey(r)} onClick={onRowClick ? () => { if (!window.getSelection()?.toString()) onRowClick(r); } : undefined}
             className={`border-b border-gray-50 ${onRowClick ? 'cursor-pointer hover:bg-gray-50' : ''}`}>
             {columns.map((c) => (
-              <td key={c.key} className="py-2.5 pr-4 align-top text-gray-700">{c.render ? c.render(r) : (r[c.key] ?? '—')}</td>
+              <td key={c.key} className={`py-2.5 pr-4 align-top text-gray-700 ${c.align === 'right' ? 'text-right' : ''}`}>{c.render ? c.render(r) : (r[c.key] ?? '—')}</td>
             ))}
           </tr>
         ))}
