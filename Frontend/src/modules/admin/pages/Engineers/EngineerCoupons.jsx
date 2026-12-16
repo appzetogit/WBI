@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FiTag, FiLoader, FiPlus, FiDownload, FiToggleLeft, FiToggleRight, FiTrash2, FiEdit2 } from 'react-icons/fi';
+import { FiTag, FiLoader, FiPlus, FiDownload, FiToggleLeft, FiToggleRight, FiTrash2, FiEdit2, FiX } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import CardShell from '../UserCategories/components/CardShell';
 import adminEngineerCouponService from '../../../../services/adminEngineerCouponService';
+import { publicCatalogService } from '../../../../services/catalogService';
 import { formatCurrency } from '../../utils/adminHelpers';
 import Select from '../../components/common/Select';
+import Dropdown from '../../components/common/Dropdown';
 import PagedBody from '../../components/common/PagedBody';
 
 const emptyCoupon = () => ({
@@ -45,16 +47,56 @@ const toInputDate = (d) => {
   if (!d) return '';
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return '';
-  return dt.toISOString().slice(0, 16);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 };
 
-const fromInputDate = (v) => (v ? new Date(v).toISOString() : null);
+const fromInputDate = (v) => {
+  if (!v) return null;
+  const dt = new Date(v);
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+};
+
+const USAGE_PRESETS = new Set([0, 25, 50, 100, 250, 500]);
+
+const userScopeKey = (types = []) => {
+  const arr = Array.isArray(types) ? types : [];
+  if (arr.length === 1 && arr[0] === 'freelancer') return 'freelancer';
+  if (arr.length === 1 && arr[0] === 'vendor_engineer') return 'vendor_engineer';
+  return 'both';
+};
+
+const userTypesFromScope = (scope) => {
+  if (scope === 'freelancer') return ['freelancer'];
+  if (scope === 'vendor_engineer') return ['vendor_engineer'];
+  return ['freelancer', 'vendor_engineer'];
+};
+
+const ModalToggle = ({ checked, onChange, label, hint }) => (
+  <button
+    type="button"
+    onClick={() => onChange(!checked)}
+    aria-pressed={Boolean(checked)}
+    className={`flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border text-left transition-colors ${
+      checked ? 'bg-indigo-50/70 border-indigo-200' : 'bg-gray-50 border-gray-200'
+    }`}
+  >
+    <div className="min-w-0">
+      <p className="text-xs font-semibold text-gray-800 leading-tight">{label}</p>
+      {hint && <p className="text-[11px] text-gray-500 leading-tight mt-0.5">{hint}</p>}
+    </div>
+    <span className={`relative w-9 h-5 rounded-full transition-colors shrink-0 ${checked ? 'bg-[#4F46E5]' : 'bg-gray-300'}`}>
+      <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow-sm transition-transform ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+    </span>
+  </button>
+);
 
 const EngineerCoupons = () => {
   const [tab, setTab] = useState('coupons');
   const [loading, setLoading] = useState(true);
   const [coupons, setCoupons] = useState([]);
   const [banners, setBanners] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [couponModal, setCouponModal] = useState(null);
   const [bannerModal, setBannerModal] = useState(null);
@@ -63,14 +105,18 @@ const EngineerCoupons = () => {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [cRes, bRes, aRes] = await Promise.all([
+      const [cRes, bRes, aRes, catRes] = await Promise.all([
         adminEngineerCouponService.listCoupons(),
         adminEngineerCouponService.listBanners(),
-        adminEngineerCouponService.getAnalytics()
+        adminEngineerCouponService.getAnalytics(),
+        publicCatalogService.getCategories().catch(() => null)
       ]);
       if (cRes.success) setCoupons(cRes.data || []);
       if (bRes.success) setBanners(bRes.data || []);
       if (aRes.success) setAnalytics(aRes.data);
+      if (catRes?.success && Array.isArray(catRes.categories)) {
+        setCategories(catRes.categories);
+      }
     } catch {
       toast.error('Failed to load coupon data');
     } finally {
@@ -84,46 +130,67 @@ const EngineerCoupons = () => {
 
   const summary = analytics?.summary;
 
-  const openCreateCoupon = () => setCouponModal({ mode: 'create', form: emptyCoupon() });
-  const openEditCoupon = (c) =>
+  const openCreateCoupon = () => setCouponModal({ mode: 'create', customUsage: false, form: emptyCoupon() });
+  const openEditCoupon = (c) => {
+    const limitNum = Number(c.usageLimit) || 0;
     setCouponModal({
       mode: 'edit',
       id: c._id,
+      customUsage: !USAGE_PRESETS.has(limitNum),
       form: {
         ...emptyCoupon(),
         ...c,
-        applicableServices: (c.applicableServices || []).join(', '),
+        applicableServices: Array.isArray(c.applicableServices) ? c.applicableServices : [],
         applicableLocations: (c.applicableLocations || []).join(', '),
         validFrom: toInputDate(c.validFrom),
         validTill: toInputDate(c.validTill)
       }
     });
+  };
 
   const saveCoupon = async () => {
-    if (!couponModal?.form?.code?.trim()) {
+    const f = couponModal?.form;
+    if (!f?.code?.trim()) {
       toast.error('Coupon code is required');
       return;
     }
+    const discountNum = Number(f.discountValue) || 0;
+    if (discountNum < 0) {
+      toast.error('Discount value cannot be negative');
+      return;
+    }
+    if (f.discountType === 'percentage' && discountNum > 100) {
+      toast.error('Percentage discount cannot exceed 100%');
+      return;
+    }
+    if (f.validFrom && f.validTill && new Date(f.validTill) <= new Date(f.validFrom)) {
+      toast.error('Valid till must be after valid from');
+      return;
+    }
+
     setSaving(true);
     try {
-      const f = couponModal.form;
+      const cleanFields = { ...f };
+      ['_id', '__v', 'createdAt', 'updatedAt', 'usedCount', 'createdBy'].forEach((k) => delete cleanFields[k]);
       const payload = {
-        ...f,
+        ...cleanFields,
         code: f.code.trim().toUpperCase(),
-        discountValue: Number(f.discountValue) || 0,
-        maxDiscount: Number(f.maxDiscount) || 0,
-        minAmount: Number(f.minAmount) || 0,
-        usageLimit: Number(f.usageLimit) || 0,
-        perUserLimit: Number(f.perUserLimit) || 1,
+        discountValue: discountNum,
+        maxDiscount: f.discountType === 'percentage' ? (Number(f.maxDiscount) || 0) : 0,
+        minAmount: Math.max(0, Number(f.minAmount) || 0),
+        usageLimit: Math.max(0, Number(f.usageLimit) || 0),
+        perUserLimit: Math.max(0, Number(f.perUserLimit ?? 1)),
         validFrom:
           couponModal.mode === 'create' && !f.validFrom
             ? new Date().toISOString()
             : fromInputDate(f.validFrom) || undefined,
         validTill: fromInputDate(f.validTill),
-        applicableServices: String(f.applicableServices || '')
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean),
+        applicableServices: Array.isArray(f.applicableServices)
+          ? f.applicableServices.map((s) => String(s).trim()).filter(Boolean)
+          : String(f.applicableServices || '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean),
         applicableLocations: String(f.applicableLocations || '')
           .split(',')
           .map((s) => s.trim())
@@ -197,8 +264,10 @@ const EngineerCoupons = () => {
     setSaving(true);
     try {
       const f = bannerModal.form;
+      const cleanBanner = { ...f };
+      ['_id', '__v', 'createdAt', 'updatedAt'].forEach((k) => delete cleanBanner[k]);
       const payload = {
-        ...f,
+        ...cleanBanner,
         priority: Number(f.priority) || 0,
         validFrom: fromInputDate(f.validFrom) || undefined,
         validTill: fromInputDate(f.validTill),
@@ -252,6 +321,23 @@ const EngineerCoupons = () => {
   );
 
   const couponRows = useMemo(() => coupons, [coupons]);
+
+  const serviceOptions = useMemo(() => {
+    const map = new Map();
+    categories.forEach((cat) => {
+      const value = cat.slug || cat.title;
+      if (value && !map.has(value)) {
+        map.set(value, { value, label: cat.title });
+      }
+    });
+    const selected = Array.isArray(couponModal?.form?.applicableServices) ? couponModal.form.applicableServices : [];
+    selected.forEach((val) => {
+      if (val && !map.has(val)) {
+        map.set(val, { value: val, label: val });
+      }
+    });
+    return Array.from(map.values());
+  }, [categories, couponModal?.form?.applicableServices]);
 
   return (
     <div className="space-y-6">
@@ -424,108 +510,302 @@ const EngineerCoupons = () => {
       )}
 
       {couponModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-xl">
-            <h3 className="text-lg font-bold mb-4">{couponModal.mode === 'edit' ? 'Edit coupon' : 'New coupon'}</h3>
-            <div className="space-y-3 text-sm">
-              {[
-                ['code', 'Code', 'text'],
-                ['title', 'Title', 'text'],
-                ['discountValue', 'Discount value', 'number'],
-                ['maxDiscount', 'Max discount (%)', 'number'],
-                ['minAmount', 'Min registration amount', 'number'],
-                ['usageLimit', 'Total usage limit (0 = unlimited)', 'number'],
-                ['perUserLimit', 'Per-user limit', 'number']
-              ].map(([key, label, type]) => (
-                <label key={key} className="block">
-                  <span className="text-gray-600">{label}</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
+            {/* Sticky Modal Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/60">
+              <div>
+                <h3 className="text-base font-bold text-gray-900">
+                  {couponModal.mode === 'edit' ? 'Edit coupon' : 'Create engineer coupon'}
+                </h3>
+                <p className="text-xs text-gray-500">Joining fee discount rule for registering engineers</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCouponModal(null)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200/60"
+              >
+                <FiX className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Compact Multi-Column Body */}
+            <div className="p-5 overflow-y-auto space-y-4 text-sm">
+              {/* Row 1: Identity & Engineer Eligibility */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <label className="block sm:col-span-4">
+                  <span className="text-xs font-semibold text-gray-700">Coupon Code *</span>
                   <input
-                    type={type}
-                    className="mt-1 w-full border rounded-lg px-3 py-2"
-                    value={couponModal.form[key]}
+                    type="text"
+                    placeholder="e.g. WBI100"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100"
+                    value={couponModal.form.code}
                     onChange={(e) =>
                       setCouponModal((m) => ({
                         ...m,
-                        form: { ...m.form, [key]: type === 'number' ? e.target.value : e.target.value }
+                        form: { ...m.form, code: e.target.value.toUpperCase() }
                       }))
                     }
-                    disabled={couponModal.mode === 'edit' && key === 'code'}
+                    disabled={couponModal.mode === 'edit'}
                   />
                 </label>
-              ))}
-              <label className="block">
-                <span className="text-gray-600">Discount type</span>
-                <Select
-                  className="mt-1 w-full border rounded-lg px-3 py-2"
-                  value={couponModal.form.discountType}
-                  onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, discountType: e.target.value } }))}
-                >
-                  <option value="flat">Flat (₹)</option>
-                  <option value="percentage">Percentage</option>
-                </Select>
-              </label>
-              <label className="block">
-                <span className="text-gray-600">Valid from</span>
-                <input
-                  type="datetime-local"
-                  className="mt-1 w-full border rounded-lg px-3 py-2"
-                  value={couponModal.form.validFrom}
-                  onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, validFrom: e.target.value } }))}
-                />
-              </label>
-              <label className="block">
-                <span className="text-gray-600">Valid till</span>
-                <input
-                  type="datetime-local"
-                  className="mt-1 w-full border rounded-lg px-3 py-2"
-                  value={couponModal.form.validTill}
-                  onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, validTill: e.target.value } }))}
-                />
-              </label>
-              <label className="block">
-                <span className="text-gray-600">Services (comma-separated codes, empty = all)</span>
-                <input
-                  className="mt-1 w-full border rounded-lg px-3 py-2"
-                  value={couponModal.form.applicableServices}
-                  onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, applicableServices: e.target.value } }))}
-                />
-              </label>
-              <label className="block">
-                <span className="text-gray-600">Locations (city/state, comma-separated)</span>
-                <input
-                  className="mt-1 w-full border rounded-lg px-3 py-2"
-                  value={couponModal.form.applicableLocations}
-                  onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, applicableLocations: e.target.value } }))}
-                />
-              </label>
-              <div className="flex flex-wrap gap-4 pt-2">
-                {[
-                  ['isActive', 'Active'],
-                  ['autoApply', 'Auto apply'],
-                  ['isPublic', 'Public (list on signup)']
-                ].map(([key, label]) => (
-                  <label key={key} className="flex items-center gap-2">
+
+                <label className="block sm:col-span-4">
+                  <span className="text-xs font-semibold text-gray-700">Title</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Welcome Bonus"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={couponModal.form.title}
+                    onChange={(e) =>
+                      setCouponModal((m) => ({
+                        ...m,
+                        form: { ...m.form, title: e.target.value }
+                      }))
+                    }
+                  />
+                </label>
+
+                <div className="sm:col-span-4">
+                  <span className="block text-xs font-semibold text-gray-700 mb-1">Applicable Engineers</span>
+                  <Select
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+                    value={userScopeKey(couponModal.form.applicableUserTypes)}
+                    onChange={(e) =>
+                      setCouponModal((m) => ({
+                        ...m,
+                        form: { ...m.form, applicableUserTypes: userTypesFromScope(e.target.value) }
+                      }))
+                    }
+                  >
+                    <option value="both">All Engineers (Both)</option>
+                    <option value="freelancer">Independent Engineers Only</option>
+                    <option value="vendor_engineer">Vendor Engineers Only</option>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Row 2: Discount Pricing */}
+              <div className="grid grid-cols-2 sm:grid-cols-12 gap-3 p-3.5 rounded-xl bg-gray-50/80 border border-gray-100">
+                <div className="col-span-2 sm:col-span-3">
+                  <span className="block text-xs font-semibold text-gray-700 mb-1">Discount Type</span>
+                  <Select
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+                    value={couponModal.form.discountType}
+                    onChange={(e) =>
+                      setCouponModal((m) => ({
+                        ...m,
+                        form: {
+                          ...m.form,
+                          discountType: e.target.value,
+                          maxDiscount: e.target.value === 'flat' ? 0 : m.form.maxDiscount
+                        }
+                      }))
+                    }
+                  >
+                    <option value="flat">Flat (₹)</option>
+                    <option value="percentage">Percentage (%)</option>
+                  </Select>
+                </div>
+
+                <label className="block sm:col-span-3">
+                  <span className="text-xs font-semibold text-gray-700">
+                    {couponModal.form.discountType === 'percentage' ? 'Discount (%)' : 'Discount Value (₹)'}
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={couponModal.form.discountValue}
+                    onChange={(e) =>
+                      setCouponModal((m) => ({ ...m, form: { ...m.form, discountValue: e.target.value } }))
+                    }
+                  />
+                </label>
+
+                <label className="block sm:col-span-3">
+                  <span className="text-xs font-semibold text-gray-700">Max Cap (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    placeholder={couponModal.form.discountType === 'flat' ? 'N/A for Flat' : '0 = no cap'}
+                    disabled={couponModal.form.discountType === 'flat'}
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white disabled:bg-gray-100 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={couponModal.form.discountType === 'flat' ? '' : couponModal.form.maxDiscount}
+                    onChange={(e) =>
+                      setCouponModal((m) => ({ ...m, form: { ...m.form, maxDiscount: e.target.value } }))
+                    }
+                  />
+                </label>
+
+                <label className="block col-span-2 sm:col-span-3">
+                  <span className="text-xs font-semibold text-gray-700">Min Fee Amount (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={couponModal.form.minAmount}
+                    onChange={(e) =>
+                      setCouponModal((m) => ({ ...m, form: { ...m.form, minAmount: e.target.value } }))
+                    }
+                  />
+                </label>
+              </div>
+
+              {/* Row 3: Limits & Schedule */}
+              <div className="grid grid-cols-2 sm:grid-cols-12 gap-3">
+                <div className="col-span-2 sm:col-span-3">
+                  <span className="block text-xs font-semibold text-gray-700 mb-1">Total Usage Limit</span>
+                  <Select
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+                    value={couponModal.customUsage ? 'custom' : String(Number(couponModal.form.usageLimit) || 0)}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === 'custom') {
+                        setCouponModal((m) => ({ ...m, customUsage: true }));
+                      } else {
+                        setCouponModal((m) => ({
+                          ...m,
+                          customUsage: false,
+                          form: { ...m.form, usageLimit: Number(v) }
+                        }));
+                      }
+                    }}
+                  >
+                    <option value="0">Unlimited</option>
+                    <option value="25">25 uses</option>
+                    <option value="50">50 uses</option>
+                    <option value="100">100 uses</option>
+                    <option value="250">250 uses</option>
+                    <option value="500">500 uses</option>
+                    <option value="custom">Custom limit...</option>
+                  </Select>
+                  {couponModal.customUsage && (
                     <input
-                      type="checkbox"
-                      checked={!!couponModal.form[key]}
-                      onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, [key]: e.target.checked } }))}
+                      type="number"
+                      min="0"
+                      placeholder="Enter custom limit"
+                      className="mt-1.5 w-full border border-gray-200 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      value={couponModal.form.usageLimit}
+                      onChange={(e) =>
+                        setCouponModal((m) => ({ ...m, form: { ...m.form, usageLimit: e.target.value } }))
+                      }
                     />
-                    {label}
-                  </label>
-                ))}
+                  )}
+                </div>
+
+                <div className="col-span-2 sm:col-span-3">
+                  <span className="block text-xs font-semibold text-gray-700 mb-1">Per-User Limit</span>
+                  <Select
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+                    value={String(Number(couponModal.form.perUserLimit ?? 1))}
+                    onChange={(e) =>
+                      setCouponModal((m) => ({ ...m, form: { ...m.form, perUserLimit: Number(e.target.value) } }))
+                    }
+                  >
+                    <option value="1">1 use per engineer</option>
+                    <option value="2">2 uses per engineer</option>
+                    <option value="3">3 uses per engineer</option>
+                    <option value="5">5 uses per engineer</option>
+                    <option value="0">Unlimited per user</option>
+                  </Select>
+                </div>
+
+                <label className="block sm:col-span-3">
+                  <span className="text-xs font-semibold text-gray-700">Valid From</span>
+                  <input
+                    type="datetime-local"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={couponModal.form.validFrom}
+                    onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, validFrom: e.target.value } }))}
+                  />
+                </label>
+
+                <label className="block sm:col-span-3">
+                  <span className="text-xs font-semibold text-gray-700">Valid Till (Optional)</span>
+                  <input
+                    type="datetime-local"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-2.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={couponModal.form.validTill}
+                    onChange={(e) => setCouponModal((m) => ({ ...m, form: { ...m.form, validTill: e.target.value } }))}
+                  />
+                </label>
+              </div>
+
+              {/* Row 4: Services Dropdown & Locations */}
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div className="sm:col-span-6">
+                  <span className="block text-xs font-semibold text-gray-700 mb-1">Services Scope</span>
+                  <Dropdown
+                    multiple
+                    label="Select applicable services"
+                    placeholder="All Services (no restriction)"
+                    value={Array.isArray(couponModal.form.applicableServices) ? couponModal.form.applicableServices : []}
+                    options={serviceOptions}
+                    onChange={(val) => {
+                      setCouponModal((m) => {
+                        const prev = Array.isArray(m.form.applicableServices) ? m.form.applicableServices : [];
+                        const next = prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val];
+                        return { ...m, form: { ...m.form, applicableServices: next } };
+                      });
+                    }}
+                    triggerClassName="w-full px-3 py-2 text-sm text-left bg-white border border-gray-200 rounded-lg hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <label className="block sm:col-span-6">
+                  <span className="text-xs font-semibold text-gray-700">Locations (Optional Cities/States)</span>
+                  <input
+                    placeholder="e.g. Indore, Bhopal (empty = all)"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={couponModal.form.applicableLocations}
+                    onChange={(e) =>
+                      setCouponModal((m) => ({ ...m, form: { ...m.form, applicableLocations: e.target.value } }))
+                    }
+                  />
+                </label>
+              </div>
+
+              {/* Row 5: Status Toggles */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                <ModalToggle
+                  checked={couponModal.form.isActive}
+                  onChange={(val) => setCouponModal((m) => ({ ...m, form: { ...m.form, isActive: val } }))}
+                  label="Active"
+                  hint="Coupon can be redeemed"
+                />
+                <ModalToggle
+                  checked={couponModal.form.autoApply}
+                  onChange={(val) => setCouponModal((m) => ({ ...m, form: { ...m.form, autoApply: val } }))}
+                  label="Auto Apply"
+                  hint="Apply automatically at checkout"
+                />
+                <ModalToggle
+                  checked={couponModal.form.isPublic}
+                  onChange={(val) => setCouponModal((m) => ({ ...m, form: { ...m.form, isPublic: val } }))}
+                  label="Public"
+                  hint="Show on engineer signup screen"
+                />
               </div>
             </div>
-            <div className="flex justify-end gap-2 mt-6">
-              <button type="button" className="px-4 py-2 rounded-lg border" onClick={() => setCouponModal(null)}>
+
+            {/* Sticky Modal Footer */}
+            <div className="flex items-center justify-end gap-2 px-6 py-3.5 border-t border-gray-100 bg-gray-50/60">
+              <button
+                type="button"
+                className="px-4 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                onClick={() => setCouponModal(null)}
+              >
                 Cancel
               </button>
               <button
                 type="button"
                 disabled={saving}
-                className="px-4 py-2 rounded-lg bg-[#4F46E5] text-white font-semibold disabled:opacity-50"
+                className="px-5 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-50"
                 onClick={saveCoupon}
               >
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? 'Saving…' : couponModal.mode === 'edit' ? 'Save Changes' : 'Create Coupon'}
               </button>
             </div>
           </div>
@@ -533,44 +813,157 @@ const EngineerCoupons = () => {
       )}
 
       {bannerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
-            <h3 className="text-lg font-bold mb-4">{bannerModal.mode === 'edit' ? 'Edit banner' : 'New banner'}</h3>
-            <div className="space-y-3 text-sm">
-              {['title', 'subtitle', 'linkedCouponCode', 'backgroundColor', 'textColor'].map((key) => (
-                <label key={key} className="block">
-                  <span className="text-gray-600 capitalize">{key.replace(/([A-Z])/g, ' $1')}</span>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-gray-100 overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-gray-50/60">
+              <div>
+                <h3 className="text-base font-bold text-gray-900">
+                  {bannerModal.mode === 'edit' ? 'Edit banner' : 'New offer banner'}
+                </h3>
+                <p className="text-xs text-gray-500">Shown on engineer joining payment step</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBannerModal(null)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-200/60"
+              >
+                <FiX className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-3.5 text-sm">
+              {/* Live Banner Preview */}
+              <div
+                className="rounded-xl p-3 border border-gray-200/60"
+                style={{
+                  backgroundColor: bannerModal.form.backgroundColor || '#4F46E5',
+                  color: bannerModal.form.textColor || '#FFFFFF'
+                }}
+              >
+                <p className="text-sm font-bold">{bannerModal.form.title || 'Banner Title Preview'}</p>
+                <p className="text-xs opacity-90">{bannerModal.form.subtitle || 'Offer subtitle appears here'}</p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block">
+                  <span className="text-xs font-semibold text-gray-700">Title *</span>
                   <input
-                    className="mt-1 w-full border rounded-lg px-3 py-2"
-                    value={bannerModal.form[key] || ''}
-                    onChange={(e) => setBannerModal((m) => ({ ...m, form: { ...m.form, [key]: e.target.value } }))}
+                    placeholder="e.g. Limited Time Offer"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={bannerModal.form.title || ''}
+                    onChange={(e) => setBannerModal((m) => ({ ...m, form: { ...m.form, title: e.target.value } }))}
                   />
                 </label>
-              ))}
-              <label className="block">
-                <span className="text-gray-600">Priority</span>
-                <input
-                  type="number"
-                  className="mt-1 w-full border rounded-lg px-3 py-2"
-                  value={bannerModal.form.priority}
-                  onChange={(e) => setBannerModal((m) => ({ ...m, form: { ...m.form, priority: e.target.value } }))}
-                />
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={bannerModal.form.isActive}
-                  onChange={(e) => setBannerModal((m) => ({ ...m, form: { ...m.form, isActive: e.target.checked } }))}
-                />
-                Active
-              </label>
+
+                <div>
+                  <span className="block text-xs font-semibold text-gray-700 mb-1">Linked Coupon</span>
+                  <Select
+                    className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm bg-white"
+                    value={bannerModal.form.linkedCouponCode || ''}
+                    onChange={(e) =>
+                      setBannerModal((m) => ({ ...m, form: { ...m.form, linkedCouponCode: e.target.value } }))
+                    }
+                  >
+                    <option value="">None (No linked coupon)</option>
+                    {coupons.map((c) => (
+                      <option key={c._id} value={c.code}>
+                        {c.code}{c.title ? ` — ${c.title}` : ''}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <label className="block sm:col-span-2">
+                  <span className="text-xs font-semibold text-gray-700">Subtitle</span>
+                  <input
+                    placeholder="e.g. Get ₹100 off joining fee today"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    value={bannerModal.form.subtitle || ''}
+                    onChange={(e) => setBannerModal((m) => ({ ...m, form: { ...m.form, subtitle: e.target.value } }))}
+                  />
+                </label>
+
+                <div>
+                  <span className="block text-xs font-semibold text-gray-700 mb-1">Background Color</span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      className="w-10 h-9 rounded-lg border border-gray-200 cursor-pointer p-0.5 bg-white"
+                      value={bannerModal.form.backgroundColor || '#4F46E5'}
+                      onChange={(e) =>
+                        setBannerModal((m) => ({ ...m, form: { ...m.form, backgroundColor: e.target.value } }))
+                      }
+                    />
+                    <input
+                      className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono"
+                      value={bannerModal.form.backgroundColor || ''}
+                      onChange={(e) =>
+                        setBannerModal((m) => ({ ...m, form: { ...m.form, backgroundColor: e.target.value } }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-semibold text-gray-700 mb-1">Text Color</span>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      className="w-10 h-9 rounded-lg border border-gray-200 cursor-pointer p-0.5 bg-white"
+                      value={bannerModal.form.textColor || '#FFFFFF'}
+                      onChange={(e) =>
+                        setBannerModal((m) => ({ ...m, form: { ...m.form, textColor: e.target.value } }))
+                      }
+                    />
+                    <input
+                      className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm font-mono"
+                      value={bannerModal.form.textColor || ''}
+                      onChange={(e) =>
+                        setBannerModal((m) => ({ ...m, form: { ...m.form, textColor: e.target.value } }))
+                      }
+                    />
+                  </div>
+                </div>
+
+                <label className="block">
+                  <span className="text-xs font-semibold text-gray-700">Display Priority</span>
+                  <input
+                    type="number"
+                    className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm"
+                    value={bannerModal.form.priority}
+                    onChange={(e) => setBannerModal((m) => ({ ...m, form: { ...m.form, priority: e.target.value } }))}
+                  />
+                </label>
+
+                <div className="flex items-end">
+                  <div className="w-full">
+                    <ModalToggle
+                      checked={bannerModal.form.isActive}
+                      onChange={(val) => setBannerModal((m) => ({ ...m, form: { ...m.form, isActive: val } }))}
+                      label="Active Banner"
+                      hint="Visible on payment screen"
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="flex justify-end gap-2 mt-6">
-              <button type="button" className="px-4 py-2 rounded-lg border" onClick={() => setBannerModal(null)}>
+
+            <div className="flex justify-end gap-2 px-6 py-3.5 border-t border-gray-100 bg-gray-50/60">
+              <button
+                type="button"
+                className="px-4 py-2 rounded-lg border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                onClick={() => setBannerModal(null)}
+              >
                 Cancel
               </button>
-              <button type="button" disabled={saving} className="px-4 py-2 rounded-lg bg-[#4F46E5] text-white font-semibold" onClick={saveBanner}>
-                Save
+              <button
+                type="button"
+                disabled={saving}
+                className="px-5 py-2 rounded-lg bg-[#4F46E5] hover:bg-indigo-700 text-white text-sm font-semibold disabled:opacity-50"
+                onClick={saveBanner}
+              >
+                {saving ? 'Saving…' : 'Save Banner'}
               </button>
             </div>
           </div>
