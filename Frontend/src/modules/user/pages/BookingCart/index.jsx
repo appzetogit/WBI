@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { FiChevronLeft, FiShoppingCart, FiTrash2 } from 'react-icons/fi';
 import api from '../../../../services/api';
 import { calculateCharges } from '../OneTimeServicePackages/charges';
@@ -10,6 +10,7 @@ const rupees = (n) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2
 // One card for each service, booked separately
 const BookingCart = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const carts = useBookingCarts();
   const [pricing, setPricing] = useState({}); // each service has its own charges
 
@@ -76,7 +77,7 @@ const BookingCart = () => {
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-3">
-                  <button type="button" onClick={() => navigate(packagesPath(cart))} className="h-11 rounded-xl border border-slate-200 text-body font-bold text-[#0F172A]">
+                  <button type="button" onClick={() => (location.state?.fromPackages === cart.slug ? navigate(-1) : navigate(packagesPath(cart)))} className="h-11 rounded-xl border border-slate-200 text-body font-bold text-[#0F172A]">
                     Add more
                   </button>
                   <button type="button" onClick={() => navigate(`/user/cart/${cart.slug}`)} className="h-11 rounded-xl bg-[#10AFA5] text-white text-body font-bold">

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { FiChevronLeft, FiAlertTriangle, FiMinus, FiPlus } from 'react-icons/fi';
 import BookingSteps, { CART_STEPS } from '../../components/common/BookingSteps';
@@ -27,6 +27,34 @@ const PackagesSkeleton = () => (
     </div>
   </div>
 );
+
+// Two lines of the description, with "View details" only when the text is really cut off
+const ItemDescription = ({ text, open, onToggle }) => {
+  const ref = useRef(null);
+  const [cutOff, setCutOff] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => { if (!open) setCutOff(el.scrollHeight > el.clientHeight + 1); };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [text, open]);
+
+  return (
+    <>
+      <p ref={ref} className={`mt-3 pt-3 border-t border-slate-100 text-body text-slate-500 ${open ? '' : 'line-clamp-2'}`}>
+        {text}
+      </p>
+      {(cutOff || open) && (
+        <button type="button" aria-expanded={open} onClick={onToggle} className="mt-1.5 text-body font-bold text-[#0A8D84]">
+          {open ? 'Show less' : 'View details'}
+        </button>
+      )}
+    </>
+  );
+};
 
 const OneTimeServicePackages = () => {
   const { slug } = useParams();
@@ -131,7 +159,7 @@ const OneTimeServicePackages = () => {
   const handleContinue = async () => {
     if (subServices.length > 0) {
       saveCart(cartWith(qtyOf)); // with the brand and issue chosen on the way here
-      navigate('/user/cart');
+      navigate('/user/cart', { state: { fromPackages: slug } });
       return;
     }
     // A service with no items cannot sit in the cart, so it goes step by step
@@ -204,7 +232,6 @@ const OneTimeServicePackages = () => {
               const id = sub.subServiceId;
               const qty = qtyOf(id);
               const open = expanded.includes(id);
-              const long = (sub.description || '').length > 70;
 
               return (
                 <div
@@ -243,19 +270,11 @@ const OneTimeServicePackages = () => {
                   </div>
 
                   {sub.description && (
-                    <p className={`mt-3 pt-3 border-t border-slate-100 text-body text-slate-500 ${open ? '' : 'line-clamp-2'}`}>
-                      {sub.description}
-                    </p>
-                  )}
-                  {long && (
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      onClick={() => setExpanded(list => (open ? list.filter(x => x !== id) : [...list, id]))}
-                      className="mt-1.5 text-body font-bold text-[#0A8D84]"
-                    >
-                      {open ? 'Show less' : 'View details'}
-                    </button>
+                    <ItemDescription
+                      text={sub.description}
+                      open={open}
+                      onToggle={() => setExpanded(list => (open ? list.filter(x => x !== id) : [...list, id]))}
+                    />
                   )}
                 </div>
               );
