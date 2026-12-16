@@ -7,9 +7,12 @@ exports.assignJobToEngineer = async (req, res) => {
     const vendorId = req.vendor._id || req.user.id;
     const { title, clientName, serviceType, description, budget, duration, priority, workType, requiredSkills, assignedEngineer } = req.body;
 
-    const engineer = await Engineer.findById(assignedEngineer);
+    const engineer = await Engineer.findOne({ _id: assignedEngineer, vendorId });
     if (!engineer) {
-      return res.status(404).json({ success: false, message: 'Engineer not found' });
+      return res.status(403).json({
+        success: false,
+        message: 'Engineer not found or does not belong to your vendor organisation'
+      });
     }
 
     const job = new DigitalJob({
