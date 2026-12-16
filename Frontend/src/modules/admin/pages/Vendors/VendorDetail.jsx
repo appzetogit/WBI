@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import adminVendorService from '../../../../services/adminVendorService';
 import DocumentPreviewModal from '../../../../components/documents/DocumentPreviewModal';
 import VendorCommercials from '../../components/people/VendorCommercials';
+import RadiusSettingBadge from '../../components/people/RadiusSettingBadge';
 import { hasAdminPermission } from '../../utils/adminPermissions';
 import { Card, Button, Table, Loading, ErrorBox, Empty, Badge } from '../ControlCenter/ui';
 import { useApi, errMsg, inr, when, statusTone } from '../ControlCenter/helpers';
@@ -133,6 +134,8 @@ const VendorDetail = () => {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [docPreview, setDocPreview] = useState(null);
+  const [catalogServices, setCatalogServices] = useState([]);
+  const [assignCode, setAssignCode] = useState('');
 
   const load = useCallback(async () => {
     setError(null);
@@ -154,6 +157,14 @@ const VendorDetail = () => {
   }, [vendorId]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    let alive = true;
+    adminVendorService.getServiceCatalog()
+      .then((res) => { if (alive && res?.success) setCatalogServices(res.data || []); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   const run = async (call, done) => {
     setBusy(true);
@@ -194,6 +205,39 @@ const VendorDetail = () => {
     if (!window.confirm('Are you sure you want to delete this vendor? This action cannot be undone.')) return;
     if (await run(() => adminVendorService.deleteVendor(vendorId), 'Vendor deleted')) navigate('/admin/vendors/all', { replace: true });
   };
+  const approveService = (svc) => run(
+    () => adminVendorService.approveVendorService(vendorId, {
+      categoryCode: svc.categoryCode,
+      categoryName: svc.categoryName,
+      subServices: svc.subServices || []
+    }),
+    `${svc.categoryName || svc.categoryCode} approved`
+  );
+  const rejectService = (svc) => {
+    const reason = window.prompt(`Reason for declining ${svc.categoryName || svc.categoryCode} (optional):`);
+    if (reason === null) return;
+    run(
+      () => adminVendorService.rejectVendorService(vendorId, { categoryCode: svc.categoryCode, reason: reason.trim() }),
+      `${svc.categoryName || svc.categoryCode} request declined`
+    );
+  };
+  const suspendService = (svc) => {
+    const reason = window.prompt(`Reason for suspending ${svc.categoryName || svc.categoryCode} (optional):`);
+    if (reason === null) return;
+    run(
+      () => adminVendorService.suspendVendorService(vendorId, svc.categoryCode, reason.trim()),
+      `${svc.categoryName || svc.categoryCode} suspended`
+    );
+  };
+  const assignCatalogService = async () => {
+    const chosen = catalogServices.find((c) => String(c.categoryCode).toUpperCase() === assignCode);
+    if (!chosen) return;
+    const ok = await run(
+      () => adminVendorService.approveVendorService(vendorId, { categoryCode: chosen.categoryCode, categoryName: chosen.categoryName }),
+      `${chosen.categoryName} approved for vendor`
+    );
+    if (ok) setAssignCode('');
+  };
 
   const back = (
     <Button variant="ghost" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/admin/vendors/all'))}>
@@ -204,9 +248,10 @@ const VendorDetail = () => {
   if (error) return <div className="space-y-4">{back}<ErrorBox error={error} onRetry={load} /></div>;
   if (!selectedVendor) return <Loading />;
 
-  const serviceLabels = selectedVendor.approvedServices?.length
-    ? selectedVendor.approvedServices.map((s) => s.categoryName || s.categoryCode).filter(Boolean)
-    : [selectedVendor.service].flat().filter(Boolean);
+  const approvedServices = selectedVendor.approvedServices || [];
+  const activeServiceCodes = new Set(approvedServices.filter((s) => s.status === 'active').map((s) => String(s.categoryCode || '').toUpperCase()));
+  const assignableServices = catalogServices.filter((c) => !activeServiceCodes.has(String(c.categoryCode || '').toUpperCase()));
+  const legacyServices = approvedServices.length ? [] : [selectedVendor.service].flat().filter(Boolean);
   const bank = selectedVendor.primaryBank || selectedVendor.bankDetails || null;
   const kycPending = selectedVendor.compliance?.kycStatus === 'pending' || selectedVendor.kycStatus === 'pending';
   const visibleTabs = TABS.filter(([key]) => key !== 'wallet' || hasAdminPermission('wallet.read'));
@@ -287,7 +332,15 @@ const VendorDetail = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <DetailField label="Office Address">{formatAddress(selectedVendor.address)}</DetailField>
                 <DetailField label="Working Cities">{display(selectedVendor.workingCities)}</DetailField>
-                <DetailField label="Service Radius">{selectedVendor.serviceRadiusKm != null ? `${selectedVendor.serviceRadiusKm} km` : '—'}</DetailField>
+                <DetailField label="Service Radius">
+                  <RadiusSettingBadge
+                    roleType="vendor"
+                    partnerId={selectedVendor._id || vendorId}
+                    useDefaultRadius={selectedVendor.settings?.useDefaultRadius !== false}
+                    radiusKm={selectedVendor.settings?.serviceRange ?? selectedVendor.serviceRadiusKm}
+                    onUpdated={load}
+                  />
+                </DetailField>
                 <DetailField label="Team Size">{display(selectedVendor.teamSize)}</DetailField>
                 <DetailField label="Website">{display(selectedVendor.website)}</DetailField>
                 <DetailField label="Description">{display(selectedVendor.companyDescription)}</DetailField>
@@ -295,10 +348,52 @@ const VendorDetail = () => {
             </div>
 
             <div>
-              <SectionTitle>Services</SectionTitle>
-              {serviceLabels.length ? (
+              <SectionTitle>Services & Approvals</SectionTitle>
+              {approvedServices.length > 0 ? (
+                <div className="space-y-2.5">
+                  {approvedServices.map((svc) => {
+                    const tone = svc.status === 'active' ? 'green' : svc.status === 'suspended' ? 'red' : 'amber';
+                    const statusLabel = svc.status === 'active' ? 'Approved' : svc.status === 'suspended' ? 'Suspended' : 'Pending approval';
+                    return (
+                      <div key={svc.categoryCode} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 bg-gray-50/50">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-bold text-gray-900">{svc.categoryName || svc.categoryCode}</span>
+                            <span className="text-[11px] font-mono text-gray-500 bg-white px-1.5 py-0.5 rounded border border-gray-200">{svc.categoryCode}</span>
+                            <Badge tone={tone}>{statusLabel}</Badge>
+                            {svc.approvedAt && svc.status === 'active' && (
+                              <span className="text-[11px] text-gray-400">Approved {formatDate(svc.approvedAt)}</span>
+                            )}
+                          </div>
+                          {Array.isArray(svc.subServices) && svc.subServices.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {svc.subServices.map((sub) => (
+                                <span key={sub} className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[11px] font-medium">{sub}</span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          {svc.status === 'pending' && (
+                            <>
+                              <Button onClick={() => approveService(svc)} disabled={busy}>Approve</Button>
+                              <Button variant="danger" onClick={() => rejectService(svc)} disabled={busy}>Reject</Button>
+                            </>
+                          )}
+                          {svc.status === 'active' && (
+                            <Button variant="ghost" onClick={() => suspendService(svc)} disabled={busy}>Suspend</Button>
+                          )}
+                          {svc.status === 'suspended' && (
+                            <Button onClick={() => approveService(svc)} disabled={busy}>Re-approve</Button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : legacyServices.length ? (
                 <div className="flex flex-wrap gap-2">
-                  {serviceLabels.map((label) => (
+                  {legacyServices.map((label) => (
                     <span key={label} className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
                       {label}
                     </span>
@@ -306,6 +401,25 @@ const VendorDetail = () => {
                 </div>
               ) : (
                 <p className="text-sm text-gray-500">No services on file</p>
+              )}
+
+              {assignableServices.length > 0 && (
+                <div className="mt-3 flex flex-col sm:flex-row gap-2 sm:items-center">
+                  <select
+                    value={assignCode}
+                    onChange={(e) => setAssignCode(e.target.value)}
+                    aria-label="Add service to vendor"
+                    className="sm:w-72 px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-medium text-gray-800"
+                  >
+                    <option value="">Select catalog service to add & approve…</option>
+                    {assignableServices.map((c) => (
+                      <option key={c.categoryCode} value={String(c.categoryCode).toUpperCase()}>
+                        {c.categoryName} ({c.categoryCode})
+                      </option>
+                    ))}
+                  </select>
+                  <Button onClick={assignCatalogService} disabled={busy || !assignCode}>Add & Approve</Button>
+                </div>
               )}
             </div>
 

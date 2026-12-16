@@ -13,7 +13,9 @@ const VendorOpsProject = require('../models/VendorOpsProject');
 const { createOpsProjectFromOpportunity } = require('../utils/createOpsProjectFromOpportunity');
 const {
   expandCategoryMatchCodes,
-  buildLegacyCategoryMatchers
+  buildLegacyCategoryMatchers,
+  isEligibleVendorService,
+  eligibleApprovedServiceMatch
 } = require('../utils/serviceCategoryAliases');
 const { calculateDistance } = require('./locationService');
 const { projectAssignmentQueue } = require('../jobs/queueSetup');
@@ -206,7 +208,7 @@ const vendorSubMatches = (token, subCatCode) => {
 const vendorHasService = (vendor, matchCodes, subCatCode, subNames = []) => {
   const codes = (matchCodes || []).map((c) => String(c).toUpperCase());
   const approvedRows = (vendor.approvedServices || []).filter(
-    (s) => codes.includes(String(s.categoryCode || '').toUpperCase()) && ['active', 'pending'].includes(s.status)
+    (s) => codes.includes(String(s.categoryCode || '').toUpperCase()) && isEligibleVendorService(s)
   );
   const legacy = (vendor.categories || []).some((c) => codes.includes(String(c).toUpperCase()));
   if (!approvedRows.length && !legacy) return false;
@@ -292,7 +294,7 @@ const buildVendorQueue = async (opportunity, config) => {
         $or: [
           {
             approvedServices: {
-              $elemMatch: { categoryCode: { $in: codes }, status: { $in: ['active', 'pending'] } }
+              $elemMatch: eligibleApprovedServiceMatch(codes)
             }
           },
           { categories: { $in: buildLegacyCategoryMatchers(codes) } }

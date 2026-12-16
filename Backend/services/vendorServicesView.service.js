@@ -84,7 +84,7 @@ const myServices = async (vid) => {
     let readiness = 'ready';
     const issues = [];
     if (s.status === 'suspended') { readiness = 'blocked'; issues.push('Suspended by WBI — you receive no jobs for it'); }
-    if (s.status === 'pending') issues.push('Waiting for WBI approval');
+    if (s.status === 'pending') { readiness = readiness === 'blocked' ? 'blocked' : 'incomplete'; issues.push('Waiting for WBI approval'); }
     if (!catalogActive) { readiness = 'blocked'; issues.push('Not active in the WBI service catalog'); }
     if (!cov || !cov.active || !areas) { readiness = readiness === 'blocked' ? 'blocked' : 'incomplete'; issues.push('No service area set'); }
     if (sk && sk.gap === 'no_active_engineer') { readiness = readiness === 'blocked' ? 'blocked' : 'incomplete'; issues.push('No active engineer with the skill'); }
@@ -286,4 +286,172 @@ const updateServiceAreas = async (vid, body = {}, actor) => {
   return results;
 };
 
-module.exports = { ServicesError, myServices, serviceKeys, resolveServiceName, serviceAreas, updateServiceAreas };
+/**
+ * Active WBI catalog services so a vendor can see what is available and
+ * request approval for additional services.
+ */
+const serviceCatalog = async (vid) => {
+  const [services, configs] = await Promise.all([
+    vendorServiceList(vid),
+    ServiceConfig.find({ isActive: true, status: { $ne: 'archived' } })
+      .select('categoryCode categoryName description serviceType type subCategories requiredSkills requiredDocuments displayOrder')
+      .sort({ displayOrder: 1, categoryCode: 1 })
+      .lean()
+  ]);
+  const mineBy = new Map(services.map((s) => [s.serviceKey, s]));
+  return configs.map((c) => {
+    const key = String(c.categoryCode || '').toUpperCase();
+    const mine = mineBy.get(key);
+    return {
+      serviceKey: key,
+      serviceName: c.categoryName || key,
+      description: c.description || '',
+      serviceType: c.serviceType || c.type || '',
+      subServices: (c.subCategories || [])
+        .filter((sub) => sub.isActive !== false)
+        .map((sub) => ({ key: sub.subCatCode, name: sub.subCatName })),
+      requiredSkills: c.requiredSkills || [],
+      requiredDocuments: c.requiredDocuments || [],
+      yourStatus: mine?.status || null,
+      yourSubServices: mine?.subServices || []
+    };
+  });
+};
+
+const normalizeRequestedSubServices = (requested = [], catalogSubs = []) => {
+  if (!Array.isArray(requested) || !requested.length) return [];
+  const activeSubs = (catalogSubs || []).filter((sub) => sub.isActive !== false);
+  const byToken = new Map();
+  activeSubs.forEach((sub) => {
+    if (sub.subCatCode) byToken.set(String(sub.subCatCode).trim().toLowerCase(), sub.subCatName);
+    if (sub.subCatName) byToken.set(String(sub.subCatName).trim().toLowerCase(), sub.subCatName);
+  });
+  const out = [];
+  const seen = new Set();
+  for (const raw of requested) {
+    const token = String(raw || '').trim().toLowerCase();
+    if (!token) continue;
+    const matched = byToken.get(token);
+    if (!matched) {
+      throw new ServicesError(`Invalid sub-service selection: ${raw}`, 400, 'BAD_SUB_SERVICES');
+    }
+    if (!seen.has(matched)) {
+      seen.add(matched);
+      out.push(matched);
+    }
+  }
+  return out;
+};
+
+/**
+ * Vendor selects a service from the WBI catalog to submit for admin approval.
+ * @param {{ serviceKey?: string, categoryCode?: string, subServices?: string[] }} body
+ */
+const requestService = async (vid, body = {}, actor) => {
+  const key = String(body.serviceKey || body.categoryCode || '').trim().toUpperCase();
+  if (!key) throw new ServicesError('Select a service to apply for', 400, 'SERVICE_KEY_REQUIRED');
+
+  const cfg = await ServiceConfig.findOne({ categoryCode: key, isActive: true, status: { $ne: 'archived' } })
+    .select('categoryCode categoryName subCategories')
+    .lean();
+  if (!cfg) throw new ServicesError('Selected service is not available in the WBI catalog', 404, 'NOT_IN_CATALOG');
+
+  const vendor = await Vendor.findById(vid);
+  if (!vendor) throw new ServicesError('Vendor not found', 404, 'NOT_FOUND');
+
+  const existing = (vendor.approvedServices || []).find((s) => String(s.categoryCode || '').toUpperCase() === key);
+  if (existing?.status === 'active') {
+    throw new ServicesError('You are already approved for this service', 400, 'ALREADY_APPROVED');
+  }
+  if (existing?.status === 'suspended') {
+    throw new ServicesError('This service was suspended by WBI — raise a support ticket to reinstate it', 403, 'SERVICE_SUSPENDED');
+  }
+
+  const subServices = normalizeRequestedSubServices(body.subServices, cfg.subCategories);
+  if (existing) {
+    existing.categoryName = cfg.categoryName;
+    existing.subServices = subServices;
+    existing.requestedAt = existing.requestedAt || new Date();
+    existing.approvedAt = null;
+    existing.approvedBy = null;
+    existing.status = 'pending';
+  } else {
+    vendor.approvedServices.push({
+      categoryCode: key,
+      categoryName: cfg.categoryName,
+      subServices,
+      requestedAt: new Date(),
+      approvedAt: null,
+      approvedBy: null,
+      status: 'pending'
+    });
+  }
+  await vendor.save();
+
+  const { invalidateVendorConfigCache } = require('../controllers/vendorControllers/vendorConfigController');
+  await invalidateVendorConfigCache(vid).catch(() => {});
+
+  const { logAudit } = require('../utils/auditLogger');
+  await logAudit({
+    actionType: 'VENDOR_SERVICE_REQUESTED',
+    eventMessage: `Vendor ${vid} requested ${key} for WBI approval`,
+    actorId: actor?.id ? oid(actor.id) : oid(vid),
+    actorRole: actor?.role || 'vendor',
+    targetId: oid(vid),
+    targetType: 'Vendor',
+    changes: { serviceKey: key, serviceName: cfg.categoryName, subServices }
+  }).catch(() => {});
+
+  return {
+    serviceKey: key,
+    serviceName: cfg.categoryName,
+    status: 'pending',
+    subServices
+  };
+};
+
+/** Withdraw a pending service request before admin reviews it. */
+const withdrawServiceRequest = async (vid, serviceKey, actor) => {
+  const key = String(serviceKey || '').trim().toUpperCase();
+  if (!key) throw new ServicesError('Service key is required', 400, 'SERVICE_KEY_REQUIRED');
+
+  const vendor = await Vendor.findById(vid);
+  if (!vendor) throw new ServicesError('Vendor not found', 404, 'NOT_FOUND');
+
+  const idx = (vendor.approvedServices || []).findIndex((s) => String(s.categoryCode || '').toUpperCase() === key);
+  if (idx === -1) throw new ServicesError('Service request not found', 404, 'NOT_FOUND');
+  if (vendor.approvedServices[idx].status !== 'pending') {
+    throw new ServicesError('Only pending service requests can be withdrawn', 400, 'NOT_PENDING');
+  }
+
+  vendor.approvedServices.splice(idx, 1);
+  await vendor.save();
+
+  const { invalidateVendorConfigCache } = require('../controllers/vendorControllers/vendorConfigController');
+  await invalidateVendorConfigCache(vid).catch(() => {});
+
+  const { logAudit } = require('../utils/auditLogger');
+  await logAudit({
+    actionType: 'VENDOR_SERVICE_WITHDRAWN',
+    eventMessage: `Vendor ${vid} withdrew pending service request ${key}`,
+    actorId: actor?.id ? oid(actor.id) : oid(vid),
+    actorRole: actor?.role || 'vendor',
+    targetId: oid(vid),
+    targetType: 'Vendor',
+    changes: { serviceKey: key }
+  }).catch(() => {});
+
+  return { serviceKey: key, withdrawn: true };
+};
+
+module.exports = {
+  ServicesError,
+  myServices,
+  serviceCatalog,
+  requestService,
+  withdrawServiceRequest,
+  serviceKeys,
+  resolveServiceName,
+  serviceAreas,
+  updateServiceAreas
+};

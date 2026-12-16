@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, AlertTriangle, Ban, LifeBuoy } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Ban, Plus, Pencil, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { PageHeader, RefreshButton, Skeleton, EmptyState, ErrorState, StatCard } from '../../components/ops/OpsUi';
 import { formatDate } from '../../components/ops/opsFormat';
-import { getMyServices, errorMessage } from '../../services/vendorJobsService';
+import { getMyServices, withdrawServiceRequest, errorMessage } from '../../services/vendorJobsService';
 import useVendorBasePath from '../../hooks/useVendorBasePath';
+import { useVendorConfig } from '../../context/VendorConfigContext';
+import RequestServiceModal from './RequestServiceModal';
 
 const STATUS = {
   active: { label: 'Approved', cls: 'bg-emerald-50 text-emerald-700' },
@@ -17,10 +20,13 @@ const READY = {
   blocked: { label: 'Blocked', icon: Ban, cls: 'text-red-700' }
 };
 
-/** Services WBI approved you for, and whether routing can send you work for each. */
+/** Services WBI approved or pending for you, and whether routing can send you work for each. */
 const MyServices = () => {
   const { basePath } = useVendorBasePath();
+  const { refetchConfig } = useVendorConfig() || {};
   const [state, setState] = useState({ loading: true, error: '', data: [], summary: {} });
+  const [modal, setModal] = useState({ open: false, serviceKey: '' });
+  const [withdrawingKey, setWithdrawingKey] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -33,8 +39,32 @@ const MyServices = () => {
 
   useEffect(() => {
     const t = setTimeout(load, 0);
-    return () => clearTimeout(t);
+    const onLiveChange = () => load();
+    window.addEventListener('vendor-service-approved', onLiveChange);
+    window.addEventListener('vendor-service-suspended', onLiveChange);
+    window.addEventListener('vendor-service-rejected', onLiveChange);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('vendor-service-approved', onLiveChange);
+      window.removeEventListener('vendor-service-suspended', onLiveChange);
+      window.removeEventListener('vendor-service-rejected', onLiveChange);
+    };
   }, [load]);
+
+  const handleWithdraw = async (s) => {
+    if (!window.confirm(`Withdraw your pending request for ${s.serviceName}?`)) return;
+    setWithdrawingKey(s.serviceKey);
+    try {
+      await withdrawServiceRequest(s.serviceKey);
+      toast.success(`${s.serviceName} request withdrawn`);
+      await load();
+      refetchConfig?.();
+    } catch (err) {
+      toast.error(errorMessage(err, 'Could not withdraw request'));
+    } finally {
+      setWithdrawingKey('');
+    }
+  };
 
   const fixLink = (issue) => {
     if (/service area/i.test(issue)) return <Link to={`${basePath}/services/coverage`} className="underline font-bold">Set coverage</Link>;
@@ -47,12 +77,35 @@ const MyServices = () => {
       <PageHeader
         eyebrow="Services"
         title="My Services"
-        subtitle="Routing sends you a job only for an approved service, in an area you cover, when you have a skilled engineer. Each service below shows what is missing."
-        actions={<RefreshButton onClick={load} spinning={false} />}
+        subtitle="Select services you provide for WBI admin approval. Routing sends you a job only for an approved service, in an area you cover, when you have a skilled engineer."
+        actions={(
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModal({ open: true, serviceKey: '' })}
+              className="px-4 py-2 bg-gray-900 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 hover:bg-gray-800 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Apply for Service
+            </button>
+            <RefreshButton onClick={load} spinning={false} />
+          </div>
+        )}
       />
 
       {state.loading ? <Skeleton rows={5} /> : state.error ? <ErrorState message={state.error} onRetry={load} /> : !state.data.length ? (
-        <EmptyState title="No services yet" message="WBI adds services to your account when it approves them. Raise a support ticket to apply for one." action={<Link to={`${basePath}/support`} className="px-4 py-2 bg-gray-900 text-white rounded-lg text-xs font-bold">Contact support</Link>} />
+        <EmptyState
+          title="No services yet"
+          message="Select the services you offer from the WBI catalog and submit them for admin approval."
+          action={(
+            <button
+              type="button"
+              onClick={() => setModal({ open: true, serviceKey: '' })}
+              className="px-4 py-2 bg-gray-900 text-white rounded-lg text-xs font-bold"
+            >
+              Apply for a service
+            </button>
+          )}
+        />
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -73,13 +126,41 @@ const MyServices = () => {
                       <h2 className="text-base font-bold text-gray-900">{s.serviceName}</h2>
                       <p className="text-[11px] font-mono text-gray-500">{s.serviceKey}{s.approvedAt ? ` · approved ${formatDate(s.approvedAt)}` : ''}</p>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${STATUS[s.status]?.cls || ''}`}>{STATUS[s.status]?.label || s.status}</span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold whitespace-nowrap ${STATUS[s.status]?.cls || ''}`}>{STATUS[s.status]?.label || s.status}</span>
+                    </div>
                   </div>
                   <p className={`text-xs font-bold flex items-center gap-1.5 ${r.cls}`}><Icon className="w-4 h-4" /> {r.label}</p>
+                  {s.subServices?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {s.subServices.map((sub) => (
+                        <span key={sub} className="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 text-[11px] font-medium">{sub}</span>
+                      ))}
+                    </div>
+                  )}
                   {s.issues.length > 0 && (
                     <ul className="text-xs space-y-1">
                       {s.issues.map((i) => <li key={i} className="text-gray-700 flex flex-wrap gap-x-2">• {i} {fixLink(i)}</li>)}
                     </ul>
+                  )}
+                  {s.status === 'pending' && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setModal({ open: true, serviceKey: s.serviceKey })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 text-[11px] font-bold text-gray-700 hover:bg-gray-50"
+                      >
+                        <Pencil className="w-3 h-3" /> Edit sub-services
+                      </button>
+                      <button
+                        type="button"
+                        disabled={withdrawingKey === s.serviceKey}
+                        onClick={() => handleWithdraw(s)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-red-200 text-[11px] font-bold text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3 h-3" /> {withdrawingKey === s.serviceKey ? 'Withdrawing…' : 'Withdraw'}
+                      </button>
+                    </div>
                   )}
                   <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 text-center">
                     {[['New requests', s.jobs.newRequests], ['Need engineer', s.jobs.waitingForEngineer], ['Active', s.jobs.active], ['Done (30d)', s.jobs.completed30d], ['SLA met (30d)', s.jobs.slaCompliance30d === null ? '—' : `${s.jobs.slaCompliance30d}%`]].map(([l, v]) => (
@@ -108,9 +189,23 @@ const MyServices = () => {
               );
             })}
           </div>
-          <p className="text-xs text-gray-500 flex items-center gap-1.5"><LifeBuoy className="w-3.5 h-3.5" /> Services are added and approved by WBI. <Link to={`${basePath}/support`} className="underline font-bold">Raise a support ticket</Link> to apply for another service.</p>
+          <p className="text-xs text-gray-500 flex flex-wrap items-center gap-1.5">
+            Want to offer another service?
+            <button type="button" onClick={() => setModal({ open: true, serviceKey: '' })} className="underline font-bold text-gray-800">Apply from the WBI catalog</button>
+            — WBI admin will review and approve it.
+          </p>
         </>
       )}
+
+      <RequestServiceModal
+        open={modal.open}
+        initialServiceKey={modal.serviceKey}
+        onClose={() => setModal({ open: false, serviceKey: '' })}
+        onSubmitted={() => {
+          load();
+          refetchConfig?.();
+        }}
+      />
     </div>
   );
 };

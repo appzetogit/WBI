@@ -232,6 +232,33 @@ exports.myServices = async (req, res) => {
   }
 };
 
+exports.serviceCatalog = async (req, res) => {
+  try {
+    const data = await svc().serviceCatalog(scope(req));
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    return sendJobError(res, error, 'Failed to load service catalog');
+  }
+};
+
+exports.requestService = async (req, res) => {
+  try {
+    const data = await svc().requestService(scope(req), req.body, actorFromReq(req));
+    return res.status(201).json({ success: true, message: `${data.serviceName} submitted for WBI approval`, data });
+  } catch (error) {
+    return sendJobError(res, error, 'Failed to submit service request');
+  }
+};
+
+exports.withdrawServiceRequest = async (req, res) => {
+  try {
+    const data = await svc().withdrawServiceRequest(scope(req), req.params.serviceKey, actorFromReq(req));
+    return res.status(200).json({ success: true, message: 'Service request withdrawn', data });
+  } catch (error) {
+    return sendJobError(res, error, 'Failed to withdraw service request');
+  }
+};
+
 exports.serviceKeys = async (req, res) => {
   try {
     const data = await svc().serviceKeys(scope(req));

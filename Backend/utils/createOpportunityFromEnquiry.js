@@ -9,7 +9,8 @@ const ServiceRequest = require('../models/ServiceRequest');
 const {
   expandCategoryMatchCodes,
   buildLegacyCategoryMatchers,
-  LEGACY_ALIAS_MAP
+  LEGACY_ALIAS_MAP,
+  eligibleApprovedServiceMatch
 } = require('./serviceCategoryAliases');
 const { startAssignmentForOpportunity } = require('../services/projectAssignmentEngine.service');
 
@@ -277,10 +278,7 @@ const findEligibleVendorIds = async (categoryCode) => {
         $or: [
           {
             approvedServices: {
-              $elemMatch: {
-                categoryCode: { $in: codes },
-                status: { $in: ['active', 'pending'] }
-              }
+              $elemMatch: eligibleApprovedServiceMatch(codes)
             }
           },
           { categories: { $in: buildLegacyCategoryMatchers(codes) } }

@@ -8,7 +8,7 @@ const Vendor = require('../../models/Vendor');
 const ServiceRequest = require('../../models/ServiceRequest');
 const ServiceConfig = require('../../models/ServiceConfig');
 const mongoose = require('mongoose');
-const { expandCategoryMatchCodes } = require('../../utils/serviceCategoryAliases');
+const { expandCategoryMatchCodes, isEligibleVendorService } = require('../../utils/serviceCategoryAliases');
 const { vendorOpportunityScope, withVendorStatus } = require('../../services/vendorOpportunityInbox.service');
 const { onVendorAccepted, recordVendorReject } = require('../../services/projectAssignmentEngine.service');
 const { createOpsProjectFromOpportunity } = require('../../utils/createOpsProjectFromOpportunity');
@@ -94,10 +94,10 @@ const ensureLinkedProposal = async ({
   return proposal;
 };
 
-// HELPER: Get vendor category codes (approvedServices + legacy categories; exclude suspended)
+// HELPER: Get vendor category codes (approvedServices + legacy categories; exclude suspended/self-pending)
 const getVendorCategoryCodes = (vendor) => {
   const fromApproved = (vendor?.approvedServices || [])
-    .filter((s) => s.status !== 'suspended')
+    .filter(isEligibleVendorService)
     .map((s) => s.categoryCode)
     .filter(Boolean);
   const fromLegacy = (vendor?.categories || []).filter((c) => {

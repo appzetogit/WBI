@@ -10,6 +10,7 @@ const assignmentCtrl = require('../../controllers/assignment/projectAssignment.c
 router.get('/service-configs', authenticate, isAdmin, ctrl.listServiceConfigs);
 router.put('/service-configs/:categoryCode', authenticate, isAdmin, ctrl.updateServiceConfig);
 router.post('/vendors/:id/approve-service', authenticate, isAdmin, ctrl.approveVendorService);
+router.post('/vendors/:id/reject-service', authenticate, isAdmin, ctrl.rejectVendorService);
 router.delete('/vendors/:id/services/:code', authenticate, isAdmin, ctrl.suspendVendorService);
 
 router.get('/assignment-configs', authenticate, isAdmin, assignmentCtrl.listAssignmentConfigs);

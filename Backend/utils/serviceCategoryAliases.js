@@ -89,8 +89,30 @@ const buildLegacyCategoryMatchers = (codes = []) =>
     .filter(Boolean)
     .map((code) => new RegExp(`^\\s*${escapeRegex(String(code).trim())}\\s*$`, 'i'));
 
+/**
+ * Self-requested pending services (`requestedAt` set, `status === 'pending'`) must
+ * wait for admin approval before matching opportunities or intake requests.
+ * Legacy onboarding rows (`status === 'pending'` with no `requestedAt`) stay compatible.
+ */
+const isEligibleVendorService = (service) => {
+  if (!service) return false;
+  if (service.status === 'active') return true;
+  return service.status === 'pending' && !service.requestedAt;
+};
+
+const eligibleApprovedServiceMatch = (codes = []) => ({
+  categoryCode: { $in: codes },
+  $or: [
+    { status: 'active' },
+    { status: 'pending', requestedAt: null },
+    { status: 'pending', requestedAt: { $exists: false } }
+  ]
+});
+
 module.exports = {
   LEGACY_ALIAS_MAP,
   expandCategoryMatchCodes,
-  buildLegacyCategoryMatchers
+  buildLegacyCategoryMatchers,
+  isEligibleVendorService,
+  eligibleApprovedServiceMatch
 };

@@ -20,7 +20,7 @@ const VendorOpsJob = require('../../models/VendorOpsJob');
 const VendorWorkforceEngineer = require('../../models/VendorWorkforceEngineer');
 const Engineer = require('../../models/Engineer');
 const Vendor = require('../../models/Vendor');
-const { expandCategoryMatchCodes } = require('../../utils/serviceCategoryAliases');
+const { expandCategoryMatchCodes, isEligibleVendorService } = require('../../utils/serviceCategoryAliases');
 const { onVendorAccepted, recordVendorReject } = require('../../services/projectAssignmentEngine.service');
 const { createOpsProjectFromOpportunity } = require('../../utils/createOpsProjectFromOpportunity');
 const { getIO } = require('../../sockets');
@@ -52,7 +52,7 @@ const vendorCategoryCodes = async (vid) => {
   const vendorDoc = await Vendor.findById(vid).select('approvedServices categories service').lean();
   if (!vendorDoc) return null;
   const approvedCodes = (vendorDoc.approvedServices || [])
-    .filter((s) => s.status !== 'suspended')
+    .filter(isEligibleVendorService)
     .map((s) => s.categoryCode)
     .filter(Boolean);
   const legacyCats = Array.isArray(vendorDoc.categories) ? vendorDoc.categories : [];

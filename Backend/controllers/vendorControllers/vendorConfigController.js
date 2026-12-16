@@ -17,7 +17,7 @@ const VendorFinanceWallet = require('../../models/VendorFinanceWallet');
 const VendorFinanceTransaction = require('../../models/VendorFinanceTransaction');
 const VendorFinanceReceivable = require('../../models/VendorFinanceReceivable');
 const { getCache, setCache, delCache, isRedisConnected } = require('../../services/redisService');
-const { expandCategoryMatchCodes } = require('../../utils/serviceCategoryAliases');
+const { expandCategoryMatchCodes, isEligibleVendorService } = require('../../utils/serviceCategoryAliases');
 const { vendorOpportunityScope, withVendorStatus } = require('../../services/vendorOpportunityInbox.service');
 const { buildServiceRoutes, getPrimaryServiceSlug } = require('../../utils/serviceSlug');
 
@@ -453,7 +453,7 @@ exports.getOperationalSummary = async (req, res) => {
     }
 
     const approvedCodes = (vendorDoc.approvedServices || [])
-      .filter((s) => s.status !== 'suspended')
+      .filter(isEligibleVendorService)
       .map((s) => s.categoryCode)
       .filter(Boolean);
     const legacyCats = Array.isArray(vendorDoc.categories) ? vendorDoc.categories : [];
@@ -982,6 +982,12 @@ exports.updateServiceConfig = async (req, res) => {
   }
 };
 
+const syncLegacyVendorServices = (vendor) => {
+  const active = (vendor.approvedServices || []).filter((s) => s.status === 'active');
+  vendor.service = active.map((s) => s.categoryName).filter(Boolean);
+  vendor.categories = active.map((s) => s.categoryCode).filter(Boolean);
+};
+
 /**
  * POST /api/admin/vendors/:id/approve-service
  */
@@ -992,16 +998,23 @@ exports.approveVendorService = async (req, res) => {
       return res.status(400).json({ success: false, message: 'categoryCode is required' });
     }
 
-    const serviceDoc = await ServiceConfig.findOne({ categoryCode: categoryCode.toUpperCase() }).lean();
+    const code = String(categoryCode).trim().toUpperCase();
+    const serviceDoc = await ServiceConfig.findOne({ categoryCode: code }).lean();
     const vendor = await Vendor.findById(req.params.id);
     if (!vendor) return res.status(404).json({ success: false, message: 'Vendor not found' });
 
-    const code = categoryCode.toUpperCase();
-    const existing = (vendor.approvedServices || []).find((s) => s.categoryCode === code);
+    const existing = (vendor.approvedServices || []).find((s) => String(s.categoryCode || '').toUpperCase() === code);
+    if (!existing && (!serviceDoc || serviceDoc.isActive === false || serviceDoc.status === 'archived')) {
+      return res.status(404).json({ success: false, message: `Service ${code} is not active in the catalog` });
+    }
+
+    const adminId = req.user?._id || req.user?.id || null;
     if (existing) {
+      existing.categoryCode = code;
       existing.status = 'active';
-      existing.subServices = subServices.length ? subServices : existing.subServices;
+      existing.subServices = Array.isArray(subServices) && subServices.length ? subServices : existing.subServices;
       existing.approvedAt = new Date();
+      existing.approvedBy = adminId;
       if (categoryName || serviceDoc?.categoryName) {
         existing.categoryName = categoryName || serviceDoc.categoryName;
       }
@@ -1009,21 +1022,14 @@ exports.approveVendorService = async (req, res) => {
       vendor.approvedServices.push({
         categoryCode: code,
         categoryName: categoryName || serviceDoc?.categoryName || code,
-        subServices,
+        subServices: Array.isArray(subServices) ? subServices : [],
         approvedAt: new Date(),
+        approvedBy: adminId,
         status: 'active'
       });
     }
 
-    await vendor.save();
-
-    // Sync legacy arrays
-    vendor.service = (vendor.approvedServices || [])
-      .filter((s) => s.status !== 'suspended')
-      .map((s) => s.categoryName);
-    vendor.categories = (vendor.approvedServices || [])
-      .filter((s) => s.status !== 'suspended')
-      .map((s) => s.categoryCode);
+    syncLegacyVendorServices(vendor);
     await vendor.save();
 
     await exports.invalidateVendorConfigCache(vendor._id);
@@ -1052,6 +1058,56 @@ exports.approveVendorService = async (req, res) => {
 };
 
 /**
+ * POST /api/admin/vendors/:id/reject-service
+ */
+exports.rejectVendorService = async (req, res) => {
+  try {
+    const code = String(req.body?.categoryCode || '').trim().toUpperCase();
+    if (!code) {
+      return res.status(400).json({ success: false, message: 'categoryCode is required' });
+    }
+    const vendor = await Vendor.findById(req.params.id);
+    if (!vendor) return res.status(404).json({ success: false, message: 'Vendor not found' });
+
+    const idx = (vendor.approvedServices || []).findIndex((s) => String(s.categoryCode || '').toUpperCase() === code);
+    if (idx === -1) {
+      return res.status(404).json({ success: false, message: 'Service not found on vendor' });
+    }
+    if (vendor.approvedServices[idx].status !== 'pending') {
+      return res.status(400).json({ success: false, message: 'Only pending service requests can be rejected' });
+    }
+
+    const removed = vendor.approvedServices[idx];
+    vendor.approvedServices.splice(idx, 1);
+    syncLegacyVendorServices(vendor);
+    await vendor.save();
+    await exports.invalidateVendorConfigCache(vendor._id);
+
+    try {
+      const io = req.app.get('io');
+      if (io) {
+        io.to(`vendor:${vendor._id}`).emit('service-rejected', {
+          categoryCode: code,
+          categoryName: removed.categoryName || code,
+          reason: req.body?.reason || 'Service request declined by admin'
+        });
+      }
+    } catch {
+      // ignore
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Service request rejected',
+      data: vendor.approvedServices
+    });
+  } catch (error) {
+    console.error('Reject vendor service error:', error);
+    return res.status(500).json({ success: false, message: 'Failed to reject service request' });
+  }
+};
+
+/**
  * DELETE /api/admin/vendors/:id/services/:code
  */
 exports.suspendVendorService = async (req, res) => {
@@ -1060,12 +1116,13 @@ exports.suspendVendorService = async (req, res) => {
     const vendor = await Vendor.findById(req.params.id);
     if (!vendor) return res.status(404).json({ success: false, message: 'Vendor not found' });
 
-    const service = (vendor.approvedServices || []).find((s) => s.categoryCode === code);
+    const service = (vendor.approvedServices || []).find((s) => String(s.categoryCode || '').toUpperCase() === code);
     if (!service) {
       return res.status(404).json({ success: false, message: 'Service not found on vendor' });
     }
 
     service.status = 'suspended';
+    syncLegacyVendorServices(vendor);
     await vendor.save();
     await exports.invalidateVendorConfigCache(vendor._id);
 

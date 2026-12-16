@@ -103,6 +103,38 @@ const adminVendorService = {
   updateKycStatus: async (id, status, reason = '') => {
     const response = await api.patch(`/admin/vendors/${id}/kyc-status`, { status, reason });
     return response.data;
+  },
+
+  /**
+   * List active WBI service catalog options
+   */
+  getServiceCatalog: async () => {
+    const response = await api.get('/public/service-configs');
+    return response.data;
+  },
+
+  /**
+   * Approve (or add & approve) a service for a vendor
+   */
+  approveVendorService: async (id, payload) => {
+    const response = await api.post(`/admin/vendors/${id}/approve-service`, payload);
+    return response.data;
+  },
+
+  /**
+   * Reject a vendor's pending service request
+   */
+  rejectVendorService: async (id, payload) => {
+    const response = await api.post(`/admin/vendors/${id}/reject-service`, payload);
+    return response.data;
+  },
+
+  /**
+   * Suspend an active service for a vendor
+   */
+  suspendVendorService: async (id, code, reason = '') => {
+    const response = await api.delete(`/admin/vendors/${id}/services/${encodeURIComponent(code)}`, { data: { reason } });
+    return response.data;
   }
 };
 
