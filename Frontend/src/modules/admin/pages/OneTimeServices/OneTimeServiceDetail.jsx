@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiPlus, FiTrash2, FiEdit2 } from 'react-icons/fi';
 
+const EMPTY_PACKAGE = { name: '', description: '', price: 0, estimatedDuration: '', warranty: '', isRequired: false, isActive: true, sortOrder: 0, brandIds: [], issueIds: [] };
 const EMPTY_ISSUE = { title: '', brandIds: [], recommendedServices: [], allowMultiple: true, isActive: true };
 import api from '../../../../services/api';
 import toast from 'react-hot-toast';
@@ -217,7 +218,8 @@ const PackagesTab = ({ serviceId }) => {
   const [brands, setBrands] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ name: '', description: '', price: 0, estimatedDuration: '', warranty: '', isRequired: false, brandIds: [], issueIds: [] });
+  const [formData, setFormData] = useState(EMPTY_PACKAGE);
+  const [editingId, setEditingId] = useState(null);
 
   useEffect(() => { 
     fetchPackages(); 
@@ -236,19 +238,41 @@ const PackagesTab = ({ serviceId }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      await api.post(`/admin/one-time-services/${serviceId}/packages`, { ...formData, serviceId });
-      toast.success('Package added');
+      if (editingId) {
+        await api.put(`/admin/one-time-services/packages/${editingId}`, formData);
+      } else {
+        await api.post(`/admin/one-time-services/${serviceId}/packages`, { ...formData, serviceId });
+      }
+      toast.success(editingId ? 'Package updated' : 'Package added');
       setIsModalOpen(false);
-      setFormData({ name: '', description: '', price: 0, estimatedDuration: '', warranty: '', isRequired: false, brandIds: [], issueIds: [] });
+      setEditingId(null);
+      setFormData(EMPTY_PACKAGE);
       fetchPackages();
-    } catch (e) { toast.error('Error adding package'); }
+    } catch (e) { toast.error(e.response?.data?.error || 'Error saving package'); }
+  };
+
+  const openModal = (p) => {
+    setEditingId(p?._id || null);
+    setFormData(p ? {
+      name: p.name,
+      description: p.description || '',
+      price: p.price,
+      estimatedDuration: p.estimatedDuration || '',
+      warranty: p.warranty || '',
+      isRequired: Boolean(p.isRequired),
+      isActive: p.isActive !== false,
+      sortOrder: p.sortOrder || 0,
+      brandIds: (p.brandIds || []).map(b => b._id),
+      issueIds: (p.issueIds || []).map(i => i._id)
+    } : EMPTY_PACKAGE);
+    setIsModalOpen(true);
   };
 
   const handleDelete = async (id) => {
     if (window.confirm('Delete package?')) {
       try {
-        await api.delete(`/admin/one-time-services/packages/${id}`);
-        toast.success('Package deleted');
+        const res = await api.delete(`/admin/one-time-services/packages/${id}`);
+        toast.success(res.data.deactivated ? 'Package is used by open bookings, so it was deactivated instead' : 'Package deleted');
         fetchPackages();
       } catch (e) { toast.error('Error deleting package'); }
     }
@@ -258,15 +282,19 @@ const PackagesTab = ({ serviceId }) => {
     <div>
       <div className="flex justify-between items-center mb-4">
         <h2 className="text-lg font-bold">Manage Packages</h2>
-        <button onClick={() => setIsModalOpen(true)} className="bg-[#10AFA5] text-white px-3 py-1.5 rounded flex items-center gap-1 text-sm"><FiPlus /> Add Package</button>
+        <button onClick={() => openModal()} className="bg-[#10AFA5] text-white px-3 py-1.5 rounded flex items-center gap-1 text-sm"><FiPlus /> Add Package</button>
       </div>
       <div className="space-y-3">
         {packages.map(p => (
           <div key={p._id} className="border p-4 rounded-xl relative">
-            <h3 className="font-bold">{p.name} <span className="text-[#10AFA5] ml-2">₹{p.price}</span> {p.isRequired && <span className="bg-orange-100 text-orange-600 text-[10px] px-2 py-0.5 rounded ml-2">REQUIRED</span>}</h3>
+            <h3 className="font-bold">{p.name} <span className="text-[#10AFA5] ml-2">₹{p.price}</span> {p.isRequired && <span className="bg-orange-100 text-orange-600 text-[10px] px-2 py-0.5 rounded ml-2">REQUIRED</span>}{p.isActive === false && <span className="bg-gray-200 text-gray-600 text-[10px] px-2 py-0.5 rounded ml-2">INACTIVE</span>}</h3>
             <p className="text-sm text-gray-600 my-1">{p.description}</p>
             <p className="text-xs text-gray-400">Brands: {p.brandIds.length ? p.brandIds.map(b=>b.brandName).join(', ') : 'All'} | Issues: {p.issueIds.length ? p.issueIds.map(i=>i.title).join(', ') : 'All'}</p>
-            <button onClick={() => handleDelete(p._id)} className="absolute top-4 right-4 text-red-500"><FiTrash2 /></button>
+            <p className="text-xs text-gray-400">Duration: {p.estimatedDuration || '-'} | Warranty: {p.warranty || '-'} | Order: {p.sortOrder || 0}</p>
+            <div className="absolute top-4 right-4 flex gap-3">
+              <button onClick={() => openModal(p)} className="text-gray-500"><FiEdit2 /></button>
+              <button onClick={() => handleDelete(p._id)} className="text-red-500"><FiTrash2 /></button>
+            </div>
           </div>
         ))}
       </div>
@@ -274,14 +302,17 @@ const PackagesTab = ({ serviceId }) => {
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 py-10">
           <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl w-full max-w-lg space-y-3 max-h-full overflow-y-auto">
-            <h3 className="font-bold text-lg">Add Package</h3>
+            <h3 className="font-bold text-lg">{editingId ? 'Edit Package' : 'Add Package'}</h3>
             <div><label className="block text-xs">Name</label><input required className="border w-full p-2 rounded text-sm" value={formData.name} onChange={e=>setFormData({...formData, name: e.target.value})} /></div>
             <div><label className="block text-xs">Description</label><textarea className="border w-full p-2 rounded text-sm" value={formData.description} onChange={e=>setFormData({...formData, description: e.target.value})} /></div>
             <div className="flex gap-2">
               <div className="flex-1"><label className="block text-xs">Price (₹)</label><input type="number" required className="border w-full p-2 rounded text-sm" value={formData.price} onChange={e=>setFormData({...formData, price: Number(e.target.value)})} /></div>
               <div className="flex-1"><label className="block text-xs">Duration (e.g. 45 mins)</label><input className="border w-full p-2 rounded text-sm" value={formData.estimatedDuration} onChange={e=>setFormData({...formData, estimatedDuration: e.target.value})} /></div>
             </div>
-            <div><label className="block text-xs">Warranty (e.g. 30 days)</label><input className="border w-full p-2 rounded text-sm" value={formData.warranty} onChange={e=>setFormData({...formData, warranty: e.target.value})} /></div>
+            <div className="flex gap-2">
+              <div className="flex-1"><label className="block text-xs">Warranty (e.g. 30 days)</label><input className="border w-full p-2 rounded text-sm" value={formData.warranty} onChange={e=>setFormData({...formData, warranty: e.target.value})} /></div>
+              <div className="flex-1"><label className="block text-xs">Sort order</label><input type="number" className="border w-full p-2 rounded text-sm" value={formData.sortOrder} onChange={e=>setFormData({...formData, sortOrder: Number(e.target.value)})} /></div>
+            </div>
             
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -305,6 +336,7 @@ const PackagesTab = ({ serviceId }) => {
             </div>
             
             <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isRequired} onChange={e=>setFormData({...formData, isRequired: e.target.checked})} /> <span className="text-sm">Required (Automatically added to cart)</span></label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isActive} onChange={e=>setFormData({...formData, isActive: e.target.checked})} /> <span className="text-sm">Active (shown to customers)</span></label>
             <div className="flex justify-end gap-2 pt-4">
               <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 border rounded">Cancel</button>
               <button type="submit" className="px-4 py-2 bg-[#10AFA5] text-white rounded">Save</button>
@@ -316,6 +348,53 @@ const PackagesTab = ({ serviceId }) => {
   );
 };
 
+
+// Per-service charges. Blank = use the global value from Settings.
+const PRICING_FIELDS = [
+  ['visitCharge', 'Visit charge (₹)'],
+  ['platformFee', 'Platform fee (₹)'],
+  ['gstPercent', 'GST (%)'],
+  ['discount', 'Discount (₹)']
+];
+
+const PricingTab = ({ serviceId }) => {
+  const [form, setForm] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.get(`/admin/one-time-services/${serviceId}/pricing-rule`)
+      .then(r => {
+        const rule = r.data.data || {};
+        setForm(Object.fromEntries(PRICING_FIELDS.map(([k]) => [k, rule[k] ?? ''])));
+      })
+      .catch(() => toast.error('Failed to fetch pricing'));
+  }, [serviceId]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      setSaving(true);
+      const body = Object.fromEntries(PRICING_FIELDS.map(([k]) => [k, form[k] === '' || form[k] == null ? null : Number(form[k])]));
+      if (body.discount === null) body.discount = 0;
+      await api.put(`/admin/one-time-services/${serviceId}/pricing-rule`, body);
+      toast.success('Pricing saved');
+    } catch (e) { toast.error(e.response?.data?.error || 'Error saving pricing'); } finally { setSaving(false); }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="max-w-md space-y-3">
+      <h2 className="text-lg font-bold">Service Charges</h2>
+      <p className="text-xs text-gray-500">Leave a field blank to use the global value from Settings. These are what customers see and pay.</p>
+      {PRICING_FIELDS.map(([key, label]) => (
+        <div key={key}>
+          <label className="block text-xs">{label}</label>
+          <input type="number" min="0" className="border w-full p-2 rounded text-sm" placeholder="Use global" value={form[key] ?? ''} onChange={e => setForm({ ...form, [key]: e.target.value })} />
+        </div>
+      ))}
+      <button type="submit" disabled={saving} className="px-4 py-2 bg-[#10AFA5] text-white rounded">Save</button>
+    </form>
+  );
+};
 
 const OneTimeServiceDetail = () => {
   const { id } = useParams();
@@ -331,7 +410,7 @@ const OneTimeServiceDetail = () => {
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden min-h-[60vh]">
         {/* Tabs */}
         <div className="flex border-b">
-          {['brands', 'issues', 'packages'].map(tab => (
+          {['brands', 'issues', 'packages', 'pricing'].map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -346,6 +425,7 @@ const OneTimeServiceDetail = () => {
           {activeTab === 'brands' && <BrandsTab serviceId={id} />}
           {activeTab === 'issues' && <IssuesTab serviceId={id} />}
           {activeTab === 'packages' && <PackagesTab serviceId={id} />}
+          {activeTab === 'pricing' && <PricingTab serviceId={id} />}
         </div>
       </div>
     </div>
