@@ -431,8 +431,8 @@ exports.getAvailableSlots = async (req, res) => {
           serviceId,
           status: { $nin: ['cancelled', 'rejected'] },
           scheduledDate: {
-            $gte: new Date(selectedDate.getFullYear(), selectedDate.getDate()),
-            $lt: new Date(selectedDate.getFullYear(), selectedDate.getDate() + 1)
+            $gte: new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()),
+            $lt: new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() + 1)
           },
           scheduledTime: timeString
         });

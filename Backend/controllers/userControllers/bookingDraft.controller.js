@@ -18,9 +18,11 @@ function assertDraftOwner(draft, req, res) {
 }
 
 // Quantities come from the client: anything but a whole number of 1 or more is 1
+const MAX_QUANTITY = 20;
+
 function toQuantity(quantities, id) {
   const raw = typeof quantities?.get === 'function' ? quantities.get(id.toString()) : 1;
-  return Math.max(1, parseInt(raw, 10) || 1);
+  return Math.min(MAX_QUANTITY, Math.max(1, parseInt(raw, 10) || 1));
 }
 
 /**
@@ -34,7 +36,9 @@ const calculatePricing = async (draft) => {
     const packageIds = draft.packageIds.map(p => p._id || p);
     
     // Find packages
-    const packages = await ServicePackage.find({ _id: { $in: packageIds } });
+    // Only active items of this very service are priced
+    const draftServiceId = draft.serviceId?._id || draft.serviceId;
+    const packages = await ServicePackage.find({ _id: { $in: packageIds }, serviceId: draftServiceId, isActive: true });
     packages.forEach(pkg => {
       const qty = toQuantity(draft.quantities, pkg._id);
       packageTotal += (pkg.price || 0) * qty;
@@ -264,6 +268,12 @@ exports.confirmReview = async (req, res) => {
     // Create the actual Booking document
     const Booking = require('../../models/Booking');
     const pricing = await calculatePricing(draft);
+    if (!(pricing.packageTotal > 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'The services in your cart are no longer available. Please choose your services again.'
+      });
+    }
 
     const isScheduled = draft.bookingType === 'scheduled';
     let scheduledStartAt = null;
@@ -291,7 +301,7 @@ exports.confirmReview = async (req, res) => {
     const commissionPercent = category?.commissionPercent || 20;
     const workerCommission = pricing.packageTotal * (commissionPercent / 100);
     const workerPayout = pricing.packageTotal - workerCommission;
-    const platformEarning = workerCommission + (pricing.platformFee || 29) + (pricing.visitCharge || 49);
+    const platformEarning = workerCommission + (pricing.platformFee ?? 0) + (pricing.visitCharge ?? 0);
 
     // Create Razorpay order before persisting booking (fail closed — never invent order_ ids)
     const razorpayService = require('../../services/razorpayService');
@@ -383,12 +393,12 @@ exports.confirmReview = async (req, res) => {
       paymentMethod: 'razorpay',
       razorpayOrderId: orderResult.orderId,
       subTotal: pricing.packageTotal,
-      platformFee: pricing.platformFee || 29,
+      platformFee: pricing.platformFee ?? 0,
       workerPayout: workerPayout,
       platformEarning: platformEarning,
       workerCommissionRate: commissionPercent,
       totalAmount: pricing.finalAmount,
-      visitingCharges: pricing.visitCharge || 49,
+      visitingCharges: pricing.visitCharge ?? 0,
       tax: pricing.gst,
       userPayableAmount: pricing.finalAmount
     });
