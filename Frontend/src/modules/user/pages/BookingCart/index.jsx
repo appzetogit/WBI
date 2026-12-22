@@ -80,7 +80,7 @@ const BookingCart = () => {
                   <button type="button" onClick={() => (location.state?.fromPackages === cart.slug ? navigate(-1) : navigate(packagesPath(cart)))} className="h-11 rounded-xl border border-slate-200 text-body font-bold text-[#0F172A]">
                     Add more
                   </button>
-                  <button type="button" onClick={() => navigate(`/user/cart/${cart.slug}`)} className="h-11 rounded-xl bg-[#10AFA5] text-white text-body font-bold">
+                  <button type="button" onClick={() => navigate(`/user/cart/${cart.slug}`, { state: { fromPackages: location.state?.fromPackages === cart.slug } })} className="h-11 rounded-xl bg-[#10AFA5] text-white text-body font-bold">
                     Book
                   </button>
                 </div>

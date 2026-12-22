@@ -29,7 +29,8 @@ const PackagesSkeleton = () => (
 );
 
 // Two lines of the description, with "View details" only when the text is really cut off
-const ItemDescription = ({ text, open, onToggle }) => {
+const ItemDescription = ({ text, duration, warranty, open, onToggle }) => {
+  const hasMeta = Boolean(duration || warranty);
   const ref = useRef(null);
   const [cutOff, setCutOff] = useState(false);
 
@@ -44,10 +45,18 @@ const ItemDescription = ({ text, open, onToggle }) => {
 
   return (
     <>
-      <p ref={ref} className={`mt-3 pt-3 border-t border-slate-100 text-body text-slate-500 ${open ? '' : 'line-clamp-2'}`}>
-        {text}
-      </p>
-      {(cutOff || open) && (
+      {text && (
+        <p ref={ref} className={`mt-3 pt-3 border-t border-slate-100 text-body text-slate-500 ${open ? '' : 'line-clamp-2'}`}>
+          {text}
+        </p>
+      )}
+      {open && hasMeta && (
+        <div className={`${text ? 'mt-2' : 'mt-3 pt-3 border-t border-slate-100'} space-y-1 text-body text-slate-500`}>
+          {duration && <p>Duration: <span className="font-semibold text-slate-700">{duration}</span></p>}
+          {warranty && <p>Warranty: <span className="font-semibold text-slate-700">{warranty}</span></p>}
+        </div>
+      )}
+      {(cutOff || open || hasMeta) && (
         <button type="button" aria-expanded={open} onClick={onToggle} className="mt-1.5 text-body font-bold text-[#0A8D84]">
           {open ? 'Show less' : 'View details'}
         </button>
@@ -269,9 +278,11 @@ const OneTimeServicePackages = () => {
                     )}
                   </div>
 
-                  {sub.description && (
+                  {(sub.description || sub.estimatedDuration || sub.warranty) && (
                     <ItemDescription
                       text={sub.description}
+                      duration={sub.estimatedDuration}
+                      warranty={sub.warranty}
                       open={open}
                       onToggle={() => setExpanded(list => (open ? list.filter(x => x !== id) : [...list, id]))}
                     />

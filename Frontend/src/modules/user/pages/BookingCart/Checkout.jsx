@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { FiCamera, FiChevronLeft, FiMinus, FiPlus, FiShoppingCart, FiTrash2, FiX } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import api from '../../../../services/api';
@@ -34,6 +34,7 @@ const chip = (active) => `rounded-xl border text-body font-bold ${active ? 'bord
 
 const BookingCheckout = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { slug } = useParams();
   const cart = useBookingCarts().find((c) => c.slug === slug);
   const [pricing, setPricing] = useState(null);
@@ -315,7 +316,7 @@ const BookingCheckout = () => {
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => navigate(packagesPath(cart))} className="w-full px-4 py-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-body font-bold text-[#10AFA5]">
+          <button type="button" onClick={() => (location.state?.fromPackages ? navigate(-2) : navigate(packagesPath(cart)))} className="w-full px-4 py-3 border-t border-slate-100 flex items-center justify-center gap-1.5 text-body font-bold text-[#10AFA5]">
             <FiPlus className="w-4 h-4" /> Add more
           </button>
         </section>
