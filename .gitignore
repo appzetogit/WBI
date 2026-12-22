@@ -10,3 +10,7 @@ temp_interactive_push.bat
 serviceAccount*.json
 firebase-service-account.json
 node_modules
+
+# macOS
+.DS_Store
+config.bat
