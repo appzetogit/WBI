@@ -213,25 +213,28 @@ exports.getPricePreview = async (req, res) => {
       itemTotal += pkg.price;
       items.push({
         id: pkg._id,
-        title: pkg.title,
+        title: pkg.name,
         price: pkg.price
       });
     });
 
-    // Configurable fees (could be moved to a settings collection later)
-    const platformFee = 49;
-    const gstPercent = 18;
-    
+    // Same charges the review screen and booking use (service rule -> global Settings)
+    const { visitCharge, platformFee, gstPercent, discount } =
+      await require('../../services/oneTimePricing.service').resolveOneTimePricing(serviceId);
+
     const subtotal = itemTotal;
     const itemCount = items.length;
-    const gst = Math.round((subtotal + platformFee) * (gstPercent / 100));
-    const totalAmount = subtotal + platformFee + gst;
+    const gst = Math.round((subtotal + visitCharge + platformFee) * gstPercent) / 100;
+    const totalAmount = Math.max(0, subtotal + visitCharge + platformFee + gst - discount);
 
     res.status(200).json({
       success: true,
       data: {
         subtotal,
+        visitCharge,
         platformFee,
+        discount,
+        gstPercent,
         gst,
         totalAmount,
         itemCount,
@@ -347,6 +350,8 @@ exports.getServiceSubServices = async (req, res) => {
       name: pkg.name,
       description: pkg.description || '',
       price: pkg.price,
+      estimatedDuration: pkg.estimatedDuration || '',
+      warranty: pkg.warranty || '',
       isDefault: Boolean(pkg.isRequired),
       sortOrder: pkg.sortOrder
     }));

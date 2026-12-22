@@ -4,6 +4,7 @@ const ServiceIssue = require('../../models/ServiceIssue');
 const ServicePackage = require('../../models/ServicePackage');
 const OneTimeSubService = require('../../models/OneTimeSubService');
 const ServicePricingRule = require('../../models/ServicePricingRule');
+const BookingDraft = require('../../models/BookingDraft');
 const { delCache } = require('../../services/redisService');
 
 // ==========================================
@@ -18,14 +19,6 @@ exports.createService = async (req, res) => {
 
     // Invalidate Redis cache
     await delCache('home_data:*');
-
-    // Create a default pricing rule for the service
-    await ServicePricingRule.create({
-      serviceId: service._id,
-      platformFee: 49,
-      gstPercent: 18,
-      discount: 0
-    });
 
     res.status(201).json({ success: true, data: service });
   } catch (error) {
@@ -210,6 +203,14 @@ exports.updatePackage = async (req, res) => {
 
 exports.deletePackage = async (req, res) => {
   try {
+    // A package that customers' drafts still point at is switched off, not removed,
+    // so their totals and the booking flow keep working
+    const inUse = await BookingDraft.exists({ packageIds: req.params.id });
+    if (inUse) {
+      const pkg = await ServicePackage.findByIdAndUpdate(req.params.id, { isActive: false }, { new: true });
+      if (!pkg) return res.status(404).json({ success: false, error: 'Package not found' });
+      return res.status(200).json({ success: true, deactivated: true, data: pkg });
+    }
     const pkg = await ServicePackage.findByIdAndDelete(req.params.id);
     if (!pkg) return res.status(404).json({ success: false, error: 'Package not found' });
     res.status(200).json({ success: true, data: {} });
@@ -224,8 +225,8 @@ exports.deletePackage = async (req, res) => {
 
 exports.getPricingRule = async (req, res) => {
   try {
+    // No rule yet is normal: the global Settings values apply
     const rule = await ServicePricingRule.findOne({ serviceId: req.params.serviceId });
-    if (!rule) return res.status(404).json({ success: false, error: 'Pricing rule not found' });
     res.status(200).json({ success: true, data: rule });
   } catch (error) {
     res.status(400).json({ success: false, error: error.message });

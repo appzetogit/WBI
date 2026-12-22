@@ -12,14 +12,20 @@ const servicePricingRuleSchema = new mongoose.Schema({
     ref: 'City',
     default: null // null means applies to all cities
   },
+  // Blank (null) means "use the global Settings value"
+  visitCharge: {
+    type: Number,
+    default: null,
+    min: 0
+  },
   platformFee: {
     type: Number,
-    default: 0,
+    default: null,
     min: 0
   },
   gstPercent: {
     type: Number,
-    default: 18,
+    default: null,
     min: 0,
     max: 100
   },

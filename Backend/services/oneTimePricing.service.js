@@ -12,7 +12,7 @@ const resolveOneTimePricing = async (serviceId) => {
     serviceId ? ServicePricingRule.findOne({ serviceId, isActive: { $ne: false } }).lean() : null
   ]);
   return {
-    visitCharge: Number(settings?.visitedCharges ?? 199),
+    visitCharge: Number(rule?.visitCharge ?? settings?.visitedCharges ?? 199),
     platformFee: Number(rule?.platformFee ?? settings?.oneTimePlatformFee ?? 30),
     gstPercent: Number(rule?.gstPercent ?? settings?.serviceGstPercentage ?? 18),
     discount: Number(rule?.discount ?? 0),
